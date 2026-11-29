@@ -532,5 +532,21 @@
 		},
 		"title": "HT Alchemy",
 		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htalchemy.png"
+	},
+	"htevo": {
+		"teamlink": {
+			"url": "https://htevo.org/team/[teamid]"
+		},
+		"serieslink": {
+			"url": "https://htevo.org/series/[seriesid]"
+		},
+		"leaguelink": {
+			"url": "https://htevo.org/country/[leagueid]"
+		},
+		"nationalteamlink": {
+			"url": "https://htevo.org/nt/team/[ntteamid]"
+		},
+		"title": "HTEVo",
+		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htevo.ico"
 	}
 }
