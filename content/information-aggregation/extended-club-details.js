@@ -59,7 +59,7 @@ Foxtrick.modules.ExtendedClubDetails = {
 		/** @type {CHPPParams} */
 		let params = [
 			['file', 'teamdetails'],
-			['version', '3.1'],
+			['version', '4.0'],
 			...idParam,
 		];
 
