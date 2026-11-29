@@ -22,6 +22,7 @@ Foxtrick.modules.ArenaTournaments = {
 	 * Add a match order link to own team's upcoming matches in tournament fixtures.
 	 *
 	 * HT shows this link on the team's Matches page only.
+	 * Upcoming matches and lineup status are taken from CHPP matches.
 	 *
 	 * @param {document} doc
 	 */
@@ -33,25 +34,70 @@ Foxtrick.modules.ArenaTournaments = {
 			return;
 
 		let ownTeamId = Foxtrick.util.id.getOwnTeamId();
-		if (!ownTeamId)
+		let tournamentId = parseInt(Foxtrick.getUrlParam(doc.URL, 'tournamentId'), 10);
+		if (!ownTeamId || !tournamentId)
 			return;
 
-		// own team name from the group table, lookahead ignores longer IDs
+		// skip CHPP if own team does not play in this group, lookahead ignores longer IDs
 		let ownTeamRe = new RegExp(`/Club/\\?TeamID=${ownTeamId}(?!\\d)`, 'i');
-		let ownTeamLink = Foxtrick.nth(function(a) {
+		let isOwnGroup = Foxtrick.any(function(a) {
 			return ownTeamRe.test(a.getAttribute('href') || '');
 		}, mainBody.querySelectorAll('table a'));
-		if (!ownTeamLink)
-			return; // own team does not play in this group
-
-		let ownTeamName = Foxtrick.strToRe(ownTeamLink.textContent.trim());
-		if (!ownTeamName)
+		if (!isOwnGroup)
 			return;
 
-		// match link text is 'Home - Away', separated by nbsp-dash-nbsp
-		let ownMatchRe = new RegExp(`^${ownTeamName}\\s+-\\s|\\s-\\s+${ownTeamName}$`);
+		/** @type {CHPPParams} */
+		let args = [
+			['file', 'matches'],
+			['version', '3.1'],
+			['teamId', ownTeamId],
+			// tournament matches are HTO matches, excluded by default
+			['includeHTO', 'true'],
+		];
+		let argStr = JSON.stringify(args);
 
-		let title = Foxtrick.L10n.getString('match.lineup');
+		Foxtrick.util.api.retrieve(doc, args, { cache: 'default' }, (xml, errorText) => {
+			if (!xml || errorText) {
+				Foxtrick.log(errorText);
+				return;
+			}
+
+			/** @type {Map<number, boolean>} upcoming match ID -> orders given */
+			let upcoming = new Map();
+			for (let match of Foxtrick.toArray(xml.getElementsByTagName('Match'))) {
+				let sourceSystem = xml.text('SourceSystem', match) || '';
+				if (sourceSystem.toLowerCase() !== 'htointegrated' ||
+				    xml.num('MatchContextId', match) !== tournamentId ||
+				    xml.text('Status', match) !== 'UPCOMING')
+					continue;
+
+				upcoming.set(xml.num('MatchID', match), xml.bool('OrdersGiven', match));
+			}
+
+			if (upcoming.size)
+				module.addLinks(doc, upcoming, ownTeamId, argStr);
+		});
+	},
+
+	/**
+	 * @param {document}             doc
+	 * @param {Map<number, boolean>} upcoming upcoming match ID -> orders given
+	 * @param {number}               ownTeamId
+	 * @param {string}               argStr    CHPP args of the matches request
+	 */
+	addLinks: function(doc, upcoming, ownTeamId, argStr) {
+		const module = this;
+
+		let mainBody = doc.getElementById('mainBody');
+		if (!mainBody)
+			return;
+
+		// same tooltips as on HT Matches page
+		let titleWrite = Foxtrick.L10n.getString('ArenaTournaments.lineup');
+		let titleSet = Foxtrick.L10n.getString('ArenaTournaments.ordersSubmitted');
+
+		// orders may change on the match order page: refresh lineup status on next visit
+		let expireCache = () => Foxtrick.util.api.setCacheLifetime(argStr, 0);
 
 		/** @type {Map<HTMLTableElement, number>} HT Live column index per table */
 		let liveColumns = new Map();
@@ -62,22 +108,17 @@ Foxtrick.modules.ArenaTournaments = {
 				continue; // already added
 
 			let matchLink = row.querySelector('a[href*="/Club/Matches/Match.aspx"i]');
-			if (!matchLink || !ownMatchRe.test(matchLink.textContent.trim()))
-				continue;
-
-			// only upcoming matches can be added to HT Live
-			let liveLink = row.querySelector('a[href*="/Club/Matches/Live.aspx"i]' +
-				'[href*="actionType=addMatch"i]');
-			if (!liveLink)
-				continue;
-
-			let cell = liveLink.closest('td');
-			if (!cell)
+			if (!matchLink)
 				continue;
 
 			let matchId = Foxtrick.util.id.getMatchIdFromUrl(matchLink.href);
 			let sourceSystem = Foxtrick.getUrlParam(matchLink.href, 'SourceSystem');
-			if (!matchId || !sourceSystem)
+			if (!upcoming.has(matchId) || !sourceSystem)
+				continue;
+
+			let liveLink = row.querySelector('a[href*="/Club/Matches/Live.aspx"i]');
+			let cell = liveLink && liveLink.closest('td');
+			if (!cell)
 				continue;
 
 			let link = Foxtrick.createFeaturedElement(doc, module, 'a');
@@ -85,12 +126,17 @@ Foxtrick.modules.ArenaTournaments = {
 			link.href = '/Club/Matches/MatchOrder/?MatchID=' + matchId +
 				'&SourceSystem=' + sourceSystem + '&teamId=' + ownTeamId +
 				'&backToMatchPage=true';
+			Foxtrick.listen(link, 'click', expireCache);
+			Foxtrick.listen(link, 'auxclick', expireCache); // middle click
 
-			// same icon as on HT Matches page
+			// same icons as on HT Matches page
+			let ordersGiven = upcoming.get(matchId);
 			let img = doc.createElement('img');
-			img.src = '/Img/Svgs/matches/match-orders.svg?v=1';
-			img.className = 'matchOrderWrite svg-icon';
-			img.alt = img.title = title;
+			img.src = ordersGiven ?
+				'/Img/Svgs/matches/match-orders-sent.svg?v=1' :
+				'/Img/Svgs/matches/match-orders.svg?v=1';
+			img.className = (ordersGiven ? 'matchOrderSet' : 'matchOrderWrite') + ' svg-icon';
+			img.alt = img.title = ordersGiven ? titleSet : titleWrite;
 			link.appendChild(img);
 
 			// spacing is set in CSS: drop HT whitespace after the HT Live link
