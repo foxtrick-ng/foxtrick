@@ -8,7 +8,7 @@
 
 Foxtrick.modules.ArenaTournaments = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.SHORTCUTS_AND_TWEAKS,
-	PAGES: ['tournamentsFixtures', 'matchOrderNew'],
+	PAGES: ['tournamentsFixtures', 'matchOrder', 'matchOrderNew'],
 	OPTIONS: ['AddLineupShortcut'],
 	CSS: Foxtrick.InternalPath + 'resources/css/arena-tournaments.css',
 
@@ -19,8 +19,33 @@ Foxtrick.modules.ArenaTournaments = {
 
 		if (Foxtrick.isPage(doc, 'tournamentsFixtures'))
 			this.addLineupShortcuts(doc);
-		else if (Foxtrick.isPage(doc, 'matchOrderNew'))
-			this.fixBackLink(doc);
+		else if (Foxtrick.isPage(doc, ['matchOrder', 'matchOrderNew'])) {
+			if (Foxtrick.Pages.All.isLegacy(doc))
+				this.fixLegacyDoneUrl(doc);
+			else
+				this.fixBackLink(doc);
+		}
+	},
+
+	/**
+	 * Get fixtures path if match order was opened from tournament fixtures.
+	 *
+	 * Only the lineup shortcut leads from fixtures to match order.
+	 *
+	 * @param  {document} doc
+	 * @return {string}       path with query or empty string
+	 */
+	getFixturesPath: function(doc) {
+		let path;
+		try {
+			let ref = new URL(doc.referrer);
+			path = ref.pathname + ref.search;
+		}
+		catch (e) {
+			return ''; // no referrer
+		}
+
+		return Foxtrick.isPageHref(path, Foxtrick.htPages.tournamentsFixtures) ? path : '';
 	},
 
 	/**
@@ -173,7 +198,7 @@ Foxtrick.modules.ArenaTournaments = {
 	},
 
 	/**
-	 * Match order opened from tournament fixtures: HT's link shown after saving
+	 * New match order view opened from tournament fixtures: HT's link shown after saving
 	 * leads to the team's Matches page, point it back to the fixtures.
 	 *
 	 * @param {document} doc
@@ -181,16 +206,8 @@ Foxtrick.modules.ArenaTournaments = {
 	fixBackLink: function(doc) {
 		const module = this;
 
-		// only the lineup shortcut leads from fixtures to match order
-		let back;
-		try {
-			let ref = new URL(doc.referrer);
-			back = ref.pathname + ref.search;
-		}
-		catch (e) {
-			return; // no referrer
-		}
-		if (!Foxtrick.isPageHref(back, Foxtrick.htPages.tournamentsFixtures))
+		let back = module.getFixturesPath(doc);
+		if (!back)
 			return;
 
 		let ngApp = doc.querySelector('ng-app');
@@ -213,5 +230,28 @@ Foxtrick.modules.ArenaTournaments = {
 
 		update();
 		Foxtrick.onChange(ngApp, update, { childList: true, subtree: true });
+	},
+
+	/**
+	 * Legacy match order view opened from tournament fixtures: HT redirects
+	 * to the team's Matches page after saving, redirect back to the fixtures.
+	 *
+	 * HT uses ht.orders.doneURL which is available to page scripts only.
+	 *
+	 * @param {document} doc
+	 */
+	fixLegacyDoneUrl: function(doc) {
+		// user wants to stay on the match order page after saving
+		if (Foxtrick.Prefs.isModuleEnabled('MatchOrderInterface') &&
+		    Foxtrick.Prefs.isModuleOptionEnabled('MatchOrderInterface', 'StayOnPage'))
+			return;
+
+		let back = this.getFixturesPath(doc);
+		if (!back)
+			return;
+
+		doc.documentElement.dataset.ftArenaTournamentsBack = back;
+		Foxtrick.util.inject.jsLink(doc, Foxtrick.InternalPath +
+			'resources/js/ArenaTournamentsLegacyInjected.js');
 	},
 };
