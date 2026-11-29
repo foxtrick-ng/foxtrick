@@ -587,11 +587,20 @@ Foxtrick.modules.MatchLineupTweaks = {
 			const OPTS = { cache: 'session' };
 
 			/** @type {CHPPParams} */
-			const avatarArgs = [
-				['file', (isYouth ? 'youth' : '') + 'avatars'],
+			const seniorAvatarArgs = [
+				['file', 'avatars'],
 				['version', '1.1'],
-				[(isYouth ? 'youthT' : 't') + 'eamId', teamId],
+				['teamId', teamId],
 			];
+
+			/** @type {CHPPParams} */
+			const youthAvatarArgs = [
+				['file', 'youthavatars'],
+				['version', '1.2'],
+				['youthTeamId', teamId],
+			];
+
+			const avatarArgs = isYouth ? youthAvatarArgs : seniorAvatarArgs;
 
 			// youthavatars only works for own team
 			if (isYouth && teamId != ownTeamId)
