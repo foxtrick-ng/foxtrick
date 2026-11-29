@@ -8,14 +8,19 @@
 
 Foxtrick.modules.ArenaTournaments = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.SHORTCUTS_AND_TWEAKS,
-	PAGES: ['tournamentsFixtures'],
+	PAGES: ['tournamentsFixtures', 'matchOrderNew'],
 	OPTIONS: ['AddLineupShortcut'],
 	CSS: Foxtrick.InternalPath + 'resources/css/arena-tournaments.css',
 
 	/** @param {document} doc */
 	run: function(doc) {
-		if (Foxtrick.Prefs.isModuleOptionEnabled(this, 'AddLineupShortcut'))
+		if (!Foxtrick.Prefs.isModuleOptionEnabled(this, 'AddLineupShortcut'))
+			return;
+
+		if (Foxtrick.isPage(doc, 'tournamentsFixtures'))
 			this.addLineupShortcuts(doc);
+		else if (Foxtrick.isPage(doc, 'matchOrderNew'))
+			this.fixBackLink(doc);
 	},
 
 	/**
@@ -165,5 +170,48 @@ Foxtrick.modules.ArenaTournaments = {
 				Foxtrick.makeFeaturedElement(liveCell, module);
 			}
 		}
+	},
+
+	/**
+	 * Match order opened from tournament fixtures: HT's link shown after saving
+	 * leads to the team's Matches page, point it back to the fixtures.
+	 *
+	 * @param {document} doc
+	 */
+	fixBackLink: function(doc) {
+		const module = this;
+
+		// only the lineup shortcut leads from fixtures to match order
+		let back;
+		try {
+			let ref = new URL(doc.referrer);
+			back = ref.pathname + ref.search;
+		}
+		catch (e) {
+			return; // no referrer
+		}
+		if (!Foxtrick.isPageHref(back, Foxtrick.htPages.tournamentsFixtures))
+			return;
+
+		let ngApp = doc.querySelector('ng-app');
+		if (!ngApp)
+			return;
+
+		// HT renders the link after saving, maybe again after each save
+		const LINK_Q = '.mo-validator-continue a[href*="/Club/Matches/?"i]';
+		let update = () => {
+			let links = ngApp.querySelectorAll(LINK_Q);
+			for (let link of Foxtrick.toArray(links)) {
+				if (Foxtrick.hasClass(link, 'ft-arena-tournaments-back'))
+					continue;
+
+				link.href = back;
+				Foxtrick.addClass(link, 'ft-arena-tournaments-back');
+				Foxtrick.makeFeaturedElement(link, module);
+			}
+		};
+
+		update();
+		Foxtrick.onChange(ngApp, update, { childList: true, subtree: true });
 	},
 };
