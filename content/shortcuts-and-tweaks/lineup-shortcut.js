@@ -169,6 +169,7 @@ Foxtrick.modules['LineupShortcut'] = {
 		/** @type {CHPPParams} */
 		const args = [
 			['file', 'transfersplayer'],
+			['version', '1.1'],
 			['playerId', playerId],
 		];
 		Foxtrick.util.api.retrieve(doc, args, { cache: 'session' }, (xml, errorText) => {
