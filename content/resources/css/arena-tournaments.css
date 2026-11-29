@@ -1,0 +1,13 @@
+/* ArenaTournaments: keep HT Live icons aligned when lineup shortcuts are added */
+#mainBody td.ft-arena-tournaments-live {
+	text-align: start;
+	/* shrink the column to its content, extra table width goes to other columns */
+	width: 1%;
+	white-space: nowrap;
+	padding-inline-end: 4px;
+}
+
+/* center the shortcut: 8px = this cell's padding-inline-end + HT bookmark cell padding */
+#mainBody td.ft-arena-tournaments-live .ft-arena-tournaments-lineup {
+	margin-inline-start: 8px;
+}
