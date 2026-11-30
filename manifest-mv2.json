@@ -72,6 +72,7 @@
 
 			// <!-- page-util -->
 			"content/pages/all.js",
+			"content/pages/flag-collection.js",
 			"content/pages/match.js",
 			"content/pages/matches.js",
 			"content/pages/player.js",
@@ -203,6 +204,7 @@
 			"content/presentation/custom-medals.js",
 			"content/presentation/fans.js",
 			"content/presentation/fix-css-problems.js",
+			"content/presentation/flag-collection-sort.js",
 			"content/presentation/friendly-interface.js",
 			"content/presentation/friendly-pool.js",
 			"content/presentation/header-toggle.js",

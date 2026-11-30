@@ -84,6 +84,7 @@ a good reason to. They are for version bumps in Makefile.
 
 				<!-- page-util -->
 				<string>content/pages/all.js</string>
+				<string>content/pages/flag-collection.js</string>
 				<string>content/pages/match.js</string>
 				<string>content/pages/matches.js</string>
 				<string>content/pages/player.js</string>
@@ -215,6 +216,7 @@ a good reason to. They are for version bumps in Makefile.
 				<string>content/presentation/custom-medals.js</string>
 				<string>content/presentation/fans.js</string>
 				<string>content/presentation/fix-css-problems.js</string>
+				<string>content/presentation/flag-collection-sort.js</string>
 				<string>content/presentation/friendly-interface.js</string>
 				<string>content/presentation/friendly-pool.js</string>
 				<string>content/presentation/header-toggle.js</string>
