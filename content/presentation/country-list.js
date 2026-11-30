@@ -207,54 +207,37 @@ Foxtrick.modules.CountryList = {
 	_changeFlags: function(doc) {
 		const module = this;
 
+		const FlagCollection = Foxtrick.Pages.FlagCollection;
+
 		/** @type {NodeListOf<HTMLAnchorElement>} */
 		var flags = doc.querySelectorAll('.flag');
 
-		// due to idiotic site layout by HTs
-		// we have to resort to hack-work to group flags and sort them
-
-		/** @type {HTMLAnchorElement[][]} */
-		var flagGroups = [];
-
-		/** @type {HTMLAnchorElement[]} */
-		var flagGroup = [];
-
 		for (let flag of flags) {
-			let leagueId = Foxtrick.getUrlParam(flag.href, 'leagueId');
+			let leagueId = FlagCollection.getLeagueId(flag);
 			if (!leagueId)
 				continue;
 
-			let newName = Foxtrick.L10n.getCountryName(parseInt(leagueId, 10));
+			let newName = Foxtrick.L10n.getCountryName(leagueId);
 			if (newName === 'New Moon')
 				continue;
 
 			let img = flag.querySelector('img');
 			img.alt = img.title = newName;
-
-			if (flag.previousElementSibling.nodeName === 'P') {
-				// new flag group
-				flagGroups.push(flagGroup = []);
-			}
-
-			flagGroup.push(flag);
 		}
 
 		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'FlagSort')) {
-			for (let group of flagGroups) {
-				let insertBefore = group[0].previousSibling;
+			let mainBody = doc.getElementById('mainBody');
+			if (!mainBody)
+				return;
 
-				group.sort((a, b) => {
+			for (let group of FlagCollection.getFlagGroups(mainBody)) {
+				let sorted = [...group.flags].sort((a, b) => {
 					let imgA = a.querySelector('img');
 					let imgB = b.querySelector('img');
 					return imgA.alt.localeCompare(imgB.alt);
 				});
 
-				let interleaved = [];
-				for (let i = 0; i < group.length; i++) {
-					interleaved.push(group[i]);
-					interleaved.push(group[i].nextSibling);
-				}
-				insertBefore.before(...interleaved);
+				FlagCollection.reorderGroup(group, sorted);
 			}
 		}
 	},

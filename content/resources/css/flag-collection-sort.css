@@ -1,0 +1,29 @@
+/*
+ * FlagCollectionSort: sort list on the right side of the box header,
+ * its label text in the line above (-20px = label line + 2px),
+ * so that the list bottom is at the header text baseline
+ */
+.ft-flag-sort-label {
+	float: right;
+	margin: -20px 0 0 1em;
+	padding: 0;
+	line-height: 18px;
+	font-weight: normal;
+	text-indent: 5px; /* align with the list text: list border + browser's internal padding (4px) */
+}
+
+.ft-flag-sort {
+	display: block;
+	box-sizing: border-box;
+	height: 17px; /* same in all browsers: label offset above relies on it */
+	margin: 0;
+	padding-top: 0;
+	padding-bottom: 0;
+	text-indent: 0; /* not inherited from the label */
+}
+
+/* continent header between flags */
+.ft-flag-continent {
+	font-weight: bold;
+	margin: 0.75em 0 0.25em;
+}
