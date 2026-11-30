@@ -40,7 +40,7 @@ Foxtrick.modules['LinksCountry'] = {
 				type: 'trackerleaguelink',
 				module: 'LinksTracker',
 			};
-			types.push(tracker);
+			types.unshift(tracker);
 		}
 
 		return { types: types, info: info };

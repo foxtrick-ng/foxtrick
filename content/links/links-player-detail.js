@@ -145,7 +145,7 @@ Foxtrick.modules.LinksPlayerDetail = {
 				type: 'trackerplayerlink',
 				module: 'LinksTracker',
 			};
-			types.push(tracker);
+			types.unshift(tracker);
 		}
 		return { types, info };
 	},
