@@ -35,6 +35,7 @@ Foxtrick.util.copyButton.add = function(doc, text) {
 			'ci_first', 'ci_second', 'ci_third', 'ci_fourth', 'ci_fifth', 'ci_sixth', 'ci_seventh',
 			'bookmark', 'backIcon', 'statsIcon', 'alltidIcon', 'forumSettings', 'forumSearch',
 			'forumStats', 'forumSearch2', 'searchSimilarPlayers', 'copyToClipboard',
+			'tracking-single-image',
 		];
 
 		let mainBody = doc.getElementById('mainBody');
