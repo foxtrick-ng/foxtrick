@@ -264,6 +264,13 @@ Foxtrick.modules.MatchIncome = {
 				sum += prices[type] * visitors[type];
 		}
 
+		let isHFI = Foxtrick.Pages.All.isHFI(doc);
+		if (isHFI === null)
+			return;
+
+		if (isHFI)
+			sum = Math.round(sum * 0.75);  // match income 25% less in HFI matches
+
 		let isNeutral = Foxtrick.Pages.Match.isNeutral(doc);
 		let isQalification = Foxtrick.Pages.Match.isQualification(doc);
 		let isCup = Foxtrick.Pages.Match.isCup(doc);
