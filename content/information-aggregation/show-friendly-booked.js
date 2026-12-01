@@ -43,8 +43,9 @@ Foxtrick.modules.ShowFriendlyBooked = {
 
 				/** @type {CHPPParams} */
 				let params = [
-					['file', 'teamdetails'],
-					['teamId', teamId],
+					['file', 'matches'],
+					['version', '3.1'],
+					['teamID', teamId],
 				];
 				Foxtrick.util.api.retrieve(doc, params, { cache: 'default' }, (xml, errorText) => {
 					if (!xml || errorText) {
@@ -58,20 +59,33 @@ Foxtrick.modules.ShowFriendlyBooked = {
 					destCell.textContent = '';
 					destCell.removeAttribute('title');
 
-					let friendly = xml.node('FriendlyTeamID');
-					if (friendly.getAttribute('Available') != 'True') {
-						destCell.textContent = Foxtrick.L10n.getString('status.unknown.abbr');
-						destCell.title = Foxtrick.L10n.getString('status.unknown');
-					}
-					else if (friendly.textContent != '0') {
-						// friendly booked
-						let img = doc.createElement('img');
-						img.src = '/Img/Icons/transparent.gif';
-						img.alt = img.title = Foxtrick.L10n.getString('team.status.booked');
-						img.className = 'ft_friendly';
-						Foxtrick.makeFeaturedElement(img, module);
-						destCell.appendChild(img);
-					}
+					// first not finished friendly (upcoming or ongoing)
+					let matches = xml.getElementsByTagName('Match');
+					let friendly = Foxtrick.nth((match) => {
+						let type = xml.num('MatchType', match);
+						return xml.text('Status', match) != 'FINISHED' &&
+							Foxtrick.Pages.Matches.Friendly.includes(type);
+					}, matches);
+					if (!friendly)
+						return;
+
+					// 4, 8: normal rules; 5, 9: cup rules
+					let type = xml.num('MatchType', friendly);
+					let isCupRules = type == 5 || type == 9;
+					let title = Foxtrick.L10n.getString(isCupRules ? 'match.type.friendly.cup' : 'match.type.friendly');
+
+					let link = doc.createElement('a');
+					link.href = '/Club/Matches/Match.aspx?matchID=' + xml.text('MatchID', friendly) +
+						'&SourceSystem=' + xml.text('SourceSystem', friendly);
+					link.title = title;
+					Foxtrick.makeFeaturedElement(link, module);
+
+					let img = doc.createElement('img');
+					img.src = '/Img/Icons/transparent.gif';
+					img.alt = title;
+					img.className = 'ft_friendly';
+					link.appendChild(img);
+					destCell.appendChild(link);
 				});
 			}
 		};
