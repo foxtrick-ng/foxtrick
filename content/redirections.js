@@ -21,9 +21,14 @@ Foxtrick.modules['Redirections'] = {
 		// set challenge team
 		if (/make_challenge/i.test(location)) {
 			var challengeId = 'ctl00_ctl00_CPContent_CPSidebar_ucVisitorActions_lnkChallenge';
-			var boot = doc.getElementById(challengeId);
-			if (boot)
-				boot.click();
+			if (doc.getElementById(challengeId)) {
+				// the button runs a javascript: URL (postback) which is blocked by CSP
+				// when clicked from a content script, so it is clicked from the page context
+				let path = `${Foxtrick.InternalPath}resources/js/MakeChallengeInjected.js`;
+				let scriptTag = Foxtrick.util.inject.jsLink(doc, path);
+				if (scriptTag)
+					scriptTag.onload = () => scriptTag.remove();
+			}
 
 			return;
 		}
@@ -95,7 +100,7 @@ Foxtrick.modules['Redirections'] = {
 
 				case 'coach':
 					if (teamId === ownTeamId)
-						url = '/Club/Training/?redir_to_coach=true';
+						url = `/Club/Specialists/?teamId=${teamId}&redir_to_coach=true`;
 					else
 						url = '/Club/Players/?TeamID=' + teamId + '&redir_to_coach=true';
 					break;
@@ -127,8 +132,8 @@ Foxtrick.modules['Redirections'] = {
 					if (/\/Club\/Players/i.test(location)) {
 
 						if (teamId === ownTeamId) {
-							// redirect to own coach
-							url = `/Club/Specialists/?teamId=${teamId}`;
+							// own players page has no trainer link: go through specialists
+							url = `/Club/Specialists/?teamId=${teamId}&redir_to_coach=true`;
 						}
 						else {
 							// redirect to other coaches
@@ -136,6 +141,10 @@ Foxtrick.modules['Redirections'] = {
 							url = Foxtrick.util.id.findTrainerUrl(sidebarBox);
 						}
 
+					}
+					else if (/\/Club\/Specialists\/(Default\.aspx)?\?/i.test(location)) {
+						// redirect to own coach
+						url = Foxtrick.util.id.findTrainerUrl(mainBody);
 					}
 
 					break;

@@ -707,7 +707,7 @@ pref("extensions.foxtrick.prefs.module.TeamPopupLinks.Team.default", true);
 pref("extensions.foxtrick.prefs.module.TeamPopupLinks.Team.more", false);
 pref("extensions.foxtrick.prefs.module.TeamPopupLinks.Team.newTab", false);
 pref("extensions.foxtrick.prefs.module.TeamPopupLinks.TeamAnalysis.default", true);
-pref("extensions.foxtrick.prefs.module.TeamPopupLinks.TeamAnalysis.more", true);
+pref("extensions.foxtrick.prefs.module.TeamPopupLinks.TeamAnalysis.more", false);
 pref("extensions.foxtrick.prefs.module.TeamPopupLinks.TeamAnalysis.newTab", false);
 pref("extensions.foxtrick.prefs.module.TeamPopupLinks.TeamHighlight.enabled", true);
 pref("extensions.foxtrick.prefs.module.TeamPopupLinks.TeamHistory.default", false);
