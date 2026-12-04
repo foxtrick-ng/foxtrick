@@ -10,7 +10,7 @@ Foxtrick.modules.ReLiveLinks = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.SHORTCUTS_AND_TWEAKS,
 	PAGES: [
 		'matchesLive', // export live
-		'series', // combo link
+		'series', 'tournaments', // combo link
 		'fans',
 		'fixtures', 'youthFixtures', // table mess
 		'cupMatches', 'worldCup', // insertCells, insertHeader
@@ -176,11 +176,22 @@ Foxtrick.modules.ReLiveLinks = {
 		var liveTdIdx = NaN;
 
 		var reLiveSrc = Foxtrick.InternalPath + 'resources/img/relive-small.png';
-		if (Foxtrick.isPage(doc, 'series')) {
+		if (Foxtrick.isPage(doc, ['series', 'tournaments'])) {
 
 			matches = [];
 
-			rows = doc.querySelectorAll('table.indent.left.thin > tbody > tr');
+			if (Foxtrick.isPage(doc, 'tournaments')) {
+				// sidebar top scorers table shares these classes: use the previous round table
+				let tables = doc.querySelectorAll('#mainBody table.indent.left.thin');
+				let table = Foxtrick.toArray(tables).find(t => t.querySelector(MATCH_SELECTOR));
+				if (!table)
+					return;
+
+				rows = table.querySelectorAll(':scope > tbody > tr');
+			}
+			else {
+				rows = doc.querySelectorAll('table.indent.left.thin > tbody > tr');
+			}
 
 			if (!rows.length)
 				return;
@@ -204,7 +215,10 @@ Foxtrick.modules.ReLiveLinks = {
 			Foxtrick.addClass(addAllSpan, 'float_right');
 			addAllSpan.appendChild(addAllLink);
 
-			if (/\d[^\d]+\d/.test(rows[1].cells[1].textContent)) {
+			// no previous round yet (e.g. tournament before first round): no score cell
+			let firstMatchRow = rows[1];
+			let scoreCell = firstMatchRow && firstMatchRow.cells[1];
+			if (scoreCell && /\d[^\d]+\d/.test(scoreCell.textContent)) {
 				// don't add before the first round of the season
 				rows[0].cells[0].appendChild(addAllSpan);
 			}
