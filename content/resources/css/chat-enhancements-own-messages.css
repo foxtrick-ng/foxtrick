@@ -1,0 +1,24 @@
+/*
+ * ChatEnhancements OwnMessages: show own chat messages like messages of other managers.
+ * Hattrick renders the own avatar and name but hides them and reverses the message row.
+ * Selectors use the message's own classes only, with a higher specificity than Hattrick's rules
+ * (which carry Angular attributes that change between releases).
+ */
+
+.chat-bubble-container.flex.chat-message.chat-message-own {
+	flex-direction: row;
+}
+
+/* Hattrick hides the own avatar with !important */
+.chat-bubble-container.flex.chat-message.chat-message-own .chat-bubble-pre {
+	display: flex !important;
+}
+
+/*
+ * own name on the green own bubble: darker green for readable contrast, the same in all designs
+ * (!important beats the old design rule that greys out the own name)
+ */
+.chat-bubble-container.flex.chat-message.chat-message-own .chat-message-user {
+	display: inline;
+	color: rgb(25, 80, 31) !important;
+}
