@@ -26,7 +26,7 @@ jobs:
           token: ${{ secrets.FOXTRICK_ACTIONS }}
       - name: Install Python dependencies
         run: |
-          pip install rauth
+          pip install --use-pep517 rauth
       - name: Pull data via CHPP
         env:
           CHPP_CONSUMER_KEY: ${{ secrets.CHPP_CONSUMER_KEY }}
