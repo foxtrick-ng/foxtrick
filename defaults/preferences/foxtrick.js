@@ -24,6 +24,7 @@ pref("extensions.foxtrick.prefs.module.ChatEnhancements.TeamNameTooltipFederatio
 pref("extensions.foxtrick.prefs.module.ChatEnhancements.TeamNameTooltipNationalTeam.enabled", true);
 pref("extensions.foxtrick.prefs.module.ChatEnhancements.TeamNameTooltipTournament.enabled", true);
 pref("extensions.foxtrick.prefs.module.ChatEnhancements.TeamNameTooltipSupporterWeekTrophy.enabled", true);
+pref("extensions.foxtrick.prefs.module.ChatEnhancements.OwnMessages.enabled", false);
 pref("extensions.foxtrick.prefs.module.ConfirmActions.Bid.enabled", true);
 pref("extensions.foxtrick.prefs.module.ConfirmActions.enabled", true);
 pref("extensions.foxtrick.prefs.module.ConfirmActions.NtChange.enabled", true);

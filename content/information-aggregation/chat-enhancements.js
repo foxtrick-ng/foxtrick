@@ -19,12 +19,19 @@ Foxtrick.modules.ChatEnhancements = {
 	PAGES: [
 		'series', 'match', 'federation', 'worldCup', 'arenaHubTournament', 'supporterWeekTrophy',
 	],
-	OPTIONS: [[
-		'TeamNameTooltip',
-		'TeamNameTooltipLeague', 'TeamNameTooltipMatch',
-		'TeamNameTooltipFederation', 'TeamNameTooltipNationalTeam',
-		'TeamNameTooltipTournament', 'TeamNameTooltipSupporterWeekTrophy',
-	]],
+	OPTIONS: [
+		[
+			'TeamNameTooltip',
+			'TeamNameTooltipLeague', 'TeamNameTooltipMatch',
+			'TeamNameTooltipFederation', 'TeamNameTooltipNationalTeam',
+			'TeamNameTooltipTournament', 'TeamNameTooltipSupporterWeekTrophy',
+		],
+		'OwnMessages',
+	],
+	OPTIONS_CSS: [
+		null,
+		Foxtrick.InternalPath + 'resources/css/chat-enhancements-own-messages.css',
+	],
 
 	/** @param {document} doc */
 	run: function(doc) {

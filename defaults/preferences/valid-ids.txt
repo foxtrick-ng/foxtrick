@@ -33,6 +33,7 @@ module.AddPromotionReminder.enabled
 module.AttVsDef.enabled
 module.AttVsDef.value
 module.BookmarkAdjust.enabled
+module.ChatEnhancements.OwnMessages.enabled
 module.ChatEnhancements.TeamNameTooltip.enabled
 module.ChatEnhancements.TeamNameTooltipFederation.enabled
 module.ChatEnhancements.TeamNameTooltipLeague.enabled
