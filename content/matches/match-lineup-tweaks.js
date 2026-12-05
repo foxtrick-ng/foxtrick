@@ -532,17 +532,31 @@ Foxtrick.modules.MatchLineupTweaks = {
 		/** @type {NodeListOf<HTMLAnchorElement>} */
 		var awayPlayerLinks = doc.querySelectorAll(awayQuery);
 
+		/** @type {CHPPOpts} */
+		const OPTS = { cache: 'session' };
+
 		/**
-		 * @param {HTMLDivElement} fieldPlayer
-		 * @param {number} id
-		 * @param {CHPPXML} avatarsXml
+		 * @param  {number} teamId
+		 * @return {CHPPParams}
+		 */
+		var getAvatarArgs = teamId => [
+			['file', (isYouth ? 'youth' : '') + 'avatars'],
+			['version', '1.1'],
+			[(isYouth ? 'youthT' : 't') + 'eamId', teamId],
+		];
+
+		/**
+		 * @param  {HTMLDivElement} fieldPlayer
+		 * @param  {number} id
+		 * @param  {CHPPXML} avatarsXml
+		 * @return {boolean} false if the player is not in avatarsXml
 		 */
 		var addFace = function(fieldPlayer, id, avatarsXml) {
 			if (!avatarsXml)
-				return;
+				return false;
 
 			if (!id)
-				return;
+				return false;
 
 			const SCALE = 3;
 			const elName = (isYouth ? 'Youth' : '') + 'Player';
@@ -557,13 +571,13 @@ Foxtrick.modules.MatchLineupTweaks = {
 			}
 
 			if (!player)
-				return; // id not found
+				return false; // id not found
 
 			Foxtrick.addClass(fieldPlayer, 'smallFaceCardBox');
 
 			let shirt = fieldPlayer.querySelector('.sectorShirt');
 			if (Foxtrick.hasClass(shirt, 'ft-smallFaceCard'))
-				return;
+				return true;
 
 			Foxtrick.addClass(shirt, 'ft-smallFaceCard');
 
@@ -575,6 +589,34 @@ Foxtrick.modules.MatchLineupTweaks = {
 				shirt.insertBefore(fragment, numSpan);
 			else
 				shirt.appendChild(fragment);
+
+			return true;
+		};
+
+		/**
+		 * Add the face of a player who is no longer in the team
+		 * using the avatars of his current club.
+		 * Senior players only: getPlayer does not support youth players.
+		 * @param {HTMLDivElement} fieldPlayer
+		 * @param {number} id
+		 */
+		var addDepartedFace = function(fieldPlayer, id) {
+			Foxtrick.Pages.Player.getPlayer(doc, id, (player) => {
+				if (!player || !player.currentClubId)
+					return;
+
+				let args = getAvatarArgs(player.currentClubId);
+				Foxtrick.util.api.retrieve(doc, args, OPTS, (xml, errorText) => {
+					if (!xml || errorText) {
+						Foxtrick.log(errorText);
+						return;
+					}
+
+					Foxtrick.stopObserver(doc);
+					addFace(fieldPlayer, id, xml);
+					Foxtrick.startObserver(doc);
+				});
+			});
 		};
 
 		/**
@@ -585,25 +627,18 @@ Foxtrick.modules.MatchLineupTweaks = {
 			if (teamId === null || teamId < 0)
 				return;
 
-			/** @type {CHPPOpts} */
-			const OPTS = { cache: 'session' };
-
-			/** @type {CHPPParams} */
-			const avatarArgs = [
-				['file', (isYouth ? 'youth' : '') + 'avatars'],
-				['version', '1.1'],
-				[(isYouth ? 'youthT' : 't') + 'eamId', teamId],
-			];
-
 			// youthavatars only works for own team
 			if (isYouth && teamId != ownTeamId)
 				return;
 
-			Foxtrick.util.api.retrieve(doc, avatarArgs, OPTS, (xml, errorText) => {
+			Foxtrick.util.api.retrieve(doc, getAvatarArgs(teamId), OPTS, (xml, errorText) => {
 				if (!xml || errorText) {
 					Foxtrick.log(errorText);
 					return;
 				}
+
+				/** @type {{pDiv: HTMLDivElement, id: number}[]} */
+				let departed = [];
 
 				Foxtrick.stopObserver(doc);
 
@@ -611,10 +646,17 @@ Foxtrick.modules.MatchLineupTweaks = {
 					let param = Foxtrick.getUrlParam(pL.href, idParam);
 					let id = Math.abs(parseInt(param, 10));
 					let pDiv = /** @type {HTMLDivElement} */ (pL.parentElement.parentElement);
-					addFace(pDiv, id, xml);
+					if (!addFace(pDiv, id, xml) && id && !pDiv.querySelector('.ft-smallFaceCard'))
+						departed.push({ pDiv, id });
 				}
 
 				Foxtrick.startObserver(doc);
+
+				if (isYouth)
+					return;
+
+				for (let { pDiv, id } of departed)
+					addDepartedFace(pDiv, id);
 			});
 		};
 
