@@ -193,12 +193,17 @@ Foxtrick.modules['Redirections'] = {
 
 		Foxtrick.log('redirect', redirect, 'from:', location, 'to:', url);
 		if (url) {
-			// README: url must be relative!
+			// README: url must resolve to the current origin!
 			//
 			// Firefox displays completely weird behavior here.
 			// Relative URL works when executed directly in the debugger.
 			// Running live, however, resolves URLs against XULDocument
-			doc.location.replace(doc.location.origin + url);
+			let target = new URL(url, doc.location.origin);
+			if (target.origin !== doc.location.origin) {
+				Foxtrick.log('Redirections: ignored redirect to another origin:', target.origin);
+				return;
+			}
+			doc.location.replace(target.href);
 		}
 	},
 };
