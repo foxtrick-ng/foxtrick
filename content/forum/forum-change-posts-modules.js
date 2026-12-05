@@ -129,7 +129,7 @@ Foxtrick.modules['ForumAlterHeaderLine'] = {
 			var headers = doc.getElementsByClassName('cfHeader');
 			var badHeaders = Foxtrick.filter(function(header) {
 				var header_right = header.getElementsByClassName('float_right')[0];
-				return (header.offsetTop - header_right.offsetTop < -3);
+				return header_right && (header.offsetTop - header_right.offsetTop < -3);
 			}, headers);
 			Foxtrick.forEach(function(header) {
 				header.setAttribute('class', 'cfHeader ftdoubleLine');
