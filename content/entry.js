@@ -179,9 +179,11 @@ Foxtrick.entry.run = function(doc) {
 
 	try {
 		let modules = Foxtrick.util.modules.getActive(doc);
-		let ngApp = doc.querySelector('#mainWrapper ng-app, #mainBody ng-app, ' +
-			'#mainWrapper [ng-app], #mainBody [ng-app]');
-		let shouldDelay = !!ngApp && ngApp.getAttribute('app') != 'chat';
+		// chat and help are widgets, not the page content
+		let ngApp = Array.from(doc.querySelectorAll('#mainWrapper ng-app, #mainBody ng-app, ' +
+			'#mainWrapper [ng-app], #mainBody [ng-app]'))
+			.find(app => !['chat', 'help'].includes(app.getAttribute('app')));
+		let shouldDelay = !!ngApp;
 
 		/** @type {FTModule[]} */
 		let delayed = [];
@@ -195,11 +197,16 @@ Foxtrick.entry.run = function(doc) {
 					if (!doc.getElementById('mainBody') && !app.getElementsByTagName('ht-mainbox').length)
 						return false;
 
-					if (app.getElementsByTagName('ht-loading').length)
+					// loaders in hidden parts of the page
+					// (e.g. lazy-loaded inactive tabs) never go away
+					let isRendered = el => el.getClientRects().length > 0;
+
+					if (Array.from(app.getElementsByTagName('ht-loading')).some(isRendered))
 						return false;
 
-					let spinner = app.querySelector('img[src$="/loading.gif"]');
-					if (spinner && !spinner.closest('ht-community-reactions'))
+					let spinners = app.querySelectorAll('img[src$="/loading.gif"]');
+					let isLoading = s => isRendered(s) && !s.closest('ht-community-reactions');
+					if (Array.from(spinners).some(isLoading))
 						return false;
 
 					Promise.resolve(doc).then(resolve);
