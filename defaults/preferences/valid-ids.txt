@@ -209,12 +209,10 @@ module.LineupShortcut.enabled
 module.Links.ReuseTab.enabled
 module.Links.feedsList
 module.LinksAchievements.enabled
-module.LinksAchievements.htlinks_Errungenschaften.enabled
 module.LinksAlliances.enabled
 module.LinksArena.enabled
 module.LinksArena.ht_tools_arena_optimizer.enabled
 module.LinksArena.htarena.enabled
-module.LinksArena.htlinks_arena.enabled
 module.LinksArena.nrg_eco.enabled
 module.LinksChallenges.enabled
 module.LinksClubTransfers.enabled
@@ -283,7 +281,6 @@ module.LinksPlayerDetail.ht-u20.enabled
 module.LinksPlayerDetail.ht_tools_healing.enabled
 module.LinksPlayerDetail.ht_tools_subskill.enabled
 module.LinksPlayerDetail.ht_tools_training_estimation.enabled
-module.LinksPlayerDetail.htlinks_Goalkeeper_Checker.enabled
 module.LinksPlayerDetail.nrg_deffor.enabled
 module.LinksPlayerDetail.nrg_pop.enabled
 module.LinksPlayerDetail.staminia.enabled
@@ -294,7 +291,6 @@ module.LinksTeam.enabled
 module.LinksTeam.hattristics.enabled
 module.LinksTeam.ht-dog.enabled
 module.LinksTeam.ht_tools_spyingopponent.enabled
-module.LinksTeam.htlinks_price_money.enabled
 module.LinksTeam.htstats.enabled
 module.LinksTeam.todohattrick.enabled
 module.LinksTeam.vnukstats.enabled
@@ -325,8 +321,6 @@ module.LinksTracker.uruguaytracker.enabled
 module.LinksTraining.Ht4uTS.enabled
 module.LinksTraining.enabled
 module.LinksTraining.ht_tools_training_estimation.enabled
-module.LinksTraining.htlinks_ti_schrauber.enabled
-module.LinksTraining.htlinks_trainingspeedchecker.enabled
 module.LinksTraining.treenikoira.enabled
 module.LinksWorld.enabled
 module.LinksWorld.htradiopodbean.enabled

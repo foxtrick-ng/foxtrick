@@ -109,43 +109,6 @@
 		"title": "Substitutions calculator tool",
 		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/staminia.png"
 	},
-	"htlinks_trainingspeedchecker": {
-		"traininglink": {
-			"url": "https://www.ht-links.de/Hattrick/TrainingsSpeedCheckerE.html?Trainer=[Coach]&TI=[TI]&KO=[STA]&TrainingType=[TrainingType]"
-		},
-		"title": "HT-Links.de TrainingSpeedChecker",
-		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htlinks_trainingspeedchecker.ico"
-	},
-	"htlinks_Goalkeeper_Checker": {
-		"keeperlink": {
-			"url": "https://www.ht-links.de/Hattrick/Goalkeeper-Checker.html?TSI=[tsi]&Form=[form]&Age=[age]"
-		},
-		"title": "HT-Links.de - Goalkeeper-Checker",
-		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htlinks_Goalkeeper_Checker.ico"
-	},
-	"htlinks_ti_schrauber": {
-		"traininglink": {
-			"url": "https://www.ht-links.de/Hattrick/TISchrauber.html",
-			"filters": ["ownleagueid"]
-		},
-		"ownleagueidranges": [[3, 3]],
-		"title": "HT-Links.de - TISchrauber",
-		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htlinks_ti_schrauber.ico"
-	},
-	"htlinks_price_money": {
-		"teamlink": {
-			"url": "https://www.ht-links.de/Hattrick/PraemiephpE.html?Fan=[fans]&Platz=[seriespos]&Liga=[levelnum]"
-		},
-		"title": "HT-Links.de - price_money",
-		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htlinks_price_money.ico"
-	},
-	"htlinks_arena": {
-		"arenalink": {
-			"url": "https://www.ht-links.de/Hattrick/ArenaCalculator2E.html?&t=[terraces]&b=[basic]&r=[roof]&v=[vip]"
-		},
-		"title": "HT-Links.de - ArenaCalculator2",
-		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htlinks_arena.ico"
-	},
 	"htradiopodbean": {
 		"worldlink": {
 			"url": "https://hattrickradio.podbean.com"
