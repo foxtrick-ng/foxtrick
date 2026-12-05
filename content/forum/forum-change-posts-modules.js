@@ -112,7 +112,7 @@ Foxtrick.modules['ForumAlterHeaderLine'] = {
 	],
 	OPTIONS_CSS: [
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_Single.css',
-		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_CheckDesign.css',
+		null,
 		null, null, null,
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_Smallsize_Single.css',
 		null,
