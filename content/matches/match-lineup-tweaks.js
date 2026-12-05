@@ -395,7 +395,9 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 				Foxtrick.startObserver(doc);
 
-				if (!missing.length)
+				// getPlayer supports senior players only:
+				// a youth player ID does not point to the promoted senior player
+				if (!missing.length || isYouth)
 					return;
 
 				/**

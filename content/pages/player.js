@@ -1122,9 +1122,6 @@ Foxtrick.Pages.Player.wasFired = function(doc) {
  * @param  {function(Player):void} callback function(object)
  */
 Foxtrick.Pages.Player.getPlayer = function(doc, playerId, callback) {
-	if (Foxtrick.Pages.Player.wasFired(doc))
-		return;
-
 	const MAX_CARDS = 3;
 
 	/** @type {CHPPParams} */
