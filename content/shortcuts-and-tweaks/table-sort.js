@@ -293,15 +293,12 @@ Foxtrick.modules.TableSort = {
 			tables = doc.querySelectorAll('#mainBody table');
 
 		bindTables(tables);
+	},
 
+	/** @param {document} doc */
+	change: function(doc) {
 		// player history tabs are replaced by postback
-		if (Foxtrick.isPage(doc, 'playerDetails')) {
-			let playerTabs = Foxtrick.getMBElement(doc, 'updPlayerTabs');
-			if (playerTabs) {
-				Foxtrick.onChange(playerTabs, () => {
-					bindTables(playerTabs.querySelectorAll('table'));
-				});
-			}
-		}
+		if (Foxtrick.isPage(doc, 'playerDetails'))
+			this.run(doc);
 	},
 };
