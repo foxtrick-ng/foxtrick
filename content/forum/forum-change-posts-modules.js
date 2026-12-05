@@ -112,7 +112,7 @@ Foxtrick.modules['ForumAlterHeaderLine'] = {
 	],
 	OPTIONS_CSS: [
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_Single.css',
-		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_CheckDesign.css',
+		null,
 		null, null, null,
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_Smallsize_Single.css',
 		null,
@@ -129,7 +129,7 @@ Foxtrick.modules['ForumAlterHeaderLine'] = {
 			var headers = doc.getElementsByClassName('cfHeader');
 			var badHeaders = Foxtrick.filter(function(header) {
 				var header_right = header.getElementsByClassName('float_right')[0];
-				return (header.offsetTop - header_right.offsetTop < -3);
+				return header_right && (header.offsetTop - header_right.offsetTop < -3);
 			}, headers);
 			Foxtrick.forEach(function(header) {
 				header.setAttribute('class', 'cfHeader ftdoubleLine');
