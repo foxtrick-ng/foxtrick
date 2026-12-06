@@ -16,8 +16,8 @@ html[data-theme="standard"] a.copyicon img {
 
 html[data-theme="simple"] a.copyicon,
 html[data-theme="simple"] a.copyicon img {
-	height: 22px;
-	width: 22px;
+	height: 36px;
+	width: 36px;
 }
 
 /* For icons in the header */
@@ -28,10 +28,9 @@ html[data-theme="simple"] a.copyicon img {
 html[data-theme="standard"] #mainBody .copyicon {
 	top: 11px;
 }
-/* HT uses full-size header icons (34x36, every 41px) in both themes;
-   simple-theme icons (22px) are centered in the same slots */
+/* HT uses the same full-size header icons (34x36, every 41px) in both themes */
 html[data-theme="simple"] #mainBody .copyicon {
-	top: 18px;
+	top: 11px;
 }
 
 /* header icon positions */
@@ -51,21 +50,21 @@ html[data-theme="standard"][dir="rtl"] .ci_fifth { left: 178px; }
 html[data-theme="standard"][dir="rtl"] .ci_sixth { right: 219px; }
 html[data-theme="standard"][dir="rtl"] .ci_seveth { right: 260px; }
 
-html[data-theme="simple"][dir="ltr"] .ci_first { right: 20px; }
-html[data-theme="simple"][dir="ltr"] .ci_second { right: 61px; }
-html[data-theme="simple"][dir="ltr"] .ci_third { right: 102px; }
-html[data-theme="simple"][dir="ltr"] .ci_fourth { right: 143px; }
-html[data-theme="simple"][dir="ltr"] .ci_fifth { right: 184px; }
-html[data-theme="simple"][dir="ltr"] .ci_sixth { right: 225px; }
-html[data-theme="simple"][dir="ltr"] .ci_seveth { right: 266px; }
+html[data-theme="simple"][dir="ltr"] .ci_first { right: 14px; }
+html[data-theme="simple"][dir="ltr"] .ci_second { right: 55px; }
+html[data-theme="simple"][dir="ltr"] .ci_third { right: 96px; }
+html[data-theme="simple"][dir="ltr"] .ci_fourth { right: 137px; }
+html[data-theme="simple"][dir="ltr"] .ci_fifth { right: 178px; }
+html[data-theme="simple"][dir="ltr"] .ci_sixth { right: 219px; }
+html[data-theme="simple"][dir="ltr"] .ci_seveth { right: 260px; }
 
-html[data-theme="simple"][dir="rtl"] .ci_first { left: 20px; }
-html[data-theme="simple"][dir="rtl"] .ci_second { left: 61px; }
-html[data-theme="simple"][dir="rtl"] .ci_third { left: 102px; }
-html[data-theme="simple"][dir="rtl"] .ci_fourth { left: 143px; }
-html[data-theme="simple"][dir="rtl"] .ci_fifth { left: 184px; }
-html[data-theme="simple"][dir="rtl"] .ci_sixth { right: 225px; }
-html[data-theme="simple"][dir="rtl"] .ci_seveth { right: 266px; }
+html[data-theme="simple"][dir="rtl"] .ci_first { left: 14px; }
+html[data-theme="simple"][dir="rtl"] .ci_second { left: 55px; }
+html[data-theme="simple"][dir="rtl"] .ci_third { left: 96px; }
+html[data-theme="simple"][dir="rtl"] .ci_fourth { left: 137px; }
+html[data-theme="simple"][dir="rtl"] .ci_fifth { left: 178px; }
+html[data-theme="simple"][dir="rtl"] .ci_sixth { right: 219px; }
+html[data-theme="simple"][dir="rtl"] .ci_seveth { right: 260px; }
 
 .linkyouthstatistics img {
     background: transparent url(chrome://foxtrick/content/resources/img/copy/copyNormal.png) no-repeat scroll 0 0;

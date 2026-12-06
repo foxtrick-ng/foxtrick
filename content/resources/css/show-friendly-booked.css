@@ -8,7 +8,7 @@ html[data-theme="standard"] .copyicon.ft-show-friendlies {
 	background-image: url("chrome://foxtrick/content/resources/img/showFriendlies.png");
 }
 html[data-theme="simple"] .copyicon.ft-show-friendlies {
-	background-image: url("chrome://foxtrick/content/resources/img/showFriendlies_s.png");
+	background-image: url("chrome://foxtrick/content/resources/img/showFriendlies.png");
 }
 
 /* HT sidebar resets the link to inline, which crops the background image */
