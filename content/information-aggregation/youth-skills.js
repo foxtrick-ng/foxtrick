@@ -368,6 +368,9 @@ Foxtrick.modules['YouthSkills'] = {
 				// htCur is not available when skill is maxed!!!
 				htCur = htCur || htMaxed;
 
+				// maxed skill: potential equals current
+				htPot = htPot || htMaxed;
+
 				// add HY info if no info available or it matches HT info
 				if (hyCur && (!htCur || Math.floor(htCur) == Math.floor(hyCur)))
 					cur = hyCur;
@@ -420,6 +423,58 @@ Foxtrick.modules['YouthSkills'] = {
 			 */
 
 			/**
+			 * find the skill cell of player's skill (row index)
+			 * @param  {Element} playerInfo
+			 * @param  {number}  skill      row index
+			 * @return {HTMLTableCellElement}
+			 */
+			var getSkillCell = function(playerInfo, skill) {
+				let body = playerInfo.querySelector('tbody');
+				if (!body || !body.rows.length)
+					return null;
+
+				let [first] = body.rows;
+				let rIdx = first.id.endsWith('trSpeciality') ? skill + 1 : skill;
+
+				return body.querySelector(`tr:nth-of-type(${rIdx + 1}) > td:nth-of-type(2)`);
+			};
+
+			/**
+			 * check whether the skill cell contains HT 'reveal' link
+			 * @param  {Element} cell
+			 * @return {boolean}
+			 */
+			var hasRevealLink = function(cell) {
+				return [...cell.querySelectorAll('a')].some(
+					anchor => Foxtrick.getUrlParam(anchor.href, 'actiontype') === 'unlock');
+			};
+
+			/**
+			 * text-only mode: replace HT text with FT bars also for skills known
+			 * to HT only, so that the box does not mix FT bars with HT text
+			 * @param {Element} playerInfo
+			 */
+			var setHTOnlySkills = function(playerInfo) {
+				for (let skill of Object.values(ROW_MAP)) {
+					let sEntry = getSkillCell(playerInfo, skill);
+					if (!sEntry || hasRevealLink(sEntry))
+						continue;
+
+					// skip skills already merged with HY info or unknown to HT
+					if (sEntry.querySelector('.ft-youthSkillBars') || !sEntry.querySelector('a.skill'))
+						continue;
+
+					replaceBars(sEntry);
+
+					let ftBars = /** @type {HTMLElement} */
+						(sEntry.firstElementChild.firstElementChild);
+
+					if (ftBars && Foxtrick.hasClass(ftBars, 'ft-youthSkillBars'))
+						setTitleAndLinks(ftBars);
+				}
+			};
+
+			/**
 			 * merge HY info into player's skill (row index)
 			 * @param {Element}       playerInfo
 			 * @param {number}        skill      row index
@@ -427,22 +482,14 @@ Foxtrick.modules['YouthSkills'] = {
 			 */
 			var setSkill = function(playerInfo, skill, obj) {
 				let { current, pred, max, maxPred } = obj;
-				let body = playerInfo.querySelector('tbody');
-				let [first] = body.rows;
-				let rIdx = first.id.endsWith('trSpeciality') ? skill + 1 : skill;
-
-				/** @type {HTMLTableCellElement} */
-				let sEntry = body.querySelector(`tr:nth-of-type(${rIdx + 1}) > td:nth-of-type(2)`);
+				let sEntry = getSkillCell(playerInfo, skill);
 
 				if (!sEntry)
 					return;
 
 				// don't touch skills with 'reveal' link
-				const anchors = sEntry.querySelectorAll('a');
-				for (let anchor of anchors) {
-					if (Foxtrick.getUrlParam(anchor.href, 'actiontype') === 'unlock')
-						return;
-				}
+				if (hasRevealLink(sEntry))
+					return;
 
 				// need to unhide blank row since we have new info from HY for this skill
 				let row = sEntry.closest('tr');
@@ -607,6 +654,9 @@ Foxtrick.modules['YouthSkills'] = {
 					if (pred || current || max || maxPred)
 						setSkill(skillContainer, ROW_MAP[sk], { current, pred, max, maxPred });
 				}
+
+				if (!hasNewBars && !isPerfView)
+					setHTOnlySkills(skillContainer);
 			}
 
 			/**
