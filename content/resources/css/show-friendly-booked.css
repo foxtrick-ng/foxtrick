@@ -3,3 +3,23 @@ img.ft_friendly {
 	height:13px;
 	background: url('chrome://foxtrick/content/resources/img/friendly_small.png') no-repeat scroll 0 0 transparent;
 }
+
+html[data-theme="standard"] .copyicon.ft-show-friendlies {
+	background-image: url("chrome://foxtrick/content/resources/img/showFriendlies.png");
+}
+html[data-theme="simple"] .copyicon.ft-show-friendlies {
+	background-image: url("chrome://foxtrick/content/resources/img/showFriendlies_s.png");
+}
+
+/* HT sidebar resets the link to inline, which crops the background image */
+.sidebarBox a.copyicon.ft-show-friendlies {
+	display: inline-block;
+	vertical-align: middle;
+}
+
+/* friendlies already shown: grey and not clickable until page reload */
+a.ft-show-friendlies.ft-show-friendlies-done {
+	filter: grayscale(1);
+	opacity: 0.85;
+	cursor: default;
+}
