@@ -605,6 +605,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 		if (!Foxtrick.Pages.Match.getHomeTeam(doc))
 			return; // we're not ready yet
 
+		const module = this;
 		var homeTeamId = Foxtrick.Pages.Match.getHomeTeamId(doc);
 		var awayTeamId = Foxtrick.Pages.Match.getAwayTeamId(doc);
 		var isYouth = Foxtrick.Pages.Match.isYouth(doc);
@@ -632,22 +633,24 @@ Foxtrick.modules.MatchLineupTweaks = {
 		const OPTS = { cache: 'session' };
 
 		/**
-		 * @param  {number} teamId
+		 * @param  {number}  teamId
+		 * @param  {boolean} [youth] youth team, defaults to match type
 		 * @return {CHPPParams}
 		 */
-		var getAvatarArgs = teamId => [
-			['file', (isYouth ? 'youth' : '') + 'avatars'],
+		var getAvatarArgs = (teamId, youth = isYouth) => [
+			['file', (youth ? 'youth' : '') + 'avatars'],
 			['version', '1.1'],
-			[(isYouth ? 'youthT' : 't') + 'eamId', teamId],
+			[(youth ? 'youthT' : 't') + 'eamId', teamId],
 		];
 
 		/**
 		 * @param  {HTMLDivElement} fieldPlayer
 		 * @param  {number} id
 		 * @param  {CHPPXML} avatarsXml
+		 * @param  {boolean} [youth] youth avatars, defaults to match type
 		 * @return {boolean} false if the player is not in avatarsXml
 		 */
-		var addFace = function(fieldPlayer, id, avatarsXml) {
+		var addFace = function(fieldPlayer, id, avatarsXml, youth = isYouth) {
 			if (!avatarsXml)
 				return false;
 
@@ -655,7 +658,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 				return false;
 
 			const SCALE = 3;
-			const elName = (isYouth ? 'Youth' : '') + 'Player';
+			const elName = (youth ? 'Youth' : '') + 'Player';
 			const xmlPlayers = avatarsXml.getElementsByTagName(elName);
 
 			var player;
@@ -716,6 +719,35 @@ Foxtrick.modules.MatchLineupTweaks = {
 		};
 
 		/**
+		 * Add faces of youth players promoted to the senior team
+		 * using the avatars of the senior team.
+		 * @param {number} youthTeamId
+		 * @param {{pDiv: HTMLDivElement, id: number}[]} departed
+		 */
+		var addPromotedFaces = function(youthTeamId, departed) {
+			let ids = departed.map(d => d.id);
+			module.getPromotedPlayers(doc, youthTeamId, ids, (promoted, seniorTeamId) => {
+				let args = getAvatarArgs(seniorTeamId, false);
+				Foxtrick.util.api.retrieve(doc, args, OPTS, (xml, errorText) => {
+					if (!xml || errorText) {
+						Foxtrick.log(errorText);
+						return;
+					}
+
+					Foxtrick.stopObserver(doc);
+
+					for (let { pDiv, id } of departed) {
+						let player = promoted.get(id);
+						if (player)
+							addFace(pDiv, player.id, xml, false);
+					}
+
+					Foxtrick.startObserver(doc);
+				});
+			});
+		};
+
+		/**
 		 * @param {number} teamId
 		 * @param {HTMLAnchorElement[]} pLinks
 		 */
@@ -748,8 +780,12 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 				Foxtrick.startObserver(doc);
 
-				if (isYouth)
+				if (isYouth) {
+					if (departed.length)
+						addPromotedFaces(teamId, departed);
+
 					return;
+				}
 
 				for (let { pDiv, id } of departed)
 					addDepartedFace(pDiv, id);
