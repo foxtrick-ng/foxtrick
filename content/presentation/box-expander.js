@@ -15,6 +15,17 @@ Foxtrick.modules['BoxExpander'] = {
 	/** @param {document} doc */
 	run: function(doc) {
 		this.addArrows(doc);
+
+		// change() is not called on some Angular pages (e.g. lineup page),
+		// but Foxtrick sections may be added to the app later (e.g. ratings);
+		// watch only the app's direct children, so that its own frequent
+		// updates are not followed
+		let ngApp = doc.querySelector('#mainBody ng-app');
+		if (ngApp) {
+			Foxtrick.onChange(ngApp, (doc) => {
+				this.addArrows(doc);
+			}, { subtree: false });
+		}
 	},
 
 	/** @param {document} doc */
@@ -27,59 +38,282 @@ Foxtrick.modules['BoxExpander'] = {
 	 * @param {document} doc
 	 */
 	addArrows: function(doc) {
-		const module = this;
-		const COLLAPSED = 'ft-box-expander-collapsed';
-
+		// sidebar boxes: div.box > div.boxHead + div.boxBody
 		let heads = doc.querySelectorAll('#mainBody .boxHead, #sidebar .boxHead');
 		for (let boxHead of heads) {
 			let box = boxHead.parentElement;
-			if (!box || !box.querySelector(':scope > .boxBody'))
+			if (!box || !box.querySelector(':scope > .boxBody') || this.isInWidget(box))
+				continue;
+			if (this.isHandled(boxHead)) {
+				this.addNativeTooltips(boxHead);
+				continue;
+			}
+
+			this.addArrow(doc, box, boxHead, boxHead);
+		}
+
+		// main column sections: div.mainBox > h2 + div.h2-links + content,
+		// and top level Foxtrick sections: #mainBody > div.ft-dummy > h2,
+		// also in Hattrick's Angular apps (e.g. lineup page ratings)
+		let sections = doc.querySelectorAll('#mainBody .mainBox, #mainBody > div.ft-dummy, ' +
+			'#mainBody ng-app > div.ft-dummy');
+		for (let box of sections) {
+			let h2 = box.querySelector(':scope > h2');
+			if (!h2 || Foxtrick.hasClass(h2, 'info') || this.isInWidget(box))
 				continue;
 
-			// skip Hattrick's native arrows and headers already handled
-			// (by this module or by Foxtrick.addBoxToSidebar)
-			if (boxHead.querySelector('i.icon-caret-down, i.icon-caret-up') ||
-			    Foxtrick.hasClass(boxHead, 'ft-expander-expanded') ||
-			    Foxtrick.hasClass(boxHead, 'ft-expander-unexpanded'))
+			let links = box.querySelector(':scope > .h2-links');
+			if (this.isHandled(h2) || links && this.isHandled(links)) {
+				this.addNativeTooltips(h2);
+				if (links)
+					this.addNativeTooltips(links);
+				continue;
+			}
+
+			if (!links) {
+				links = doc.createElement('div');
+				links.className = 'float_right h2-links ft-dummy';
+				h2.after(links);
+			}
+
+			this.addArrow(doc, box, h2, links, links);
+		}
+
+		this.avoidShortcuts(doc);
+	},
+
+	/**
+	 * Hattrick's shortcut icons in the main box corner (e.g. forum settings on
+	 * the forum main page) are absolutely positioned over the content, so they
+	 * may cover the arrow of the first section; move them left, only then.
+	 * @param {document} doc
+	 */
+	avoidShortcuts: function(doc) {
+		const SHIFTED = 'ft-box-expander-shifted';
+		let shortcuts = doc.querySelector('#mainBody > .boxBody-shortcuts');
+		if (!shortcuts || Foxtrick.hasClass(shortcuts, SHIFTED))
+			return;
+
+		let sr = shortcuts.getBoundingClientRect();
+		if (!sr.width || !sr.height)
+			return;
+
+		// our arrows in the main column (in .h2-links of sections or in box
+		// headers): the icon visible in the current state
+		let icons = doc.querySelectorAll(
+			'#mainBody .ft-expander-expanded.h2-links i.icon-caret-up, ' +
+			'#mainBody .ft-expander-unexpanded.h2-links i.icon-caret-down, ' +
+			'#mainBody .ft-box-expander-header.ft-expander-expanded i.icon-caret-up, ' +
+			'#mainBody .ft-box-expander-header.ft-expander-unexpanded i.icon-caret-down');
+		let covered = [...icons].some((icon) => {
+			let r = icon.getBoundingClientRect();
+			return r.width && r.right > sr.left && r.left < sr.right &&
+				r.bottom > sr.top && r.top < sr.bottom;
+		});
+		if (covered)
+			Foxtrick.addClass(shortcuts, SHIFTED);
+	},
+
+	/**
+	 * Whether a box is inside a Hattrick widget (e.g. office page): widgets are
+	 * frames laid out by Hattrick, collapsing their content leaves an empty
+	 * frame. Foxtrick widgets (e.g. MyMonitor, marked ft-dummy) collapse fine.
+	 * @param  {HTMLElement} box
+	 * @return {boolean}
+	 */
+	isInWidget: function(box) {
+		return !!box.closest('.office-item:not(.ft-dummy)');
+	},
+
+	/**
+	 * Whether a header has Hattrick's native arrow or was already handled
+	 * (by this module or by Foxtrick.addBoxToSidebar).
+	 * @param  {HTMLElement} header
+	 * @return {boolean}
+	 */
+	isHandled: function(header) {
+		return !!header.querySelector('i.icon-caret-down, i.icon-caret-up') ||
+			Foxtrick.hasClass(header, 'ft-expander-expanded') ||
+			Foxtrick.hasClass(header, 'ft-expander-unexpanded');
+	},
+
+	/**
+	 * Add our collapse/expand tooltips to Hattrick's native arrow icons
+	 * that have none. Foxtrick arrows (e.g. links box) mean something else
+	 * and are left alone.
+	 * @param {HTMLElement} header
+	 */
+	addNativeTooltips: function(header) {
+		if (Foxtrick.hasClass(header, 'ft-expander-expanded') ||
+		    Foxtrick.hasClass(header, 'ft-expander-unexpanded'))
+			return;
+
+		for (let icon of header.querySelectorAll('i.icon-caret-up, i.icon-caret-down')) {
+			// marked icons are inside .ft-dummy too, so this also skips done ones
+			if (icon.closest('.ft-dummy') || icon.title)
+				continue;
+			let anchor = icon.closest('a');
+			if (anchor && anchor.title)
 				continue;
 
-			let boxKey = module.getBoxKey(box, boxHead);
-			let key = boxKey ? `BoxExpander.${module.getPageKey(doc)}.${boxKey}` : null;
-			let collapsed = !!key && !!Foxtrick.Prefs.getBool(key);
+			let up = Foxtrick.hasClass(icon, 'icon-caret-up');
+			icon.title = Foxtrick.L10n.getString(up ? 'BoxExpander.collapse' : 'BoxExpander.expand');
+			Foxtrick.makeFeaturedElement(icon, this);
+		}
+	},
 
-			let arrow = Foxtrick.addExpanderArrow(boxHead, !collapsed);
-			Foxtrick.makeFeaturedElement(arrow, module);
-			if (collapsed)
-				Foxtrick.addClass(box, COLLAPSED);
+	/**
+	 * Add the arrow, restore the saved state and make the header clickable.
+	 * @param {document}    doc
+	 * @param {HTMLElement} box       element whose content is collapsed
+	 * @param {HTMLElement} header    clickable header
+	 * @param {HTMLElement} arrowHead element holding the arrow state classes
+	 * @param {HTMLElement} [arrowParent] element to append the arrow to
+	 */
+	addArrow: function(doc, box, header, arrowHead, arrowParent) {
+		const module = this;
+		const COLLAPSED = 'ft-box-expander-collapsed';
+
+		let boxKey = module.getBoxKey(box, header);
+		let key = boxKey ? `BoxExpander.${module.getPageKey(doc)}.${boxKey}` : null;
+		let collapsed = !!key && !!Foxtrick.Prefs.getBool(key);
+
+		let arrow = Foxtrick.addExpanderArrow(arrowHead, !collapsed, arrowParent);
+		if (arrowParent) {
+			// same gap as between Hattrick's icons
+			arrow.before(doc.createTextNode(' '));
+		}
+		Foxtrick.makeFeaturedElement(arrow, module);
+
+		// only the icon matching the current state is visible
+		let iconUp = arrow.querySelector('.icon-caret-up');
+		let iconDown = arrow.querySelector('.icon-caret-down');
+		if (iconUp)
+			iconUp.title = Foxtrick.L10n.getString('BoxExpander.collapse');
+		if (iconDown)
+			iconDown.title = Foxtrick.L10n.getString('BoxExpander.expand');
+		Foxtrick.addClass(header, 'ft-box-expander-header');
+		if (collapsed) {
+			module.wrapInlineRuns(doc, box, header);
+			Foxtrick.addClass(box, COLLAPSED);
+		}
+		else {
+			Foxtrick.removeClass(box, COLLAPSED);
+		}
+
+		/** @param {MouseEvent} ev */
+		let toggle = function(ev) {
+			// links and controls in the header keep their own behaviour
+			let target = /** @type {Element} */ (ev.target);
+			let control = target.closest('a, button, input, select, textarea, label');
+			if (control && !arrow.contains(control))
+				return;
+
+			Foxtrick.toggleExpanderArrow(arrowHead);
+			if (Foxtrick.hasClass(box, COLLAPSED))
+				module.unwrapInlineRuns(box);
 			else
-				Foxtrick.removeClass(box, COLLAPSED);
+				module.wrapInlineRuns(doc, box, header);
+			Foxtrick.toggleClass(box, COLLAPSED);
 
-			Foxtrick.onClick(boxHead, function(ev) {
-				// links and controls in the header keep their own behaviour
-				let target = /** @type {Element} */ (ev.target);
-				let control = target.closest('a, button, input, select, textarea, label');
-				if (control && !arrow.contains(control))
-					return;
+			// only collapsed boxes are stored
+			if (!key)
+				return;
+			if (Foxtrick.hasClass(box, COLLAPSED))
+				Foxtrick.Prefs.setBool(key, true);
+			else
+				Foxtrick.Prefs.deleteValue(key);
+		};
 
-				Foxtrick.toggleExpanderArrow(boxHead);
-				Foxtrick.toggleClass(box, COLLAPSED);
-
-				// only collapsed boxes are stored
-				if (!key)
-					return;
-				if (Foxtrick.hasClass(box, COLLAPSED))
-					Foxtrick.Prefs.setBool(key, true);
-				else
-					Foxtrick.Prefs.deleteValue(key);
-			});
-
+		/** @param {MouseEvent} ev */
+		let preventSelection = function(ev) {
 			// fast repeated clicks would select text (word/paragraph);
 			// block only that, manual drag selection still works
-			Foxtrick.listen(boxHead, 'mousedown', function(ev) {
-				if (ev.detail > 1)
-					ev.preventDefault();
-			});
+			if (ev.detail > 1)
+				ev.preventDefault();
+		};
+
+		let targets = header.contains(arrow) ? [header] : [header, arrow];
+		for (let target of targets) {
+			Foxtrick.onClick(target, toggle);
+			Foxtrick.listen(target, 'mousedown', preventSelection);
 		}
+	},
+
+	/**
+	 * Wrap each run of inline content placed directly in the box after the
+	 * header (text, links, bold text, line breaks...) in one span, so that CSS
+	 * can hide it (bare text) and the hidden run still sets the box width as
+	 * one line (e.g. forum main page, where the column is sized to its content;
+	 * squeezing every link separately would narrow it to the longest link).
+	 * Block elements are left in place. Runs already wrapped are skipped.
+	 * @param {document}    doc
+	 * @param {HTMLElement} box
+	 * @param {HTMLElement} header
+	 */
+	wrapInlineRuns: function(doc, box, header) {
+		const WRAP_CLASS = 'ft-box-expander-text';
+		const win = doc.defaultView;
+
+		/** @param {Node} node */
+		let isInline = (node) => {
+			if (node.nodeType !== Foxtrick.NodeTypes.ELEMENT_NODE)
+				return true; // text, comments
+			let el = /** @type {Element} */ (node);
+			return el.tagName === 'BR' || /^inline/.test(win.getComputedStyle(el).display);
+		};
+
+		/** @param {Node[]} run */
+		let wrap = (run) => {
+			let needed = run.some((node) => {
+				if (node.nodeType === Foxtrick.NodeTypes.TEXT_NODE)
+					return node.nodeValue.trim() !== '';
+				if (node.nodeType !== Foxtrick.NodeTypes.ELEMENT_NODE)
+					return false;
+				return !Foxtrick.hasClass(/** @type {Element} */ (node), WRAP_CLASS);
+			});
+			if (!needed)
+				return;
+
+			let span = doc.createElement('span');
+			span.className = WRAP_CLASS;
+			run[0].before(span);
+			span.append(...run);
+		};
+
+		// header of the box, or a child holding it; content before it
+		// (e.g. another extension's form) is left alone
+		let start = header.parentElement === box ? header : header.closest('.boxHead');
+		if (!start)
+			return;
+
+		let nodes = [];
+		for (let node = start.nextSibling; node; node = node.nextSibling)
+			nodes.push(node);
+
+		let run = [];
+		for (let node of nodes) {
+			if (isInline(node)) {
+				run.push(node);
+				continue;
+			}
+			wrap(run);
+			run = [];
+		}
+		wrap(run);
+	},
+
+	/**
+	 * Undo wrapInlineRuns when the box is expanded: put the wrapped content
+	 * back in place, so that the visible box keeps Hattrick's own structure
+	 * (other modules may rely on it, e.g. FlagCollectionSort looks for flags
+	 * placed directly after their intro paragraph).
+	 * @param {HTMLElement} box
+	 */
+	unwrapInlineRuns: function(box) {
+		let spans = box.querySelectorAll(':scope > span.ft-box-expander-text');
+		for (let span of spans)
+			span.replaceWith(...span.childNodes);
 	},
 
 	/**
@@ -93,34 +327,207 @@ Foxtrick.modules['BoxExpander'] = {
 
 	/**
 	 * Language independent box identifier, or null if none is reliable:
-	 * 1. box id (e.g. Foxtrick boxes),
-	 * 2. ASP.NET control part of an inner id (e.g. ucTrophyShelf_boxTrophies),
-	 * 3. container id + header icon class, if no other box header
-	 *    in the same container (#sidebar / #mainBody) uses that icon.
+	 * - getOwnKey,
+	 * - container id + header icon (getIconId, e.g. sidebar.icon-box-links),
+	 *   if no other box header in the same container (#sidebar / #mainBody)
+	 *   uses that icon; the icon is part of the box template, so it is the same
+	 *   for own and other teams' pages, while the content may differ,
+	 * - sidebar only: getLinkKey, if no other box in the sidebar has the same
+	 *   link key (e.g. inbox folder boxes all link to the inbox page), then
+	 *   icon key + position among the boxes with that icon and no other key
+	 *   (e.g. sidebar.icon-box-stats.n1),
+	 * - main column, and sidebar boxes without an icon: getTitleKey; in the
+	 *   main column links are content (matches, players) and the set of
+	 *   sections differs between players.
 	 * @param  {HTMLElement} box
-	 * @param  {HTMLElement} boxHead
+	 * @param  {HTMLElement} header
 	 * @return {string|null}
 	 */
-	getBoxKey: function(box, boxHead) {
-		if (box.id)
-			return box.id;
-
-		for (let el of box.querySelectorAll('[id]')) {
-			let match = el.id.match(/(uc[A-Za-z0-9]+_box[A-Za-z0-9]+)(?:_|$)/);
-			if (match)
-				return match[1];
-		}
+	getBoxKey: function(box, header) {
+		let ownKey = this.getOwnKey(box);
+		if (ownKey)
+			return ownKey;
 
 		// hidden popups and the left menu reuse the same icons,
 		// so uniqueness is checked within the box container only
 		let container = box.closest('#sidebar, #mainBody');
-		let icon = boxHead.querySelector('.header-icon i');
-		let iconClass = icon ? icon.className.trim() : '';
-		if (container && iconClass) {
-			let icons = [...container.querySelectorAll('.boxHead .header-icon i')];
-			let same = icons.filter(i => i.className.trim() === iconClass);
-			if (same.length === 1)
-				return `${container.id}.${iconClass.replace(/\s+/g, '.')}`;
+		if (!container)
+			return null;
+		const ICONS = '.header-icon i, .header-icon img';
+		let icon = header.querySelector(ICONS);
+		let iconId = this.getIconId(icon);
+		let iconKey = iconId ? `${container.id}.${iconId}` : null;
+
+		let sameIcon = [];
+		if (iconKey) {
+			sameIcon = [...container.querySelectorAll('.boxHead')]
+				.map(head => head.querySelector(ICONS))
+				.filter(i => i && this.getIconId(i) === iconId);
+			if (sameIcon.length === 1)
+				return iconKey;
+		}
+
+		if (container.id !== 'sidebar')
+			return this.getTitleKey(header);
+
+		let linkKey = this.getUniqueLinkKey(box, header, container);
+		if (linkKey)
+			return linkKey;
+
+		if (!iconKey)
+			return this.getTitleKey(header);
+
+		// repeated icon, no other key: number such boxes in page order
+		let keyless = sameIcon.filter((i) => {
+			if (i === icon)
+				return true;
+			let head = /** @type {HTMLElement} */ (i.closest('.boxHead'));
+			let other = head.parentElement;
+			return !this.getOwnKey(other) && !this.getUniqueLinkKey(other, head, container);
+		});
+		let pos = keyless.indexOf(icon);
+		return pos === -1 ? null : `${iconKey}.n${pos + 1}`;
+	},
+
+	/**
+	 * Header text without spaces (e.g. title.Opiniaskauta), or null; language
+	 * dependent, so used only when nothing else identifies the box.
+	 * @param  {HTMLElement} header
+	 * @return {string|null}
+	 */
+	getTitleKey: function(header) {
+		let title = header.matches('h2') ? header : header.querySelector('h2');
+		let text = title ? title.textContent.replace(/\s+/g, '') : '';
+		return text ? `title.${text}` : null;
+	},
+
+	/**
+	 * Header icon identity: its classes (e.g. icon-box-stats) or, for image
+	 * icons used in Angular boxes, the image file name (e.g. img.lineup-icon);
+	 * both are part of the box template, so language and team independent.
+	 * @param  {Element} icon i or img element, may be null
+	 * @return {string}       identity, empty if none
+	 */
+	getIconId: function(icon) {
+		if (!icon)
+			return '';
+
+		if (icon.tagName === 'IMG') {
+			let src = icon.getAttribute('src') || '';
+			let file = src.split(/[?#]/)[0].split('/').pop().replace(/\.[^.]*$/, '');
+			return file ? `img.${file}` : '';
+		}
+
+		return icon.className.trim().replace(/\s+/g, '.');
+	},
+
+	/**
+	 * getLinkKey, or null if another box in the container has the same one.
+	 * @param  {HTMLElement} box
+	 * @param  {HTMLElement} header
+	 * @param  {Element}     container
+	 * @return {string|null}
+	 */
+	getUniqueLinkKey: function(box, header, container) {
+		let linkKey = this.getLinkKey(box, header);
+		if (!linkKey)
+			return null;
+
+		for (let head of container.querySelectorAll('.boxHead')) {
+			let other = /** @type {HTMLElement} */ (head.parentElement);
+			if (!other || other === box)
+				continue;
+			if (this.getLinkKey(other, /** @type {HTMLElement} */ (head)) === linkKey)
+				return null;
+		}
+		return linkKey;
+	},
+
+	/**
+	 * Box identifier from the box itself, or null:
+	 * 1. box id, if unique on the page (e.g. Foxtrick boxes),
+	 * 2. Foxtrick class of the box (e.g. ft-psico-mainBox),
+	 * 3. own Hattrick class of the box (e.g. playerRecommendedPositionBox),
+	 * 4. ASP.NET box control from an inner id (e.g. ucTrophyShelf_boxTrophies),
+	 * 5. id of the last Hattrick link next to a main column header,
+	 *    without the ASP.NET prefix (e.g. h2links.lnkMoreTeamEvents),
+	 * 6. ASP.NET control from an inner id (e.g. ucOwnerActions),
+	 * 7. first inner id not made by ASP.NET and without long numbers
+	 *    (e.g. foxtrick_addactionsbox_parentDiv).
+	 * @param  {HTMLElement} box
+	 * @return {string|null}
+	 */
+	getOwnKey: function(box) {
+		const GENERIC_CLASSES = [
+			'box', 'sidebarBox', 'subMenuBox', 'mainBox', 'main', 'mainRegular',
+			'no-footer', 'hidden', 'collapsed',
+		];
+
+		// Hattrick repeats some ids (e.g. ownerIcons on the player page)
+		let doc = box.ownerDocument;
+		if (box.id && doc.querySelectorAll(`[id="${CSS.escape(box.id)}"]`).length === 1)
+			return box.id;
+
+		// boxes made by Foxtrick modules, e.g. ft-psico-mainBox
+		let classes = [...box.classList];
+		let ftClass = classes
+			.find(c => /^ft-/.test(c) && !/^ft-(?:dummy$|expander-|box-expander-)/.test(c));
+		if (ftClass)
+			return ftClass;
+
+		let htClass = classes.find(c => !/^ft-/.test(c) && !GENERIC_CLASSES.includes(c));
+		if (htClass)
+			return htClass;
+
+		let ids = [...box.querySelectorAll('[id]')].map(el => el.id);
+		for (let id of ids) {
+			let match = id.match(/(uc[A-Za-z0-9]+_box[A-Za-z0-9]+)(?:_|$)/);
+			if (match)
+				return match[1];
+		}
+
+		// the last link is usually "show more", present for other teams too
+		let links = [...box.querySelectorAll(':scope > .h2-links a[id]:not(.ft-dummy)')];
+		if (links.length) {
+			let id = links[links.length - 1].id.replace(/^(?:ctl\d+_)+(?:CP[A-Za-z]+_)*/, '');
+			if (id)
+				return `h2links.${id}`;
+		}
+
+		for (let id of ids) {
+			let match = id.match(/_(uc[A-Za-z0-9]+)(?:_|$)/);
+			if (match)
+				return match[1];
+		}
+
+		// e.g. Foxtrick box content; skip ids with player/team numbers
+		let plainId = ids.find(id => !/^ctl/.test(id) && !/\d{3,}/.test(id));
+		if (plainId)
+			return plainId;
+
+		return null;
+	},
+
+	/**
+	 * Path of the last Hattrick link in the box content
+	 * (e.g. link./world/stats/hub.aspx), or null.
+	 * The last one, because extra links (e.g. trainer profile) come first.
+	 * @param  {HTMLElement} box
+	 * @param  {HTMLElement} header
+	 * @return {string|null}
+	 */
+	getLinkKey: function(box, header) {
+		let htLinks = [...box.querySelectorAll('a[href]')].filter((a) => {
+			if (header.contains(a) || a.closest('.h2-links, .ft-dummy'))
+				return false;
+			let href = a.getAttribute('href');
+			return href.startsWith('/') ||
+				/^https?:$/.test(a.protocol) && /(?:^|\.)hattrick\.org$/i.test(a.hostname);
+		});
+		if (htLinks.length) {
+			let path = htLinks[htLinks.length - 1].pathname.toLowerCase();
+			if (path)
+				return `link.${path}`;
 		}
 
 		return null;

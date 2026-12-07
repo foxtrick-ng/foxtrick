@@ -1,4 +1,54 @@
-/* BoxExpander: hide everything but the header of a collapsed box */
-.ft-box-expander-collapsed > :not(.boxHead) {
+/* BoxExpander: hide the content after the header of a collapsed box;
+   elements other extensions put before the header stay visible (e.g. DHTH
+   form in the lineup page bench box), !important beats Hattrick's own
+   display rules; :not(#ft-box-expander-none) matches every element (no such
+   id), it only raises the specificity above Hattrick's class-based
+   !important rules (e.g. .flex:not(.hidden):not([hidden])).
+   The content is not removed with display: none, but squeezed to zero
+   height and made invisible, so it still sets the box width: in columns
+   sized to their content (e.g. forum main page) collapsing a box would
+   otherwise narrow the whole column. visibility: hidden also keeps it out
+   of keyboard focus and screen readers. */
+.ft-box-expander-collapsed > .boxHead ~ :not(#ft-box-expander-none),
+.ft-box-expander-collapsed > h2 ~ :not(.h2-links):not(#ft-box-expander-none) {
+	display: block !important;
+	visibility: hidden !important;
+	overflow: hidden !important;
+	height: 0 !important;
+	min-height: 0 !important;
+	margin-top: 0 !important;
+	margin-bottom: 0 !important;
+	padding-top: 0 !important;
+	padding-bottom: 0 !important;
+	border-top-width: 0 !important;
+	border-bottom-width: 0 !important;
+}
+
+.ft-box-expander-header {
+	cursor: pointer;
+}
+
+/* Hattrick's rating view icons (legacy match report) are absolutely
+   positioned in the header corner; move them left of our arrow;
+   :not(#ft-box-expander-none) outweighs Hattrick's
+   #divReport .toggleTabHolder { right: 1px !important } */
+.mainBox > .h2-links.ft-dummy ~ * > .toggleTabHolder:not(#ft-box-expander-none) {
+	right: 21px !important;
+}
+
+/* FlagCollectionSort (flag collection page): its sort list floats right
+   before the section header, outside the hidden part; hide it with the
+   collapsed section (sorting hidden flags makes no sense) and move it left
+   of our arrow. Inert while FlagCollectionSort is absent or disabled */
+.ft-box-expander-collapsed > .ft-flag-sort-label {
 	display: none;
+}
+
+.mainBox:has(> .h2-links.ft-expander-expanded, > .h2-links.ft-expander-unexpanded) > .ft-flag-sort-label {
+	margin-right: 20px;
+}
+
+/* Hattrick's shortcut icons moved left when they cover our arrow */
+#mainBody > .boxBody-shortcuts.ft-box-expander-shifted {
+	margin-right: 20px;
 }

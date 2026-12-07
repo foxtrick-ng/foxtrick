@@ -883,13 +883,15 @@ Foxtrick.addBoxToSidebar = function(doc, title, content, prec, forceLeft, isExpa
  * native arrow (span.header-right > a > i.icon-caret-down + i.icon-caret-up).
  * If the header already has a span.header-right (e.g. Hattrick's action icons),
  * the arrow is appended to it, so it ends up in the header corner.
+ * If parent is given, the arrow is appended to it instead.
  * Does not add any click listener: use Foxtrick.toggleExpanderArrow for that.
  * Returns the added arrow anchor.
- * @param  {HTMLElement} boxHead    box header
+ * @param  {HTMLElement} boxHead    box header, gets the arrow state classes
  * @param  {boolean}     [expanded] initial state, defaults to unexpanded
+ * @param  {HTMLElement} [parent]   element to append the arrow to
  * @return {HTMLElement}            arrow anchor
  */
-Foxtrick.addExpanderArrow = function(boxHead, expanded) {
+Foxtrick.addExpanderArrow = function(boxHead, expanded, parent) {
 	let doc = boxHead.ownerDocument;
 	Foxtrick.addClass(boxHead, expanded ? 'ft-expander-expanded' : 'ft-expander-unexpanded');
 
@@ -901,7 +903,7 @@ Foxtrick.addExpanderArrow = function(boxHead, expanded) {
 	let anchor = doc.createElement('a');
 	anchor.append(iconDown, iconUp);
 
-	let span = boxHead.querySelector(':scope > .header-right');
+	let span = parent || boxHead.querySelector(':scope > .header-right');
 	if (!span) {
 		span = doc.createElement('span');
 		span.classList.add('header-right');
