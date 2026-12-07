@@ -864,24 +864,10 @@ Foxtrick.addBoxToSidebar = function(doc, title, content, prec, forceLeft, isExpa
 	if (isExpander) {
 		let boxHead = dest.querySelector('.boxHead');
 		if (boxHead && !dest.querySelector('[class^="ft-expander"]')) {
-			Foxtrick.addClass(boxHead, 'ft-expander-unexpanded');
-
-			let iconDown = doc.createElement('i');
-			iconDown.classList.add('icon-caret-down');
-			let iconUp = doc.createElement('i');
-			iconUp.classList.add('icon-caret-up');
-
-			let anchor = doc.createElement('a');
-			anchor.append(iconDown, iconUp);
-
-			let span = doc.createElement('span');
-			span.classList.add('header-right');
-			span.append(anchor);
-
+			Foxtrick.addExpanderArrow(boxHead);
 			Foxtrick.onClick(boxHead, () => {
 				Foxtrick.toggleExpanderArrow(boxHead);
 			});
-			boxHead.append(span);
 		}
 	}
 
@@ -890,6 +876,40 @@ Foxtrick.addBoxToSidebar = function(doc, title, content, prec, forceLeft, isExpa
 		dest.querySelector('.boxBody').appendChild(content);
 
 	return dest;
+};
+
+/**
+ * Add an expander arrow to a box header, using the same markup as Hattrick's
+ * native arrow (span.header-right > a > i.icon-caret-down + i.icon-caret-up).
+ * If the header already has a span.header-right (e.g. Hattrick's action icons),
+ * the arrow is appended to it, so it ends up in the header corner.
+ * Does not add any click listener: use Foxtrick.toggleExpanderArrow for that.
+ * Returns the added arrow anchor.
+ * @param  {HTMLElement} boxHead    box header
+ * @param  {boolean}     [expanded] initial state, defaults to unexpanded
+ * @return {HTMLElement}            arrow anchor
+ */
+Foxtrick.addExpanderArrow = function(boxHead, expanded) {
+	let doc = boxHead.ownerDocument;
+	Foxtrick.addClass(boxHead, expanded ? 'ft-expander-expanded' : 'ft-expander-unexpanded');
+
+	let iconDown = doc.createElement('i');
+	iconDown.classList.add('icon-caret-down');
+	let iconUp = doc.createElement('i');
+	iconUp.classList.add('icon-caret-up');
+
+	let anchor = doc.createElement('a');
+	anchor.append(iconDown, iconUp);
+
+	let span = boxHead.querySelector(':scope > .header-right');
+	if (!span) {
+		span = doc.createElement('span');
+		span.classList.add('header-right');
+		boxHead.append(span);
+	}
+	span.append(anchor);
+
+	return anchor;
 };
 
 /**

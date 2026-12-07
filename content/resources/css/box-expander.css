@@ -1,0 +1,4 @@
+/* BoxExpander: hide everything but the header of a collapsed box */
+.ft-box-expander-collapsed > :not(.boxHead) {
+	display: none;
+}

@@ -210,6 +210,7 @@ a good reason to. They are for version bumps in Makefile.
 				<string>content/matches/match-simulator.js</string>
 				<string>content/matches/ratings.js</string>
 				<string>content/presentation/bookmark-adjust.js</string>
+				<string>content/presentation/box-expander.js</string>
 				<string>content/presentation/country-list.js</string>
 				<string>content/presentation/currency-converter.js</string>
 				<string>content/presentation/custom-medals.js</string>

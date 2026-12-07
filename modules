@@ -93,6 +93,7 @@ matches/match-report-format.js
 matches/match-simulator.js
 matches/ratings.js
 presentation/bookmark-adjust.js
+presentation/box-expander.js
 presentation/country-list.js
 presentation/currency-converter.js
 presentation/custom-medals.js
