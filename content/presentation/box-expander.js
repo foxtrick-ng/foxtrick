@@ -79,6 +79,39 @@ Foxtrick.modules['BoxExpander'] = {
 			this.addArrow(doc, box, h2, links, links);
 		}
 
+		// legacy match report right column: h4.rightHandBoxHeader with content
+		// after it in a wrapper (Hattrick) or in .rightHandBoxBody (Foxtrick,
+		// Foxtrick.Pages.Match.addBoxToSidebar); headers placed directly in the
+		// column only when a single element after them is their content
+		for (let h4 of doc.querySelectorAll('#mainBody .reportHighlights h4.rightHandBoxHeader')) {
+			let parent = h4.parentElement;
+			if (this.isHandled(h4))
+				continue;
+
+			let box;
+			if (Foxtrick.hasClass(parent, 'reportHighlights')) {
+				// bare header: its content is the single element after it, only
+				// if a header or a box follows that element; headers with their
+				// own controls (e.g. Hattrick's replay stats toggle) are skipped
+				let content = h4.nextElementSibling;
+				let after = content && content.nextElementSibling;
+				let isBoxStart = (el) => el.matches('h4.rightHandBoxHeader') ||
+					!!el.querySelector(':scope > h4.rightHandBoxHeader, :scope > div > h4.rightHandBoxHeader');
+				if (h4.children.length || !content || isBoxStart(content) ||
+				    after && !isBoxStart(after))
+					continue;
+				box = content;
+			}
+			else {
+				// the wrapper (e.g. links box header) may have its own arrow
+				if (this.isHandled(parent))
+					continue;
+				let ftBox = parent.parentElement;
+				box = ftBox && Foxtrick.hasClass(ftBox, 'ft-newSidebarBox') ? ftBox : parent;
+			}
+			this.addArrow(doc, box, h4, h4);
+		}
+
 		this.avoidShortcuts(doc);
 	},
 
@@ -327,6 +360,7 @@ Foxtrick.modules['BoxExpander'] = {
 
 	/**
 	 * Language independent box identifier, or null if none is reliable:
+	 * - legacy match report right column: header id or getTitleKey,
 	 * - getOwnKey,
 	 * - container id + header icon (getIconId, e.g. sidebar.icon-box-links),
 	 *   if no other box header in the same container (#sidebar / #mainBody)
@@ -344,6 +378,11 @@ Foxtrick.modules['BoxExpander'] = {
 	 * @return {string|null}
 	 */
 	getBoxKey: function(box, header) {
+		// legacy match report right column: inner ids there are match data
+		// (e.g. matchEventIndex_27), so only the header identifies the box
+		if (header.matches('h4.rightHandBoxHeader'))
+			return header.id || this.getTitleKey(header);
+
 		let ownKey = this.getOwnKey(box);
 		if (ownKey)
 			return ownKey;
@@ -396,7 +435,7 @@ Foxtrick.modules['BoxExpander'] = {
 	 * @return {string|null}
 	 */
 	getTitleKey: function(header) {
-		let title = header.matches('h2') ? header : header.querySelector('h2');
+		let title = header.matches('h2, h4') ? header : header.querySelector('h2');
 		let text = title ? title.textContent.replace(/\s+/g, '') : '';
 		return text ? `title.${text}` : null;
 	},
@@ -460,7 +499,7 @@ Foxtrick.modules['BoxExpander'] = {
 	getOwnKey: function(box) {
 		const GENERIC_CLASSES = [
 			'box', 'sidebarBox', 'subMenuBox', 'mainBox', 'main', 'mainRegular',
-			'no-footer', 'hidden', 'collapsed',
+			'no-footer', 'hidden', 'collapsed', 'hideOnWalkover',
 		];
 
 		// Hattrick repeats some ids (e.g. ownerIcons on the player page)
@@ -471,7 +510,8 @@ Foxtrick.modules['BoxExpander'] = {
 		// boxes made by Foxtrick modules, e.g. ft-psico-mainBox
 		let classes = [...box.classList];
 		let ftClass = classes
-			.find(c => /^ft-/.test(c) && !/^ft-(?:dummy$|expander-|box-expander-)/.test(c));
+			.find(c => /^ft-/.test(c) &&
+				!/^ft-(?:dummy$|newSidebarBox$|expander-|box-expander-)/.test(c));
 		if (ftClass)
 			return ftClass;
 

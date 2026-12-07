@@ -10,7 +10,10 @@
    otherwise narrow the whole column. visibility: hidden also keeps it out
    of keyboard focus and screen readers. */
 .ft-box-expander-collapsed > .boxHead ~ :not(#ft-box-expander-none),
-.ft-box-expander-collapsed > h2 ~ :not(.h2-links):not(#ft-box-expander-none) {
+.ft-box-expander-collapsed > h2 ~ :not(.h2-links):not(#ft-box-expander-none),
+.ft-box-expander-collapsed > h4.rightHandBoxHeader ~ :not(#ft-box-expander-none),
+.ft-box-expander-collapsed > .rightHandBoxBody:not(#ft-box-expander-none),
+h4.rightHandBoxHeader + .ft-box-expander-collapsed:not(#ft-box-expander-none) {
 	display: block !important;
 	visibility: hidden !important;
 	overflow: hidden !important;
@@ -26,6 +29,19 @@
 
 .ft-box-expander-header {
 	cursor: pointer;
+}
+
+/* arrow in the right corner of the legacy match report box headers;
+   descendant selector, because Foxtrick.onClick wraps the header contents
+   (arrow included) in an accessible span */
+h4.rightHandBoxHeader .header-right {
+	float: right;
+}
+
+/* only the icon matching the state, as for div headers in foxtrick.css */
+h4.ft-expander-unexpanded i.icon-caret-up,
+h4.ft-expander-expanded i.icon-caret-down {
+	display: none;
 }
 
 /* Hattrick's rating view icons (legacy match report) are absolutely
