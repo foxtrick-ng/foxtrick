@@ -34,10 +34,32 @@ Foxtrick.modules['BoxExpander'] = {
 	},
 
 	/**
+	 * Mark the page when a club theme (Hattrick's or ClubTheme's) is active:
+	 * a theme sets the box header icon colour to the header colour, while
+	 * Hattrick's defaults (in :root) differ. Themes colour only the arrows
+	 * in .header-right, our arrows in Foxtrick sections of Angular apps
+	 * follow them via CSS.
+	 * Checked on every call, as a theme style may be added later.
+	 * @param {document} doc
+	 */
+	markClubTheme: function(doc) {
+		if (!doc.body)
+			return;
+
+		let style = doc.defaultView.getComputedStyle(doc.body);
+		let base = style.getPropertyValue('--ht-color-box-header-base').trim();
+		let icon = style.getPropertyValue('--ht-color-box-header-icon').trim();
+		let themed = !!base && base == icon;
+		doc.documentElement.classList.toggle('ft-box-expander-themed', themed);
+	},
+
+	/**
 	 * Add a collapse arrow to every box header without an arrow.
 	 * @param {document} doc
 	 */
 	addArrows: function(doc) {
+		this.markClubTheme(doc);
+
 		// sidebar boxes: div.box > div.boxHead + div.boxBody
 		let heads = doc.querySelectorAll('#mainBody .boxHead, #sidebar .boxHead');
 		for (let boxHead of heads) {

@@ -68,3 +68,13 @@ h4.ft-expander-expanded i.icon-caret-down {
 #mainBody > .boxBody-shortcuts.ft-box-expander-shifted {
 	margin-right: 20px;
 }
+
+/* club theme active (BoxExpander.markClubTheme): our arrows in Foxtrick
+   sections of Hattrick's Angular apps (e.g. lineup page ratings, whose header
+   has the box header colour) get the header text colour, as themes give to
+   arrows in .header-right; without a theme they keep Hattrick's dark green
+   link colour. Not for .h2-links of main column sections: their header has
+   no background, the arrow stays in the link colour of the page */
+.ft-box-expander-themed #mainBody ng-app > div.ft-dummy > .h2-links > a.ft-dummy {
+	color: var(--ht-color-box-header-on);
+}
