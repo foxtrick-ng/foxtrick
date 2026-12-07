@@ -30,12 +30,6 @@
 	margin: 0;
 }
 
-/* expander arrow: same colour as the title, readable with every club theme
-   (--ht-color-box-header-icon equals the header colour in club themes) */
-#ft_simulation_ratings-new .h2-links [class*="icon-caret"] {
-	color: var(--ht-color-box-header-on);
-}
-
 /* body: same dark green as the HT bench box */
 #ft_simulation_ratings-new .ft-ratings-columns {
 	padding: 10px 20px;
