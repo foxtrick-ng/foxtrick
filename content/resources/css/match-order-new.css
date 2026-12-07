@@ -14,8 +14,19 @@
 
 #ft_simulation_ratings-new h2 {
 	margin: 0;
-	padding: 5px 20px;
+	/* same height as the HT bench box header (26px) */
+	padding: 3px 20px 4px;
 	color: white;
+}
+
+/* expander arrow (BoxExpander): in the header corner at the same place as
+   the arrow of the HT bench box header; Hattrick's -26px top margin of
+   .h2-links expects its own h2 spacing */
+#ft_simulation_ratings-new > .h2-links {
+	position: absolute;
+	top: 5px;
+	right: 10px;
+	margin: 0;
 }
 
 /* expander arrow: same dark green as the HT bench box */
