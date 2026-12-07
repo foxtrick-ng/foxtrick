@@ -1,4 +1,5 @@
 AttVsDef.realProbabilitiesOn
+BoxExpander
 CopyPostingStyle
 Currency.Code
 DisplayHTMLDebugOutput
