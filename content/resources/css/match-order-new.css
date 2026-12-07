@@ -2,8 +2,9 @@
 
 	bottom: 0;
 	padding: 0;
-	/* header: same green as the HT match order footer */
-	background-color: #79a777;
+	/* header: HT box header colour, follows the club theme (HT defines the
+	   variable in :root, a club theme overrides it on body) */
+	background-color: var(--ht-color-box-header-base);
 	color: white;
 	position:relative;
 	transform:none;
@@ -16,7 +17,7 @@
 	margin: 0;
 	/* same height as the HT bench box header (26px) */
 	padding: 3px 20px 4px;
-	color: white;
+	color: var(--ht-color-box-header-on);
 }
 
 /* expander arrow (BoxExpander): in the header corner at the same place as
@@ -29,9 +30,10 @@
 	margin: 0;
 }
 
-/* expander arrow: same dark green as the HT bench box */
+/* expander arrow: same colour as the title, readable with every club theme
+   (--ht-color-box-header-icon equals the header colour in club themes) */
 #ft_simulation_ratings-new .h2-links [class*="icon-caret"] {
-	color: #40823c;
+	color: var(--ht-color-box-header-on);
 }
 
 /* body: same dark green as the HT bench box */
