@@ -323,6 +323,92 @@ Foxtrick.modules.MatchLineupTweaks = {
 	},
 
 	/**
+	 * Get the ID of the senior team that owns a youth team.
+	 * CHPP is called for opponent academies only.
+	 * @param {document} doc
+	 * @param {number}   youthTeamId
+	 * @param {function(number):void} callback 0 if unknown
+	 */
+	getMotherTeamId: function(doc, youthTeamId, callback) {
+		if (youthTeamId == Foxtrick.util.id.getOwnYouthTeamId()) {
+			callback(Foxtrick.util.id.getOwnTeamId());
+			return;
+		}
+
+		/** @type {CHPPParams} */
+		const args = [
+			['file', 'youthteamdetails'],
+			['version', '1.5'],
+			['youthTeamId', youthTeamId],
+		];
+
+		Foxtrick.util.api.retrieve(doc, args, { cache: 'session' }, (xml, errorText) => {
+			if (!xml || errorText) {
+				Foxtrick.log(errorText);
+				callback(0);
+				return;
+			}
+
+			callback(xml.num('MotherTeamID') || 0);
+		});
+	},
+
+	/**
+	 * Find senior players promoted from a youth team.
+	 * Youth player IDs do not point to the promoted senior players,
+	 * so players are matched by full name from the match player data.
+	 * Players with no match or several matches are skipped.
+	 * Callback is not called if nothing is found.
+	 * @param {document} doc
+	 * @param {number}   youthTeamId
+	 * @param {number[]} youthIds
+	 * @param {function(Map<number, Player>, number):void} callback
+	 *        senior players by youth player ID, senior team ID
+	 */
+	getPromotedPlayers: function(doc, youthTeamId, youthIds, callback) {
+		const module = this;
+
+		let playerData = Foxtrick.Pages.Match.parsePlayerData(doc);
+		if (!playerData)
+			return;
+
+		/** @type {Map<number, string>} */
+		let names = new Map();
+		for (let id of youthIds) {
+			let data = playerData.find(p => p.PlayerId === id);
+			if (data)
+				names.set(id, `${data.FirstName} ${data.LastName}`);
+		}
+
+		if (!names.size)
+			return;
+
+		module.getMotherTeamId(doc, youthTeamId, (teamId) => {
+			if (!teamId)
+				return;
+
+			Foxtrick.Pages.Players.getPlayerList(doc, (players) => {
+				if (!players || !players.length)
+					return;
+
+				/** @type {Map<number, Player>} */
+				let promoted = new Map();
+				for (let [id, name] of names) {
+					let found = players.filter(p => p.nameLink &&
+						p.nameLink.dataset.fullName === name);
+
+					if (found.length === 1)
+						promoted.set(id, found[0]);
+				}
+
+				if (promoted.size)
+					callback(promoted, teamId);
+
+			}, { teamId, currentSquad: true, isYouth: false, isNT: false });
+		});
+	},
+
+	/**
 	 * adds apecialty icons for all players, on field and on bench
 	 *
 	 * @param {document} doc
@@ -331,6 +417,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 		if (!Foxtrick.Pages.Match.getHomeTeam(doc))
 			return; // we're not ready yet
 
+		const module = this;
 		var homeTeamId = Foxtrick.Pages.Match.getHomeTeamId(doc);
 		var awayTeamId = Foxtrick.Pages.Match.getAwayTeamId(doc);
 		var isYouth = Foxtrick.Pages.Match.isYouth(doc);
@@ -395,9 +482,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 				Foxtrick.startObserver(doc);
 
-				// getPlayer supports senior players only:
-				// a youth player ID does not point to the promoted senior player
-				if (!missing.length || isYouth)
+				if (!missing.length)
 					return;
 
 				/**
@@ -418,6 +503,17 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 					Foxtrick.startObserver(doc);
 				};
+
+				// getPlayer supports senior players only:
+				// a youth player ID does not point to the promoted senior player
+				if (isYouth) {
+					let ids = missing.map(m => m.id);
+					module.getPromotedPlayers(doc, teamId, ids, (promoted) => {
+						for (let m of missing)
+							makeCallback(m)(promoted.get(m.id));
+					});
+					return;
+				}
 
 				for (let m of missing)
 					Foxtrick.Pages.Player.getPlayer(doc, m.id, makeCallback(m));
