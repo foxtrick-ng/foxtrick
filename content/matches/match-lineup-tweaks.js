@@ -357,13 +357,15 @@ Foxtrick.modules.MatchLineupTweaks = {
 	 * Find senior players promoted from a youth team.
 	 * Youth player IDs do not point to the promoted senior players,
 	 * so players are matched by full name from the match player data.
+	 * The current senior squad is checked first, then former players (viewOldies).
 	 * Players with no match or several matches are skipped.
 	 * Callback is not called if nothing is found.
 	 * @param {document} doc
 	 * @param {number}   youthTeamId
 	 * @param {number[]} youthIds
-	 * @param {function(Map<number, Player>, number):void} callback
-	 *        senior players by youth player ID, senior team ID
+	 * @param {function(Map<number, Player>, number, Map<number, Player>):void} callback
+	 *        squad players by youth player ID, senior team ID,
+	 *        former players by youth player ID
 	 */
 	getPromotedPlayers: function(doc, youthTeamId, youthIds, callback) {
 		const module = this;
@@ -383,26 +385,53 @@ Foxtrick.modules.MatchLineupTweaks = {
 		if (!names.size)
 			return;
 
+		/**
+		 * Match remaining names against a player list.
+		 * Matched names are removed, so ambiguous names are not looked up again.
+		 * @param  {Player[]} players
+		 * @return {Map<number, Player>} unique matches by youth player ID
+		 */
+		let matchNames = (players) => {
+			/** @type {Map<number, Player>} */
+			let found = new Map();
+			if (!players)
+				return found;
+
+			for (let [id, name] of names) {
+				let hits = players.filter(p => p.nameLink &&
+					p.nameLink.dataset.fullName === name);
+
+				if (hits.length)
+					names.delete(id);
+
+				if (hits.length === 1)
+					found.set(id, hits[0]);
+			}
+			return found;
+		};
+
 		module.getMotherTeamId(doc, youthTeamId, (teamId) => {
 			if (!teamId)
 				return;
 
 			Foxtrick.Pages.Players.getPlayerList(doc, (players) => {
-				if (!players || !players.length)
+				let promoted = matchNames(players);
+
+				/** @param {Map<number, Player>} formers */
+				let done = (formers) => {
+					if (promoted.size || formers.size)
+						callback(promoted, teamId, formers);
+				};
+
+				if (!names.size) {
+					done(new Map());
 					return;
-
-				/** @type {Map<number, Player>} */
-				let promoted = new Map();
-				for (let [id, name] of names) {
-					let found = players.filter(p => p.nameLink &&
-						p.nameLink.dataset.fullName === name);
-
-					if (found.length === 1)
-						promoted.set(id, found[0]);
 				}
 
-				if (promoted.size)
-					callback(promoted, teamId);
+				// players sold or released after promotion
+				Foxtrick.Pages.Players.getPlayerList(doc, (oldies) => {
+					done(matchNames(oldies));
+				}, { teamId, currentSquad: true, oldies: true, isYouth: false, isNT: false });
 
 			}, { teamId, currentSquad: true, isYouth: false, isNT: false });
 		});
@@ -508,9 +537,9 @@ Foxtrick.modules.MatchLineupTweaks = {
 				// a youth player ID does not point to the promoted senior player
 				if (isYouth) {
 					let ids = missing.map(m => m.id);
-					module.getPromotedPlayers(doc, teamId, ids, (promoted) => {
+					module.getPromotedPlayers(doc, teamId, ids, (promoted, _, formers) => {
 						for (let m of missing)
-							makeCallback(m)(promoted.get(m.id));
+							makeCallback(m)(promoted.get(m.id) || formers.get(m.id));
 					});
 					return;
 				}
@@ -704,7 +733,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 				if (!player || !player.currentClubId)
 					return;
 
-				let args = getAvatarArgs(player.currentClubId);
+				let args = getAvatarArgs(player.currentClubId, false);
 				Foxtrick.util.api.retrieve(doc, args, OPTS, (xml, errorText) => {
 					if (!xml || errorText) {
 						Foxtrick.log(errorText);
@@ -712,7 +741,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 					}
 
 					Foxtrick.stopObserver(doc);
-					addFace(fieldPlayer, id, xml);
+					addFace(fieldPlayer, id, xml, false);
 					Foxtrick.startObserver(doc);
 				});
 			});
@@ -720,13 +749,23 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 		/**
 		 * Add faces of youth players promoted to the senior team
-		 * using the avatars of the senior team.
+		 * using the avatars of the senior team,
+		 * or of the current club if they have left it.
 		 * @param {number} youthTeamId
 		 * @param {{pDiv: HTMLDivElement, id: number}[]} departed
 		 */
 		var addPromotedFaces = function(youthTeamId, departed) {
 			let ids = departed.map(d => d.id);
-			module.getPromotedPlayers(doc, youthTeamId, ids, (promoted, seniorTeamId) => {
+			module.getPromotedPlayers(doc, youthTeamId, ids, (promoted, seniorTeamId, formers) => {
+				for (let { pDiv, id } of departed) {
+					let former = formers.get(id);
+					if (former)
+						addDepartedFace(pDiv, former.id);
+				}
+
+				if (!promoted.size)
+					return;
+
 				let args = getAvatarArgs(seniorTeamId, false);
 				Foxtrick.util.api.retrieve(doc, args, OPTS, (xml, errorText) => {
 					if (!xml || errorText) {
