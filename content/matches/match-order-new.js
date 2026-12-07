@@ -18,6 +18,8 @@ Foxtrick.modules.MatchOrderNew = {
 		'creatively', 'longshots',
 	],
 
+	SECOND_COLUMN_RATINGS: ['VnukStats', 'HTitaVal', 'GardierStats'],
+
 	/** @param {document} doc */
 	run: function(doc) {
 		const module = this;
@@ -47,8 +49,15 @@ Foxtrick.modules.MatchOrderNew = {
 			ratingsDiv.appendChild(ratingsLabel).textContent =
 				Foxtrick.L10n.getString('matchOrder.ratings');
 
+			let columns = doc.createElement('div');
+			columns.className = 'ft-ratings-columns';
+			ratingsDiv.appendChild(columns);
+
 			ratingsTable = doc.createElement('table');
-			ratingsDiv.appendChild(ratingsTable).id = TABLE_ID;
+			columns.appendChild(ratingsTable).id = TABLE_ID;
+
+			let secondTable = doc.createElement('table');
+			columns.appendChild(secondTable).id = TABLE_ID + '2';
 
 			let scope = doc.querySelector('ng-app');
 
@@ -93,7 +102,16 @@ Foxtrick.modules.MatchOrderNew = {
 			    ratings[3], ratings[0], ratings[1], ratings[2], ratings[4], ratings[5], ratings[6],
 			    [tactics, ''], [tacticLevel, ''], false);
 
+			// ratings after PeasoStats go to the second column
+			var secondTable = ratingsTable.nextElementSibling;
+			var newSecondTable = secondTable.cloneNode(false);
+			for (let row of [...newTable.rows]) {
+				if (module.SECOND_COLUMN_RATINGS.includes(row.dataset.rating))
+					newSecondTable.appendChild(row);
+			}
+
 			ratingsTable.parentNode.replaceChild(newTable, ratingsTable);
+			secondTable.parentNode.replaceChild(newSecondTable, secondTable);
 		};
 
 		var addUpdateListener = (function() {

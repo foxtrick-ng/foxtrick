@@ -1,10 +1,41 @@
 #ft_simulation_ratings-new {
 
 	bottom: 0;
-	padding: 10px 20px;
-	background-color: #3f7136;
+	padding: 0;
+	/* header: same green as the HT match order footer */
+	background-color: #79a777;
 	color: white;
 	position:relative;
 	transform:none;
-	max-width:610px;
+	box-sizing: border-box;
+	/* same width as the HT left column (.htbox-left with the bench box) */
+	width: 650px;
+}
+
+#ft_simulation_ratings-new h2 {
+	margin: 0;
+	padding: 5px 20px;
+	color: white;
+}
+
+/* expander arrow: same dark green as the HT bench box */
+#ft_simulation_ratings-new .h2-links [class*="icon-caret"] {
+	color: #40823c;
+}
+
+/* body: same dark green as the HT bench box */
+#ft_simulation_ratings-new .ft-ratings-columns {
+	padding: 10px 20px;
+	background-color: #40823c;
+	display: flex;
+	align-items: flex-start;
+	column-gap: 30px;
+}
+
+#ft_simulation_ratings-new .ft-ratings-columns table {
+	flex: 1 1 0;
+}
+
+#ft_simulation_ratings-new .ft-ratings-columns table:empty {
+	display: none;
 }
