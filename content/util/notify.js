@@ -18,13 +18,64 @@ if (!Foxtrick.util)
 Foxtrick.util.notify = {};
 
 /**
- * In-memory store for pending MV3 notification metadata.
- * Used by top-level listeners registered in init() to handle notification clicks.
- * Entries are ephemeral — lost on service worker restart, which is acceptable
- * since all callers treat notifications as fire-and-forget.
+ * In-memory cache for pending MV3 notification metadata.
  * @type {Map<string, {url: string, tab: chrome.tabs.Tab, tabOpts: object, tabOptsBtn: object}>}
  */
 Foxtrick.util.notify._pending = new Map();
+Foxtrick.util.notify._pendingPrefix = 'notify.';
+
+Foxtrick.util.notify._savePending = async function(noteId, entry) {
+	Foxtrick.util.notify._pending.set(noteId, entry);
+	try {
+		await Foxtrick.session.set(Foxtrick.util.notify._pendingPrefix + noteId, entry);
+	}
+	catch (e) {
+		Foxtrick.log('notify metadata storage error:', e);
+	}
+};
+
+Foxtrick.util.notify._getPendingEntry = async function(noteId) {
+	var pending = Foxtrick.util.notify._pending;
+	if (pending.has(noteId))
+		return pending.get(noteId);
+
+	// session.get never rejects
+	var entry = await Foxtrick.session.get(Foxtrick.util.notify._pendingPrefix + noteId);
+	if (entry)
+		pending.set(noteId, entry);
+	return entry;
+};
+
+Foxtrick.util.notify._deletePending = async function(noteId) {
+	Foxtrick.util.notify._pending.delete(noteId);
+	try {
+		await Foxtrick.session.set(Foxtrick.util.notify._pendingPrefix + noteId, null);
+	}
+	catch (e) {
+		Foxtrick.log('notify metadata removal error:', e);
+	}
+};
+
+Foxtrick.util.notify._prunePending = async function(notes) {
+	if (!notes)
+		return;
+
+	var prefix = Foxtrick.util.notify._pendingPrefix;
+	for (let noteId of Foxtrick.util.notify._pending.keys()) {
+		if (!(noteId in notes))
+			Foxtrick.util.notify._pending.delete(noteId);
+	}
+
+	try {
+		var stored = await Foxtrick.session.get(null) || {};
+		var stale = Object.keys(stored).filter(key =>
+			key.startsWith(prefix) && stored[key] != null && !(key.slice(prefix.length) in notes));
+		await Promise.all(stale.map(key => Foxtrick.session.set(key, null)));
+	}
+	catch (e) {
+		Foxtrick.log('notify metadata cleanup error:', e);
+	}
+};
 
 /**
  * Focus or navigate the origin tab when a notification is acted upon.
@@ -91,14 +142,12 @@ Foxtrick.util.notify._updateOriginTab = function(originTab, tabOpts, fallbackUrl
  * (i.e. during importScripts) so Chrome persists the listeners
  * across service worker restarts.
  *
- * Click/button-click handlers look up pending notification metadata
- * from the in-memory _pending Map. If the service worker has restarted
- * since the notification was created, the entry will be gone and the
- * click is a no-op — this is an acceptable degradation.
+ * Click/button-click handlers look up pending notification metadata in
+ * storage.session so it survives service worker restarts.
  */
 Foxtrick.util.notify.init = function() {
-	var pending = Foxtrick.util.notify._pending;
 	var updateTab = Foxtrick.util.notify._updateOriginTab;
+	var processing = new Set();
 
 	var clearNote = function(noteId) {
 		return new Promise(function(resolve) {
@@ -106,39 +155,39 @@ Foxtrick.util.notify.init = function() {
 		});
 	};
 
+	var handleAction = async function(noteId, tabOpts) {
+		if (processing.has(noteId))
+			return;
+		processing.add(noteId);
+		try {
+			var entry = await Foxtrick.util.notify._getPendingEntry(noteId);
+			if (!entry)
+				return;
+
+			await Foxtrick.util.notify._deletePending(noteId);
+			await clearNote(noteId);
+			await updateTab(entry.tab, tabOpts(entry), entry.url);
+		}
+		catch (e) {
+			Foxtrick.log('notify action error:', e);
+		}
+		finally {
+			processing.delete(noteId);
+		}
+	};
+
 	chrome.notifications.onClicked.addListener(async function(noteId) {
-		var entry = pending.get(noteId);
-		pending.delete(noteId);
-		if (!entry)
-			return;
-
-		try {
-			await clearNote(noteId);
-			await updateTab(entry.tab, entry.tabOpts, entry.url);
-		}
-		catch (e) {
-			Foxtrick.log('notify onClicked error:', e);
-		}
+		await handleAction(noteId, entry => entry.tabOpts);
 	});
 
-	// eslint-disable-next-line no-unused-vars
-	chrome.notifications.onButtonClicked.addListener(async function(noteId, btnIdx) {
-		var entry = pending.get(noteId);
-		pending.delete(noteId);
-		if (!entry)
-			return;
-
-		try {
-			await clearNote(noteId);
-			await updateTab(entry.tab, entry.tabOptsBtn, entry.url);
-		}
-		catch (e) {
-			Foxtrick.log('notify onButtonClicked error:', e);
-		}
+	chrome.notifications.onButtonClicked.addListener(async function(noteId) {
+		await handleAction(noteId, entry => entry.tabOptsBtn);
 	});
 
-	chrome.notifications.onClosed.addListener(function(noteId) {
-		pending.delete(noteId);
+	chrome.notifications.onClosed.addListener(function(noteId, byUser) {
+		if (byUser)
+			Foxtrick.util.notify._deletePending(noteId)
+				.catch(e => Foxtrick.log('notify metadata removal error:', e));
 	});
 };
 
@@ -224,6 +273,11 @@ Foxtrick.util.notify.create = function(msg, source, opts) {
 		};
 
 		let notes = await getNotes();
+		if (Foxtrick.Manifest.manifest_version == 3)
+			await Foxtrick.util.notify._prunePending(notes);
+
+		if (Foxtrick.Manifest.manifest_version == 3 && !gId)
+			gId = `foxtrick-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 		// clear dupes manually to trigger onClosed listener
 		// prevents double execution when a note is duplicated before closing
@@ -231,32 +285,46 @@ Foxtrick.util.notify.create = function(msg, source, opts) {
 		if (notes && gId in notes)
 			await clearNote(gId);
 
-		var nId;
+		var pendingEntry = {
+			url: gUrl,
+			tab: source.tab,
+			tabOpts: gTabOpts,
+			tabOptsBtn: gTabOptsBtn,
+		};
+		if (Foxtrick.Manifest.manifest_version == 3)
+			await Foxtrick.util.notify._savePending(gId, pendingEntry);
+
 		try {
-			nId = await createNote(gId, options);
+			await createNote(gId, options);
 		}
 		catch (err) {
 			// opera and FF do not support buttons
 			// retrying without them
-			if (!/buttons/.test(err.message))
+			if (!/buttons/.test(err.message)) {
+				if (Foxtrick.Manifest.manifest_version == 3)
+					await Foxtrick.util.notify._deletePending(gId);
 				throw err;
+			}
 
 			delete options.buttons;
 			gTabOpts.url = gTabOptsBtn.url;
+			if (Foxtrick.Manifest.manifest_version == 3)
+				await Foxtrick.util.notify._savePending(gId, pendingEntry);
 
-			nId = await createNote(gId, options);
+			try {
+				await createNote(gId, options);
+			}
+			catch (retryErr) {
+				if (Foxtrick.Manifest.manifest_version == 3)
+					await Foxtrick.util.notify._deletePending(gId);
+				throw retryErr;
+			}
 		}
 
 		// MV3: resolve immediately, let top-level listeners handle interaction.
 		// This prevents dangling message channels that can crash the browser
 		// when the extension is reloaded from the service worker context.
 		if (Foxtrick.Manifest.manifest_version == 3) {
-			Foxtrick.util.notify._pending.set(nId, {
-				url: gUrl,
-				tab: source.tab,
-				tabOpts: gTabOpts,
-				tabOptsBtn: gTabOptsBtn,
-			});
 			return gUrl;
 		}
 
