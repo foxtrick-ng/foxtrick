@@ -44,6 +44,7 @@ if (Foxtrick.context === 'background') {
  *
  * key should be a string.
  * value may be any stringify-able object.
+ * On a storage quota error, evict persisted fetch and CHPP cache entries and retry once.
  *
  * @param  {string}          key
  * @param  {object}          value
@@ -74,15 +75,19 @@ Foxtrick.session.set = function(key, value) {
 	if (api) {
 		var obj = {};
 		obj[key] = value;
-		return api.set(obj).then(() => { return key; }).catch(err => {
-			// If quota exceeded, clear and retry
-			if (err.name === 'QuotaExceededError' || err.message.toLowerCase().includes('quota')) {
-				Foxtrick.log('Foxtrick.session.set: browser storage quota exceeded.  Clear storage and retry.');
-				return api.clear().then(() => {
-					return api.set(obj).then(() => { return key; });
-				});
-			}
-			throw err;
+		return api.set(obj).then(() => key).catch(async err => {
+			if (err.name !== 'QuotaExceededError' && !err.message.toLowerCase().includes('quota'))
+				throw err;
+
+			const items = await api.get(null);
+			const cacheKeys = Object.keys(items).filter(cacheKey =>
+				cacheKey.startsWith('fetchCache.') || cacheKey.startsWith('xmlCache.'));
+			Foxtrick.log('Foxtrick.session.set: browser storage quota exceeded. Cache entries to evict:',
+						 cacheKeys.length);
+			if (cacheKeys.length)
+				await api.remove(cacheKeys);
+			await api.set(obj);
+			return key;
 		});
 	}
 
