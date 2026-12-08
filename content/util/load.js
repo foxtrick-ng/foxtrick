@@ -424,16 +424,21 @@ Foxtrick.cache = (function() {
 
 			if (obj && obj.promise) {
 				obj.promise.then(value => {
+					// skip if cleared, deleted or replaced while pending
+					if (CACHE_OBJECTS.get(id) !== obj)
+						return;
+
 					// Only persist primitive/string results (successful fetches)
 					if (Foxtrick.Manifest.manifest_version == 3 && typeof value === 'string') {
 						var key = SESSION_KEY_PREFIX + id;
 						Foxtrick.session.set(key, { value: value, lifeTime: obj.lifeTime || null });
 					}
 				}).catch(() => {
-					// bad promise: remove cache object
-					if (CACHE_OBJECTS.get(id) === obj)
-						CACHE_OBJECTS.delete(id);
+					// bad promise: remove cache object unless already superseded
+					if (CACHE_OBJECTS.get(id) !== obj)
+						return;
 
+					CACHE_OBJECTS.delete(id);
 					if (Foxtrick.Manifest.manifest_version == 3)
 						Foxtrick.session.set(SESSION_KEY_PREFIX + id, null);
 				});
