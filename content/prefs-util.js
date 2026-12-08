@@ -1022,7 +1022,8 @@ Foxtrick.Prefs.translationKeys = function(sender) {
 								}
 							}
 						} else {
-							await this.initAsync(prefs._prefsChromeUser);
+							await this.initAsync(prefs._prefsChromeUser)
+								.catch(e => Foxtrick.log('chrome.storage failed', e));
 						}
 
 						prefs._prefsChromeDefault = {};
@@ -1047,19 +1048,25 @@ Foxtrick.Prefs.translationKeys = function(sender) {
 					}
 
 					if (Foxtrick.Manifest.manifest_version == 2) {
-						this.initAsync(prefs._prefsChromeUser);
+						this.initAsync(prefs._prefsChromeUser)
+							.catch(e => Foxtrick.log('chrome.storage failed', e));
 					}
 				},
 
-				initAsync: function(syncStore) {
+				initAsync: async function(syncStore) {
 					if (Foxtrick.platform === 'Safari')
 						return;
 
-					new Promise(function(resolve) {
-						chrome.storage.local.get(null, resolve);
-					}).then(function(store) {
-						Object.assign(syncStore, store);
+					let store = await new Promise(function(resolve, reject) {
+						chrome.storage.local.get(null, function(items) {
+							let e = chrome.runtime.lastError;
+							if (e)
+								reject(new Error(e.message));
+							else
+								resolve(items);
+						});
 					});
+					Object.assign(syncStore, store);
 				},
 
 				// set and delete for background script side
