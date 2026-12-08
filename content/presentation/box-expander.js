@@ -26,6 +26,23 @@ Foxtrick.modules['BoxExpander'] = {
 				this.addArrows(doc);
 			}, { subtree: false });
 		}
+
+		// HT Live (no change() there): boxes are loaded later (e.g. recommended
+		// matches) and whole columns are replaced when switching between the
+		// overview and match tabs, so the whole app is watched. It updates all
+		// the time during a match: work only when a box we would handle has
+		// no arrow yet, so our own changes and Live's updates cost one query
+		if (ngApp && ngApp.getAttribute('app') === 'live') {
+			Foxtrick.onChange(ngApp, (doc, app) => {
+				let heads = /** @type {Element} */ (app).querySelectorAll('.box > .boxHead');
+				let pending = [...heads].some((head) =>
+					!Foxtrick.hasClass(head, 'ft-box-expander-header') &&
+					this.needsArrow(head.parentElement) &&
+					!this.isHandled(/** @type {HTMLElement} */ (head)));
+				if (pending)
+					this.addArrows(doc);
+			});
+		}
 	},
 
 	/** @param {document} doc */
@@ -64,8 +81,7 @@ Foxtrick.modules['BoxExpander'] = {
 		let heads = doc.querySelectorAll('#mainBody .boxHead, #sidebar .boxHead');
 		for (let boxHead of heads) {
 			let box = boxHead.parentElement;
-			if (!box || !box.querySelector(':scope > .boxBody') || this.isInWidget(box) ||
-			    this.isWholeApp(box))
+			if (!this.needsArrow(box))
 				continue;
 			if (this.isHandled(boxHead)) {
 				this.addNativeTooltips(boxHead);
@@ -197,6 +213,33 @@ Foxtrick.modules['BoxExpander'] = {
 	 */
 	isInWidget: function(box) {
 		return !!box.closest('.office-item:not(.ft-dummy)');
+	},
+
+	/**
+	 * Whether a box with a .boxHead header is one we handle: it has a body
+	 * to collapse, shown, outside Hattrick's widgets and not holding a whole
+	 * Angular app. Native or earlier arrows are checked separately (isHandled).
+	 * @param  {HTMLElement} box
+	 * @return {boolean}
+	 */
+	needsArrow: function(box) {
+		return !!box && !!box.querySelector(':scope > .boxBody') && !this.isInWidget(box) &&
+			!this.isWholeApp(box) && !this.hasHiddenBody(box);
+	},
+
+	/**
+	 * Whether the box body is hidden by its owner (e.g. DHTH's simulator box
+	 * on HT Live, shown only with a simulation result): nothing to collapse.
+	 * Our own collapsing keeps the body displayed (see CSS), so collapsed
+	 * boxes do not count as hidden.
+	 * @param  {Element} box
+	 * @return {boolean}
+	 */
+	hasHiddenBody: function(box) {
+		let body = box.querySelector(':scope > .boxBody');
+		if (!body)
+			return false;
+		return box.ownerDocument.defaultView.getComputedStyle(body).display === 'none';
 	},
 
 	/**
