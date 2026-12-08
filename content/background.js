@@ -435,7 +435,7 @@ Foxtrick.loader.background.browserLoad = async function() {
 			return true; // async
 		};
 
-		// from context-menu.js: dummy. request handled in there
+		// see context-menu-copy.js: request handled by its onRequest listener
 		this.requests.updateContextMenu = function() {};
 
 		// from load.js

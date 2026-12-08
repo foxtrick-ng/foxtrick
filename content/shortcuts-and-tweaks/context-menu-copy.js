@@ -10,6 +10,50 @@
 	if (Foxtrick.platform == 'Android')
 		return;
 
+	// MV3 background: listeners must be registered synchronously when the script
+	// loads, otherwise events that wake a suspended background are missed
+	if (Foxtrick.Manifest.manifest_version == 3 && Foxtrick.context == 'background' &&
+	    Foxtrick.platform == 'Chrome') {
+
+		// populate the menu with the entries sent by the content script on right mousedown
+		Foxtrick.SB.ext.onRequest.addListener((request) => {
+			if (request.req !== 'updateContextMenu')
+				return;
+
+			const documentUrlPatterns = [
+				'*://*.hattrick.org/*',
+			];
+
+			const createMenus = function() {
+				for (let type in request.entries) {
+					let source = request.entries[type];
+
+					chrome.contextMenus.create({
+						id: type,
+						title: source.title,
+						contexts: ['all'],
+						documentUrlPatterns,
+					});
+				}
+			};
+
+			if (typeof browser === 'undefined') {
+				// Chrome
+				// removeAll is only Promisified in chrome 123+
+				new Promise(resolve => chrome.contextMenus.removeAll(resolve)).then(createMenus);
+			} else {
+				// Firefox
+				browser.contextMenus.removeAll().then(createMenus);
+			}
+		});
+
+		// tell the content script which menu entry was clicked
+		chrome.contextMenus.onClicked.addListener((info, tab) => {
+			if (tab && tab.id != null)
+				chrome.tabs.sendMessage(tab.id, { type: 'ft-context-menu-copy', menuId: info.menuItemId });
+		});
+	}
+
 	if (Foxtrick.Manifest.manifest_version == 2 ||
 		(Foxtrick.Manifest.manifest_version == 3 && Foxtrick.context == 'content')) {
 
@@ -106,53 +150,8 @@
 							});
 						}
 					});
-				} else {
-					// mv3 implementation
-
-				    // event handler that populates the menu as per the request
-				    // sent from the browser after right-click
-					const handler = function(request) {
-						if (request.req !== 'updateContextMenu')
-							return;
-
-						const documentUrlPatterns = [
-							'*://*.hattrick.org/*',
-						];
-
-						const createMenus =  function() {
-							for (let type in request.entries) {
-								let source = request.entries[type];
-
-								chrome.contextMenus.create({
-									id: type,
-									title: source.title,
-									contexts: ['all'],
-									documentUrlPatterns,
-								});
-							}
-						};
-
-						if (typeof browser === 'undefined') {
-							// Chrome
-							// removeAll is only Promisified in chrome 123+
-							new Promise(resolve => chrome.contextMenus.removeAll(resolve)).then(createMenus);
-						} else {
-							// Firefox
-							browser.contextMenus.removeAll().then(createMenus);
-						}
-						return true;
-					};
-					Foxtrick.SB.ext.onRequest.addListener(handler);
-
-					// add menu onClick listener - sends message to content script
-					// telling it which entry in the menu was clicked
-					const _onClicked = async function(info, tab) {
-						if (tab && tab.id != null) {
-						chrome.tabs.sendMessage(tab.id, { type: 'ft-context-menu-copy', menuId: info.menuItemId });
-						}
-					};
-					chrome.contextMenus.onClicked.addListener(_onClicked);
 				}
+				// MV3 listeners are registered when this script loads (see top of file)
 			}
 
 			// called from background script
