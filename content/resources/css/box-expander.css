@@ -12,6 +12,7 @@
 .ft-box-expander-collapsed > .boxHead ~ :not(#ft-box-expander-none),
 .ft-box-expander-collapsed > h2 ~ :not(.h2-links):not(#ft-box-expander-none),
 .ft-box-expander-collapsed > h4.rightHandBoxHeader ~ :not(#ft-box-expander-none),
+.ft-box-expander-collapsed > ht-box-header ~ :not(#ft-box-expander-none),
 .ft-box-expander-collapsed > .rightHandBoxBody:not(#ft-box-expander-none),
 h4.rightHandBoxHeader + .ft-box-expander-collapsed:not(#ft-box-expander-none) {
 	display: block !important;

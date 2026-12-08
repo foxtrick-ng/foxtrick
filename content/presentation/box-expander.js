@@ -134,6 +134,24 @@ Foxtrick.modules['BoxExpander'] = {
 			this.addArrow(doc, box, h4, h4);
 		}
 
+		// Hattrick's box components in the sidebar of newer Angular pages
+		// (e.g. team spirit history): ht-box > ht-box-header + ht-box-content;
+		// the arrow goes to the header's actions slot
+		for (let box of doc.querySelectorAll('#sidebar ht-box')) {
+			let header = /** @type {HTMLElement} */ (box.querySelector(':scope > ht-box-header'));
+			if (!header || !box.querySelector(':scope > ht-box-content'))
+				continue;
+
+			let actions = /** @type {HTMLElement} */
+				(header.querySelector(':scope > .ht-box-header-actions'));
+			if (!actions || this.isHandled(header)) {
+				this.addNativeTooltips(header);
+				continue;
+			}
+
+			this.addArrow(doc, /** @type {HTMLElement} */ (box), header, actions, actions);
+		}
+
 		this.avoidShortcuts(doc);
 	},
 
