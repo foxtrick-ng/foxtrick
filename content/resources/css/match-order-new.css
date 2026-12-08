@@ -16,6 +16,11 @@
 	margin-top: -10px;
 }
 
+/* match simulator: the sandbox box ends the app, no empty space to overlap */
+#ft_simulation_ratings-new.ft-ratings-simulator {
+	margin-top: 0;
+}
+
 #ft_simulation_ratings-new h2 {
 	margin: 0;
 	/* same height as the HT bench box header (26px) */

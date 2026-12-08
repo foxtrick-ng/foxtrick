@@ -45,6 +45,11 @@ Foxtrick.modules.MatchOrderNew = {
 			let ratingsDiv = Foxtrick.createFeaturedElement(doc, module, 'div');
 			ratingsDiv.id = 'ft_simulation_ratings-new';
 
+			// match simulator (MatchID=0): Hattrick's sandbox box ends the app,
+			// there is no empty space below it to overlap
+			if (Foxtrick.getUrlParam(doc.location.href, 'MatchID') === '0')
+				Foxtrick.addClass(ratingsDiv, 'ft-ratings-simulator');
+
 			let ratingsLabel = doc.createElement('h2');
 			ratingsDiv.appendChild(ratingsLabel).textContent =
 				Foxtrick.L10n.getString('matchOrder.ratings');
