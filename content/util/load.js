@@ -416,7 +416,8 @@ Foxtrick.cache = (function() {
 			if (obj === null) {
 				CACHE_OBJECTS.delete(id);
 				if (Foxtrick.Manifest.manifest_version == 3)
-					Foxtrick.session.set(SESSION_KEY_PREFIX + id, null);
+					Foxtrick.session.set(SESSION_KEY_PREFIX + id, null)
+						.catch(Foxtrick.catch('fetchCache'));
 				return;
 			}
 
@@ -431,7 +432,8 @@ Foxtrick.cache = (function() {
 					// Only persist primitive/string results (successful fetches)
 					if (Foxtrick.Manifest.manifest_version == 3 && typeof value === 'string') {
 						var key = SESSION_KEY_PREFIX + id;
-						Foxtrick.session.set(key, { value: value, lifeTime: obj.lifeTime || null });
+						Foxtrick.session.set(key, { value: value, lifeTime: obj.lifeTime || null })
+							.catch(Foxtrick.catch('fetchCache'));
 					}
 				}).catch(() => {
 					// bad promise: remove cache object unless already superseded
@@ -440,7 +442,8 @@ Foxtrick.cache = (function() {
 
 					CACHE_OBJECTS.delete(id);
 					if (Foxtrick.Manifest.manifest_version == 3)
-						Foxtrick.session.set(SESSION_KEY_PREFIX + id, null);
+						Foxtrick.session.set(SESSION_KEY_PREFIX + id, null)
+							.catch(Foxtrick.catch('fetchCache'));
 				});
 			}
 		};
