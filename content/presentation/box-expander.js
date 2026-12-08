@@ -64,7 +64,8 @@ Foxtrick.modules['BoxExpander'] = {
 		let heads = doc.querySelectorAll('#mainBody .boxHead, #sidebar .boxHead');
 		for (let boxHead of heads) {
 			let box = boxHead.parentElement;
-			if (!box || !box.querySelector(':scope > .boxBody') || this.isInWidget(box))
+			if (!box || !box.querySelector(':scope > .boxBody') || this.isInWidget(box) ||
+			    this.isWholeApp(box))
 				continue;
 			if (this.isHandled(boxHead)) {
 				this.addNativeTooltips(boxHead);
@@ -196,6 +197,32 @@ Foxtrick.modules['BoxExpander'] = {
 	 */
 	isInWidget: function(box) {
 		return !!box.closest('.office-item:not(.ft-dummy)');
+	},
+
+	/**
+	 * Whether a box holds the whole content of a Hattrick Angular app (e.g.
+	 * statistics hub: ng-app > div > ht-stats > div#ngStats > div.box): every
+	 * element from the box up to the app is the only non-empty child of its
+	 * parent; empty elements (no children, no text) are Hattrick's technical
+	 * placeholders (e.g. an empty div next to ht-stats).
+	 * Such a box is the page itself, collapsing it would hide everything.
+	 * @param  {HTMLElement} box
+	 * @return {boolean}
+	 */
+	isWholeApp: function(box) {
+		let app = box.closest('#mainBody ng-app');
+		if (!app)
+			return false;
+
+		/** @param {Element} el */
+		let isEmpty = (el) => !el.childElementCount && !el.textContent.trim();
+
+		for (let el = box; el !== app; el = el.parentElement) {
+			let others = [...el.parentElement.children].filter((c) => c !== el && !isEmpty(c));
+			if (others.length)
+				return false;
+		}
+		return true;
 	},
 
 	/**
