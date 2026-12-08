@@ -912,11 +912,15 @@ Foxtrick.Pages.Player.parseYouthSkills = function(table) {
 				let bar = skillCell.querySelector('.ht-bar');
 				let ratings = numberCell.textContent.trim();
 				if (ratings) {
-					let [current, max] = ratings.split('/');
-					if (typeof max !== 'undefined') {
-						skill.current = parseFloat(current) || 0;
-						skill.max = parseFloat(max) || 0;
-						skill.maxed = !!(bar && bar.getAttribute('is-cap') !== '0');
+					// HT wraps the numbers in parentheses, e.g. '(6/7)' or '(?/3)'
+					let m = ratings.match(/(\?|\d+(?:\.\d+)?)\s*\/\s*(\?|\d+(?:\.\d+)?)/);
+					if (m) {
+						skill.current = parseFloat(m[1]) || 0;
+						skill.max = parseFloat(m[2]) || 0;
+
+						// is-cap may be '0' even when level equals cap
+						skill.maxed = !!(bar && bar.getAttribute('is-cap') !== '0') ||
+							(skill.current > 0 && skill.current === skill.max);
 					}
 				}
 				else if (bar) {
@@ -1012,8 +1016,25 @@ Foxtrick.Pages.Player.parseYouthSkills = function(table) {
 				let titles = bar ? bar.querySelectorAll('div[title]') : null;
 				if (titles && titles.length) {
 					[current, max] = [...titles].map(t => t.title);
+
+					// HT puts the cap layer before the level layer: pick titles by class
+					/** @type {HTMLElement} */
+					let levelDiv = bar.querySelector('.bar-level[title]');
+					/** @type {HTMLElement} */
+					let capDiv = bar.querySelector('.bar-cap[title]');
+					if (titles.length > 1 && levelDiv && capDiv)
+						[current, max] = [levelDiv.title, capDiv.title];
+
 					if (titles.length == 1) {
-						if (skill.maxed) {
+						// a single level layer means maxed, a single cap layer means unknown level
+						if (levelDiv && !capDiv) {
+							max = current;
+						}
+						else if (capDiv && !levelDiv) {
+							max = current;
+							current = '-';
+						}
+						else if (skill.maxed) {
 							max = current;
 						}
 						else if (skill.max) {
