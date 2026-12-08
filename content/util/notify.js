@@ -23,6 +23,10 @@ Foxtrick.util.notify = {};
  */
 Foxtrick.util.notify._pending = new Map();
 Foxtrick.util.notify._pendingPrefix = 'notify.';
+Foxtrick.util.notify._isFirefox = function() {
+	return typeof browser !== 'undefined' && browser.runtime &&
+		typeof browser.runtime.getBrowserInfo === 'function';
+};
 
 Foxtrick.util.notify._savePending = async function(noteId, entry) {
 	Foxtrick.util.notify._pending.set(noteId, entry);
@@ -180,14 +184,21 @@ Foxtrick.util.notify.init = function() {
 		await handleAction(noteId, entry => entry.tabOpts);
 	});
 
-	chrome.notifications.onButtonClicked.addListener(async function(noteId) {
-		await handleAction(noteId, entry => entry.tabOptsBtn);
-	});
+	if (!Foxtrick.util.notify._isFirefox()) {
+		chrome.notifications.onButtonClicked.addListener(async function(noteId) {
+			await handleAction(noteId, entry => entry.tabOptsBtn);
+		});
+	}
 
 	chrome.notifications.onClosed.addListener(function(noteId, byUser) {
-		if (byUser)
+		// Firefox reports every close as user-initiated. Leave cleanup to
+		// _prunePending so a delayed close for a replaced notification cannot
+		// delete the replacement's metadata.
+		if (byUser && !(Foxtrick.util.notify._isFirefox()
+			&& Foxtrick.Manifest.manifest_version == 3)) {
 			Foxtrick.util.notify._deletePending(noteId)
 				.catch(e => Foxtrick.log('notify metadata removal error:', e));
+		}
 	});
 };
 
@@ -373,10 +384,12 @@ Foxtrick.util.notify.create = function(msg, source, opts) {
 			};
 
 			chrome.notifications.onClicked.addListener(onClicked);
-			chrome.notifications.onButtonClicked.addListener(onButtonClicked);
+			if (!Foxtrick.util.notify._isFirefox())
+				chrome.notifications.onButtonClicked.addListener(onButtonClicked);
 			chrome.notifications.onClosed.addListener(onClosed);
 			unregister = () => {
-				chrome.notifications.onButtonClicked.removeListener(onButtonClicked);
+				if (!Foxtrick.util.notify._isFirefox())
+					chrome.notifications.onButtonClicked.removeListener(onButtonClicked);
 				chrome.notifications.onClicked.removeListener(onClicked);
 				chrome.notifications.onClosed.removeListener(onClosed);
 			};
