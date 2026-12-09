@@ -10,10 +10,87 @@
 	if (Foxtrick.platform == 'Android')
 		return;
 
+	var getDisabled = function(callback) {
+		chrome.storage.local.get('disableTemporary', function(prefs) {
+			var error = chrome.runtime.lastError;
+			if (error) {
+				Foxtrick.log('ContextMenuCopy: failed to read disableTemporary:', error);
+				callback(true);
+				return;
+			}
+
+			callback(prefs.disableTemporary === true);
+		});
+	};
+
+	var removeAllMenus = function(entries, callback) {
+		var finish = function(error) {
+			if (error) {
+				Foxtrick.log('ContextMenuCopy: failed to clear context menu:', error);
+				if (callback)
+					callback(false);
+				return;
+			}
+
+			if (entries) {
+				for (let type in entries)
+					entries[type].item = null;
+			}
+
+			if (callback)
+				callback(true);
+		};
+
+		if (typeof browser !== 'undefined') {
+			browser.contextMenus.removeAll().then(
+				() => finish(),
+				error => finish(error)
+			);
+		} else {
+			chrome.contextMenus.removeAll(() => finish(chrome.runtime.lastError));
+		}
+	};
+
+	var watchDisablePreference = function(entries) {
+		chrome.storage.onChanged.addListener((changes, areaName) => {
+			if (areaName === 'local' && changes.disableTemporary?.newValue === true)
+				removeAllMenus(entries);
+		});
+
+		getDisabled(disabled => {
+			if (disabled)
+				removeAllMenus(entries);
+		});
+	};
+
+	var replaceMenus = function(entries, populate) {
+		getDisabled(disabled => {
+			if (disabled) {
+				removeAllMenus(entries);
+				return;
+			}
+
+			removeAllMenus(entries, success => {
+				if (!success)
+					return;
+
+				getDisabled(disabled => {
+					if (disabled) {
+						removeAllMenus(entries);
+						return;
+					}
+
+					populate();
+				});
+			});
+		});
+	};
+
 	// MV3 background: listeners must be registered synchronously when the script
 	// loads, otherwise events that wake a suspended background are missed
 	if (Foxtrick.Manifest.manifest_version == 3 && Foxtrick.context == 'background' &&
 	    Foxtrick.platform == 'Chrome') {
+		watchDisablePreference();
 
 		// populate the menu with the entries sent by the content script on right mousedown
 		Foxtrick.SB.ext.onRequest.addListener((request) => {
@@ -37,20 +114,20 @@
 				}
 			};
 
-			if (typeof browser === 'undefined') {
-				// Chrome
-				// removeAll is only Promisified in chrome 123+
-				new Promise(resolve => chrome.contextMenus.removeAll(resolve)).then(createMenus);
-			} else {
-				// Firefox
-				browser.contextMenus.removeAll().then(createMenus);
-			}
+			replaceMenus(null, createMenus);
 		});
 
 		// tell the content script which menu entry was clicked
 		chrome.contextMenus.onClicked.addListener((info, tab) => {
-			if (tab && tab.id != null)
-				chrome.tabs.sendMessage(tab.id, { type: 'ft-context-menu-copy', menuId: info.menuItemId });
+			getDisabled(disabled => {
+				if (disabled) {
+					removeAllMenus();
+					return;
+				}
+
+				if (tab && tab.id != null)
+					chrome.tabs.sendMessage(tab.id, { type: 'ft-context-menu-copy', menuId: info.menuItemId });
+			});
 		});
 	}
 
@@ -109,12 +186,21 @@
 			// called from background script
 			var chromeInit = function() {
 				if (Foxtrick.Manifest.manifest_version == 2) {
+					watchDisablePreference(entries);
+
 					// returns copy function on click
 					var copy = function(entry) {
 						return function() {
-							// FIXME copying from background
-							// does not work in WebExt
-							Foxtrick.copy(document, entry.copyText);
+							getDisabled(disabled => {
+								if (disabled) {
+									removeAllMenus(entries);
+									return;
+								}
+
+								// FIXME copying from background
+								// does not work in WebExt
+								Foxtrick.copy(document, entry.copyText);
+							});
 						};
 					};
 
@@ -127,28 +213,20 @@
 							'*://*.hattrick.org/*',
 						];
 
-						// remove old entries
-						for (let type in entries) {
-							let e = entries[type];
-							if (e.item !== null) {
-								chrome.contextMenus.remove(e.item);
-								e.item = null;
+						replaceMenus(entries, () => {
+							for (let type in request.entries) {
+								let target = entries[type];
+								let source = request.entries[type];
+
+								target.copyText = source.copyText;
+								target.item = chrome.contextMenus.create({
+									title: source.title,
+									contexts: ['all'],
+									onclick: copy(target),
+									documentUrlPatterns,
+								});
 							}
-						}
-
-						// add new entries
-						for (let type in request.entries) {
-							let target = entries[type];
-							let source = request.entries[type];
-
-							target.copyText = source.copyText;
-							target.item = chrome.contextMenus.create({
-								title: source.title,
-								contexts: ['all'],
-								onclick: copy(target),
-								documentUrlPatterns,
-							});
-						}
+						});
 					});
 				}
 				// MV3 listeners are registered when this script loads (see top of file)
