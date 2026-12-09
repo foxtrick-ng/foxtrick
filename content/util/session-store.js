@@ -71,8 +71,16 @@ Foxtrick.session.set = function(key, value) {
 	}
 
 	// background/service-worker: prefer storage.session when available
+	// TODO: callers use set(key, null) to delete. A future update should add an
+	// explicit session.remove() and stop treating null as deletion everywhere.
 	var api = Foxtrick.session._getSessionApi();
 	if (api) {
+		if (value == null) {
+			// Storing null in storage.session leaves the key behind and counts
+			// towards quota. get() returns null for missing keys, so remove it.
+			return api.remove(key).then(() => key);
+		}
+
 		var obj = {};
 		obj[key] = value;
 		return api.set(obj).then(() => key).catch(async err => {
@@ -92,7 +100,11 @@ Foxtrick.session.set = function(key, value) {
 	}
 
 	return new Promise(resolve => {
-		Foxtrick.session.__STORE[key] = value;
+		// Delete rather than store null so removed keys do not accumulate.
+		if (value == null)
+			delete Foxtrick.session.__STORE[key];
+		else
+			Foxtrick.session.__STORE[key] = value;
 		resolve(key);
 	});
 
@@ -205,15 +217,12 @@ Foxtrick.session.deleteBranch = function(branch) {
 		return Promise.resolve(api.get(null)).then(items => {
 			try {
 				var br = branch == null ? '' : branch.toString();
-				var toSet = {};
-				//@ts-ignore
-				for (var k in items) {
-					if (k.indexOf(br) === 0)
-						toSet[k] = null;
-				}
-				if (Object.keys(toSet).length === 0)
+				var toRemove = Object.keys(items || {}).filter(k => k.indexOf(br) === 0);
+				if (toRemove.length === 0)
 					return;
-				return api.set(toSet);
+				// Remove rather than store null: null values keep the keys in
+				// storage.session and count towards quota.
+				return api.remove(toRemove);
 			} catch (e) {
 				Foxtrick.log(`Error in session.deleteBranch(${branch}) `, e);
 			}
@@ -223,15 +232,12 @@ Foxtrick.session.deleteBranch = function(branch) {
 	}
 
 	return new Promise(resolve => {
-		let br;
-		if (branch == null)
-			br = '';
+		let br = branch == null ? '' : branch.toString();
 
-		br = branch.toString();
-
-		for (var key in Foxtrick.session.__STORE) {
+		// Delete rather than store null so removed keys do not accumulate.
+		for (var key of Object.keys(Foxtrick.session.__STORE)) {
 			if (key.indexOf(br) === 0)
-				Foxtrick.session.__STORE[key] = null;
+				delete Foxtrick.session.__STORE[key];
 		}
 
 		resolve();
