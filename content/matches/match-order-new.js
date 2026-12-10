@@ -45,11 +45,6 @@ Foxtrick.modules.MatchOrderNew = {
 			let ratingsDiv = Foxtrick.createFeaturedElement(doc, module, 'div');
 			ratingsDiv.id = 'ft_simulation_ratings-new';
 
-			// match simulator (MatchID=0): Hattrick's sandbox box ends the app,
-			// there is no empty space below it to overlap
-			if (Foxtrick.getUrlParam(doc.location.href, 'MatchID') === '0')
-				Foxtrick.addClass(ratingsDiv, 'ft-ratings-simulator');
-
 			let ratingsLabel = doc.createElement('h2');
 			ratingsDiv.appendChild(ratingsLabel).textContent =
 				Foxtrick.L10n.getString('matchOrder.ratings');
@@ -68,7 +63,12 @@ Foxtrick.modules.MatchOrderNew = {
 
 			// let content = scope.querySelector('.mo-field .htbox-content');
 
-			scope.appendChild(ratingsDiv);
+			// lineup page: below the bench in Hattrick's left column, so that
+			// the ratings move up with a collapsed bench; match simulator
+			// (MatchID=0): at the end of the app, below Hattrick's sandbox box
+			const isSimulator = Foxtrick.getUrlParam(doc.location.href, 'MatchID') === '0';
+			let leftColumn = isSimulator ? null : scope.querySelector('.htbox-left');
+			(leftColumn || scope).appendChild(ratingsDiv);
 
 			return ratingsTable;
 		};

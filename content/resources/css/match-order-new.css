@@ -11,13 +11,8 @@
 	box-sizing: border-box;
 	/* same width as the HT left column (.htbox-left with the bench box) */
 	width: 650px;
-	/* same 6px gap below the bench as between Hattrick's field and bench boxes:
-	   Hattrick's matchorder app ends with ~10px of empty space below the bench */
-	margin-top: -10px;
-}
-
-/* match simulator: the sandbox box ends the app, no empty space to overlap */
-#ft_simulation_ratings-new.ft-ratings-simulator {
+	/* the gap above comes from the box above (lineup page: the bench, whose
+	   6px bottom margin Hattrick also uses between the field and the bench) */
 	margin-top: 0;
 }
 
