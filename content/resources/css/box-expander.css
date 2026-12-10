@@ -32,11 +32,20 @@ h4.rightHandBoxHeader + .ft-box-expander-collapsed:not(#ft-box-expander-none) {
 	cursor: pointer;
 }
 
-/* arrow in the right corner of the legacy match report box headers;
-   descendant selector, because Foxtrick.onClick wraps the header contents
-   (arrow included) in an accessible span */
+/* main column sections: Hattrick's link icons and our arrow are icon font
+   glyphs (private use area, strong left-to-right), so in right-to-left
+   languages they form one left-to-right run and the arrow ends up next to
+   the title; isolated, it follows the page direction and goes to the corner */
+.h2-links:is(.ft-expander-expanded, .ft-expander-unexpanded) > a.ft-dummy {
+	unicode-bidi: isolate;
+}
+
+/* arrow in the corner of the legacy match report box headers (logical
+   float: left corner in right-to-left languages); descendant selector,
+   because Foxtrick.onClick wraps the header contents (arrow included)
+   in an accessible span */
 h4.rightHandBoxHeader .header-right {
-	float: right;
+	float: inline-end;
 }
 
 /* only the icon matching the state, as for div headers in foxtrick.css */
@@ -46,28 +55,35 @@ h4.ft-expander-expanded i.icon-caret-down {
 }
 
 /* Hattrick's rating view icons (legacy match report) are absolutely
-   positioned in the header corner; move them left of our arrow;
+   positioned in the header corner; move them away from our arrow;
    :not(#ft-box-expander-none) outweighs Hattrick's
-   #divReport .toggleTabHolder { right: 1px !important } */
+   #divReport .toggleTabHolder { right: 1px !important }. Logical offsets
+   for right-to-left languages; the start offset is cleared, as the holder
+   also has a left offset, which with both set stretches it across the
+   header and puts the icons over the title */
 .mainBox > .h2-links.ft-dummy ~ * > .toggleTabHolder:not(#ft-box-expander-none) {
-	right: 21px !important;
+	inset-inline-start: auto !important;
+	inset-inline-end: 21px !important;
 }
 
 /* FlagCollectionSort (flag collection page): its sort list floats right
    before the section header, outside the hidden part; hide it with the
-   collapsed section (sorting hidden flags makes no sense) and move it left
-   of our arrow. Inert while FlagCollectionSort is absent or disabled */
+   collapsed section (sorting hidden flags makes no sense) and move it away
+   from our arrow (logical margin: also in right-to-left languages). Inert
+   while FlagCollectionSort is absent or disabled */
 .ft-box-expander-collapsed > .ft-flag-sort-label {
 	display: none;
 }
 
 .mainBox:has(> .h2-links.ft-expander-expanded, > .h2-links.ft-expander-unexpanded) > .ft-flag-sort-label {
-	margin-right: 20px;
+	margin-inline-end: 20px;
 }
 
-/* Hattrick's shortcut icons moved left when they cover our arrow */
+/* Hattrick's shortcut icons moved away from our arrow when they cover it
+   (logical margin: Hattrick places them on the left in right-to-left
+   languages) */
 #mainBody > .boxBody-shortcuts.ft-box-expander-shifted {
-	margin-right: 20px;
+	margin-inline-end: 20px;
 }
 
 /* club theme active (BoxExpander.markClubTheme): our arrows in Foxtrick
