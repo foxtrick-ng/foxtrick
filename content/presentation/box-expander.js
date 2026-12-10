@@ -152,6 +152,50 @@ Foxtrick.modules['BoxExpander'] = {
 			this.addArrow(doc, box, h2, links, links);
 		}
 
+		// main column headers without a section container (e.g. staff, arena):
+		// the header itself holds the state, the content after it is hidden
+		// element by element (getSectionParts); headers of sections handled
+		// above and of Hattrick's Angular apps are left alone
+		const SECTION_PARENTS = '.mainBox, div.ft-dummy, .boxHead, ht-section';
+		for (let h2 of doc.querySelectorAll('#mainBody h2')) {
+			let header = /** @type {HTMLElement} */ (h2);
+			if (Foxtrick.hasClass(header, 'info') ||
+			    Foxtrick.hasClass(header, 'ft-box-expander-header') ||
+			    header.parentElement.matches(SECTION_PARENTS) || header.closest('ng-app') ||
+			    this.isInWidget(header))
+				continue;
+			// a header row may hold several headings (e.g. privacy statement:
+			// number and title cells): one arrow, at the end of the row
+			let cell = header.closest('td');
+			if (cell) {
+				let rowHeads = cell.parentElement.querySelectorAll('h2:not(.info)');
+				if (rowHeads[rowHeads.length - 1] !== header)
+					continue;
+			}
+			// Hattrick's header icons (e.g. edit) placed after the header, as in
+			// main column sections: our arrow joins them and they stay visible
+			let links = /** @type {HTMLElement} */ (header.nextElementSibling);
+			if (links && !links.matches('.h2-links'))
+				links = null;
+			if (this.isHandled(header) || links && this.isHandled(links)) {
+				this.addNativeTooltips(header);
+				if (links)
+					this.addNativeTooltips(links);
+				continue;
+			}
+
+			let parts = this.getSectionParts(header).filter(p => p !== links);
+			if (!parts.length)
+				continue;
+
+			if (links) {
+				this.addArrow(doc, header, header, links, links, parts);
+				continue;
+			}
+
+			this.addHeadingArrow(doc, header, header, parts);
+		}
+
 		// legacy match report right column: h4.rightHandBoxHeader with content
 		// after it in a wrapper (Hattrick) or in .rightHandBoxBody (Foxtrick,
 		// Foxtrick.Pages.Match.addBoxToSidebar); headers placed directly in the
@@ -215,10 +259,7 @@ Foxtrick.modules['BoxExpander'] = {
 				continue;
 			}
 
-			let holder = doc.createElement('span');
-			holder.className = 'ft-dummy ft-box-expander-heading-arrow';
-			h2.append(holder);
-			this.addArrow(doc, /** @type {HTMLElement} */ (box), h2, holder, holder);
+			this.addHeadingArrow(doc, /** @type {HTMLElement} */ (box), h2);
 		}
 
 		this.avoidShortcuts(doc);
@@ -257,6 +298,25 @@ Foxtrick.modules['BoxExpander'] = {
 	},
 
 	/**
+	 * Add the arrow into a heading that has no other place for it (ht-section
+	 * headings, main column headers without a section container). It keeps
+	 * from the end edge the distance the heading text keeps from the start
+	 * edge: at the edge for plain headings, as arrows of other sections, and
+	 * away from it on heading bars (e.g. hall of fame).
+	 * @param {document}      doc
+	 * @param {HTMLElement}   box     element whose content is collapsed
+	 * @param {HTMLElement}   header  heading
+	 * @param {HTMLElement[]} [parts] content of a section without a container
+	 */
+	addHeadingArrow: function(doc, box, header, parts) {
+		let holder = doc.createElement('span');
+		holder.className = 'ft-dummy ft-box-expander-heading-arrow';
+		holder.style.marginInlineEnd = doc.defaultView.getComputedStyle(header).paddingInlineStart;
+		header.append(holder);
+		this.addArrow(doc, box, header, holder, holder, parts);
+	},
+
+	/**
 	 * Whether a box is inside a Hattrick widget (e.g. office page): widgets are
 	 * frames laid out by Hattrick, collapsing their content leaves an empty
 	 * frame. Foxtrick widgets (e.g. MyMonitor, marked ft-dummy) collapse fine.
@@ -265,6 +325,75 @@ Foxtrick.modules['BoxExpander'] = {
 	 */
 	isInWidget: function(box) {
 		return !!box.closest('.office-item:not(.ft-dummy)');
+	},
+
+	/**
+	 * Content of a main column header without a section container, or an
+	 * empty list if its extent is not clear:
+	 * - header in a table cell (e.g. arena upcoming matches, fans page match
+	 *   lists): table rows after its row in document order, up to the next row
+	 *   with a header; column header rows (thead) of its own part included,
+	 * - header followed by a table split by such a row (e.g. arena last
+	 *   matches): body rows before that row; header rows (thead) stay, as they
+	 *   serve both parts,
+	 * - otherwise the elements after the header up to the next header or
+	 *   element holding one (e.g. staff page); boxes without a header of their
+	 *   own are content (e.g. finance tables); loose text there means the
+	 *   extent is unclear, so no arrow (Hattrick's DOM is not rebuilt).
+	 * Info headers (e.g. the coach name on the staff page) are content, not
+	 * section headers.
+	 * @param  {HTMLElement}   header
+	 * @return {HTMLElement[]}
+	 */
+	getSectionParts: function(header) {
+		const HEADERS = 'h1, h2:not(.info)';
+
+		/**
+		 * Own rows of a table in document order; table.rows lists the rows of
+		 * every thead first (fans page: thead + tbody per part).
+		 * @param  {HTMLTableElement}       table
+		 * @return {HTMLTableRowElement[]}
+		 */
+		let docRows = table => [...table.querySelectorAll(':scope > * > tr, :scope > tr')];
+
+		let cell = header.closest('td');
+		if (cell) {
+			let row = /** @type {HTMLTableRowElement} */ (cell.parentElement);
+			let rows = docRows(/** @type {HTMLTableElement} */ (row.closest('table')));
+			let parts = [];
+			for (let r of rows.slice(rows.indexOf(row) + 1)) {
+				if (r.querySelector(HEADERS))
+					break;
+				parts.push(r);
+			}
+			return parts;
+		}
+
+		let next = header.nextElementSibling;
+		if (next && next.matches('table')) {
+			let rows = docRows(/** @type {HTMLTableElement} */ (next))
+				.filter(r => r.parentElement.tagName !== 'THEAD');
+			let split = rows.findIndex(r => !!r.querySelector(HEADERS));
+			if (split !== -1)
+				return rows.slice(0, split);
+		}
+
+		let parts = [];
+		for (let node = header.nextSibling; node; node = node.nextSibling) {
+			if (node.nodeType === Foxtrick.NodeTypes.TEXT_NODE) {
+				if (node.nodeValue.trim())
+					return [];
+				continue;
+			}
+			if (node.nodeType !== Foxtrick.NodeTypes.ELEMENT_NODE)
+				continue;
+
+			let el = /** @type {HTMLElement} */ (node);
+			if (el.matches(HEADERS) || el.querySelector(`${HEADERS}, .boxHead`))
+				break;
+			parts.push(el);
+		}
+		return parts;
 	},
 
 	/**
@@ -364,10 +493,14 @@ Foxtrick.modules['BoxExpander'] = {
 	 * @param {HTMLElement} header    clickable header
 	 * @param {HTMLElement} arrowHead element holding the arrow state classes
 	 * @param {HTMLElement} [arrowParent] element to append the arrow to
+	 * @param {HTMLElement[]} [parts] content of a section without a container
+	 *                                (getSectionParts), hidden element by
+	 *                                element; box is then the header itself
 	 */
-	addArrow: function(doc, box, header, arrowHead, arrowParent) {
+	addArrow: function(doc, box, header, arrowHead, arrowParent, parts) {
 		const module = this;
 		const COLLAPSED = 'ft-box-expander-collapsed';
+		const HIDDEN = 'ft-box-expander-hidden';
 
 		// without RememberState boxes stored before still apply until expanded,
 		// but new collapses are not stored
@@ -391,13 +524,34 @@ Foxtrick.modules['BoxExpander'] = {
 		if (iconDown)
 			iconDown.title = Foxtrick.L10n.getString('BoxExpander.expand');
 		Foxtrick.addClass(header, 'ft-box-expander-header');
-		if (collapsed) {
-			module.wrapInlineRuns(doc, box, header);
-			Foxtrick.addClass(box, COLLAPSED);
-		}
-		else {
+
+		/** @param {boolean} on */
+		let setCollapsed = (on) => {
+			if (parts) {
+				for (let part of parts) {
+					if (on)
+						Foxtrick.addClass(part, HIDDEN);
+					else
+						Foxtrick.removeClass(part, HIDDEN);
+				}
+			}
+			else if (on) {
+				module.wrapInlineRuns(doc, box, header);
+			}
+			else {
+				module.unwrapInlineRuns(box);
+			}
+
+			if (on)
+				Foxtrick.addClass(box, COLLAPSED);
+			else
+				Foxtrick.removeClass(box, COLLAPSED);
+		};
+
+		if (collapsed)
+			setCollapsed(true);
+		else
 			Foxtrick.removeClass(box, COLLAPSED);
-		}
 
 		/** @param {MouseEvent} ev */
 		let toggle = function(ev) {
@@ -408,11 +562,7 @@ Foxtrick.modules['BoxExpander'] = {
 				return;
 
 			Foxtrick.toggleExpanderArrow(arrowHead);
-			if (Foxtrick.hasClass(box, COLLAPSED))
-				module.unwrapInlineRuns(box);
-			else
-				module.wrapInlineRuns(doc, box, header);
-			Foxtrick.toggleClass(box, COLLAPSED);
+			setCollapsed(!Foxtrick.hasClass(box, COLLAPSED));
 
 			// only collapsed boxes are stored
 			if (!key)
@@ -549,6 +699,10 @@ Foxtrick.modules['BoxExpander'] = {
 		// (e.g. matchEventIndex_27), so only the header identifies the box
 		if (header.matches('h4.rightHandBoxHeader'))
 			return header.id || this.getTitleKey(header);
+
+		// main column headers without a section container
+		if (box === header)
+			return this.getTitleKey(header);
 
 		let ownKey = this.getOwnKey(box);
 		if (ownKey)

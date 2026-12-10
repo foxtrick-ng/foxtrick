@@ -48,12 +48,43 @@ h4.rightHandBoxHeader .header-right {
 	float: inline-end;
 }
 
-/* Hattrick's ht-section headings (e.g. team spirit history): arrow at the
-   end of the heading line (logical float: left corner in right-to-left
-   languages); descendant selector, because Foxtrick.onClick wraps the
-   heading contents (arrow included) in an accessible span */
-h2.ht-section-heading .ft-box-expander-heading-arrow {
+/* arrow in headers with no other place for it (Hattrick's ht-section
+   headings, main column headers without a section container): at the end of the heading line (logical float: left corner
+   in right-to-left languages), one heading line high with the icon centred
+   in it (its distance from the edge is set by BoxExpander.addHeadingArrow);
+   descendant selector, because Foxtrick.onClick wraps the heading contents
+   (arrow included) in an accessible span */
+h2 .ft-box-expander-heading-arrow {
 	float: inline-end;
+	display: flex;
+	align-items: center;
+	height: 1lh;
+}
+
+/* a heading with our arrow starts below items floated to its end side
+   (e.g. links page: report icon of the last link above), which would push
+   the arrow away from the corner; only that side, so headings next to start
+   floated items (e.g. pictures) stay in place. With clearance the heading
+   margin no longer applies, so the gap comes from the floated item */
+h2:has(.ft-box-expander-heading-arrow) {
+	clear: inline-end;
+}
+
+:has(+ h2 .ft-box-expander-heading-arrow) > .float_right {
+	margin-bottom: 6px;
+}
+
+/* the arrow in the heading text colour (e.g. white on hall of fame bars,
+   theme colours), not the link colour */
+h2 .ft-box-expander-heading-arrow > a.ft-dummy {
+	color: inherit;
+}
+
+/* content of a collapsed section without a container (staff page, arena
+   match table rows), marked element by element; :not(#ft-box-expander-none)
+   outweighs Hattrick's class-based !important display rules */
+.ft-box-expander-hidden:not(#ft-box-expander-none) {
+	display: none !important;
 }
 
 /* only the icon matching the state, as for div headers in foxtrick.css */
