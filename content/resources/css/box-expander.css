@@ -96,6 +96,14 @@ h4.ft-expander-expanded i.icon-caret-down,
 	display: none;
 }
 
+/* settings pages (e.g. forum settings): sections are white boxes on a grey
+   panel, keep our arrow away from the box edge (logical margin: also in
+   right-to-left languages); only our own links holder, Hattrick's icons
+   stay in place */
+.info > .mainBox > .h2-links.ft-dummy:is(.ft-expander-expanded, .ft-expander-unexpanded) {
+	margin-inline-end: 6px;
+}
+
 /* Hattrick's rating view icons (legacy match report) are absolutely
    positioned in the header corner; move them away from our arrow;
    :not(#ft-box-expander-none) outweighs Hattrick's
@@ -119,6 +127,20 @@ h4.ft-expander-expanded i.icon-caret-down,
 
 .mainBox:has(> .h2-links.ft-expander-expanded, > .h2-links.ft-expander-unexpanded) > .ft-flag-sort-label {
 	margin-inline-end: 20px;
+}
+
+/* Hattrick's header items before the heading of a main column section moved
+   away from our arrow, which stays in the corner as in other sections
+   (logical margin: also in right-to-left languages): links floated into the
+   header line (e.g. manager network: received / sent invitations) and
+   the right cell of a table of controls just above the heading (e.g. manager
+   network: friend lists and sorting) */
+.mainBox:has(> .h2-links.ft-expander-expanded, > .h2-links.ft-expander-unexpanded) > span.float_right {
+	margin-inline-end: 20px;
+}
+
+.mainBox:has(> .h2-links.ft-expander-expanded, > .h2-links.ft-expander-unexpanded) > table:has(+ h2) td:last-child {
+	padding-inline-end: 20px;
 }
 
 /* Hattrick's shortcut icons moved away from our arrow when they cover it
