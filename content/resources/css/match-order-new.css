@@ -1,10 +1,75 @@
 #ft_simulation_ratings-new {
 
 	bottom: 0;
-	padding: 10px 20px;
-	background-color: #3f7136;
+	padding: 0;
+	/* header: HT box header colour, follows the club theme (HT defines the
+	   variable in :root, a club theme overrides it on body) */
+	background-color: var(--ht-color-box-header-base);
 	color: white;
 	position:relative;
 	transform:none;
-	max-width:610px;
+	box-sizing: border-box;
+	/* same width as the HT left column (.htbox-left with the bench box) */
+	width: 650px;
+	/* the gap above comes from the box above (lineup page: the bench, whose
+	   6px bottom margin Hattrick also uses between the field and the bench) */
+	margin-top: 0;
+}
+
+#ft_simulation_ratings-new h2 {
+	margin: 0;
+	/* same height as the HT bench box header, content centred vertically */
+	box-sizing: border-box;
+	height: 26px;
+	/* logical: room for the arrow on the left in right-to-left languages */
+	padding-block: 0;
+	padding-inline: 8px 20px;
+	color: var(--ht-color-box-header-on);
+}
+
+/* Foxtrick icon and title centred vertically, title about where HT headers
+   with an icon have it (37px); also inside the span that Foxtrick.onClick
+   wraps the content of a clickable header in (e.g. BoxExpander) */
+#ft_simulation_ratings-new h2,
+#ft_simulation_ratings-new h2 > span:not(.ft-icon-header) {
+	display: flex;
+	align-items: center;
+	column-gap: 12px;
+}
+
+#ft_simulation_ratings-new h2 .ft-icon-header {
+	line-height: 1;
+}
+
+/* the FT glyph sits high in its box (see the FIXME at .ft-icon-header in
+   foxtrick.css): move it down instead of up to centre it in the header */
+#ft_simulation_ratings-new h2 .ft-icon-header::before {
+	padding: 1px 1px 0 0;
+}
+
+/* expander arrow (BoxExpander): in the header corner (left one in
+   right-to-left languages), centred vertically (26px header, 14px arrow);
+   Hattrick's -26px top margin of .h2-links expects its own h2 spacing */
+#ft_simulation_ratings-new > .h2-links {
+	position: absolute;
+	top: 6px;
+	inset-inline-end: 10px;
+	margin: 0;
+}
+
+/* body: same dark green as the HT bench box */
+#ft_simulation_ratings-new .ft-ratings-columns {
+	padding: 10px 20px;
+	background-color: #40823c;
+	display: flex;
+	align-items: flex-start;
+	column-gap: 30px;
+}
+
+#ft_simulation_ratings-new .ft-ratings-columns table {
+	flex: 1 1 0;
+}
+
+#ft_simulation_ratings-new .ft-ratings-columns table:empty {
+	display: none;
 }

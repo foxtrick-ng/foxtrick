@@ -63,6 +63,7 @@ Foxtrick.modules['Ratings'] = {
 
 			var row = Foxtrick.insertFeaturedRow(table, this, -1);
 			row.className = 'ft_rating_table_row';
+			row.dataset.rating = selectedRating;
 
 			var cell = row.insertCell(0);
 			cell.className = 'ch';
