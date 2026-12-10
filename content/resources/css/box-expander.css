@@ -49,7 +49,8 @@ h4.rightHandBoxHeader .header-right {
 }
 
 /* arrow in headers with no other place for it (Hattrick's ht-section
-   headings, main column headers without a section container): at the end of the heading line (logical float: left corner
+   headings, Angular app sections, main column headers without a section
+   container): at the end of the heading line (logical float: left corner
    in right-to-left languages), one heading line high with the icon centred
    in it (its distance from the edge is set by BoxExpander.addHeadingArrow);
    descendant selector, because Foxtrick.onClick wraps the heading contents

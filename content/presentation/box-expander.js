@@ -247,19 +247,29 @@ Foxtrick.modules['BoxExpander'] = {
 			this.addArrow(doc, /** @type {HTMLElement} */ (box), header, actions, actions);
 		}
 
-		// Hattrick's section components of newer Angular pages (e.g. team spirit
-		// history main column): ht-section > h2.ht-section-heading + content;
-		// the arrow goes into the heading, as it has no actions slot
-		for (let box of doc.querySelectorAll('ht-section')) {
-			let h2 = /** @type {HTMLElement} */ (box.querySelector(':scope > h2.ht-section-heading'));
-			if (!h2 || !h2.nextElementSibling)
+		// sections of newer Angular pages: a container starting with a heading
+		// followed by its content, e.g. ht-section (team spirit history), div in
+		// tab panels (training), app root (youth scouts), trial sections, chart
+		// components (finance charts); line breaks before the heading are
+		// spacing; box headers (.boxHead) and headings with nothing after them
+		// (e.g. trial card titles) are not sections; the arrow goes into the
+		// heading, as there is no actions slot
+		let headings = doc.querySelectorAll('ht-section > h2:not(.info), ' +
+			'ng-app :not(.boxHead) > h2:not(.info)');
+		for (let heading of headings) {
+			let h2 = /** @type {HTMLElement} */ (heading);
+			let box = h2.parentElement;
+			let first = [...box.children].find(el => el.tagName !== 'BR');
+			// sections handled above (e.g. lineup page ratings)
+			if (first !== h2 || !h2.nextElementSibling ||
+			    Foxtrick.hasClass(h2, 'ft-box-expander-header') || this.isInWidget(box))
 				continue;
 			if (this.isHandled(h2)) {
 				this.addNativeTooltips(h2);
 				continue;
 			}
 
-			this.addHeadingArrow(doc, /** @type {HTMLElement} */ (box), h2);
+			this.addHeadingArrow(doc, box, h2);
 		}
 
 		this.avoidShortcuts(doc);
@@ -298,8 +308,8 @@ Foxtrick.modules['BoxExpander'] = {
 	},
 
 	/**
-	 * Add the arrow into a heading that has no other place for it (ht-section
-	 * headings, main column headers without a section container). It keeps
+	 * Add the arrow into a heading that has no other place for it (Angular app
+	 * sections, main column headers without a section container). It keeps
 	 * from the end edge the distance the heading text keeps from the start
 	 * edge: at the edge for plain headings, as arrows of other sections, and
 	 * away from it on heading bars (e.g. hall of fame).
@@ -704,7 +714,25 @@ Foxtrick.modules['BoxExpander'] = {
 		if (box === header)
 			return this.getTitleKey(header);
 
+		// Hattrick's Angular components (e.g. ht-line-chart): their inner ids are
+		// made anew on every load (chart clip paths, gradients), and the same
+		// component shows different sections depending on the page options
+		// (finance chart types), so the header text tells them apart; without
+		// numbers, which change every season; with the component name, so the
+		// same data in another chart type (e.g. income as line and pie chart)
+		// keeps its own state
+		if (header.matches('h2') && box.tagName.includes('-') && !box.matches('ht-section') &&
+		    box.closest('ng-app')) {
+			let titleKey = this.getTitleKey(header, true);
+			return titleKey ? `${box.tagName.toLowerCase()}.${titleKey}` : null;
+		}
+
 		let ownKey = this.getOwnKey(box);
+		// in Angular apps sections may share a class (e.g. trial-section):
+		// such a key would join them, the header text tells them apart
+		if (ownKey && box.closest('ng-app') && box.classList.contains(ownKey) &&
+		    box.ownerDocument.getElementsByClassName(ownKey).length > 1)
+			return this.getTitleKey(header);
 		if (ownKey)
 			return ownKey;
 
@@ -753,11 +781,12 @@ Foxtrick.modules['BoxExpander'] = {
 	 * Header text without spaces (e.g. title.Opiniaskauta), or null; language
 	 * dependent, so used only when nothing else identifies the box.
 	 * @param  {HTMLElement} header
+	 * @param  {boolean}     [withoutNumbers] also without digits (e.g. season)
 	 * @return {string|null}
 	 */
-	getTitleKey: function(header) {
+	getTitleKey: function(header, withoutNumbers) {
 		let title = header.matches('h2, h4') ? header : header.querySelector('h2');
-		let text = title ? title.textContent.replace(/\s+/g, '') : '';
+		let text = title ? title.textContent.replace(withoutNumbers ? /[\s\d]+/g : /\s+/g, '') : '';
 		return text ? `title.${text}` : null;
 	},
 
@@ -836,7 +865,8 @@ Foxtrick.modules['BoxExpander'] = {
 		if (ftClass)
 			return ftClass;
 
-		let htClass = classes.find(c => !/^ft-/.test(c) && !GENERIC_CLASSES.includes(c));
+		// Angular's technical classes (e.g. ng-star-inserted) name nothing
+		let htClass = classes.find(c => !/^(?:ft|ng)-/.test(c) && !GENERIC_CLASSES.includes(c));
 		if (htClass)
 			return htClass;
 
