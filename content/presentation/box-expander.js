@@ -11,6 +11,36 @@ Foxtrick.modules['BoxExpander'] = {
 	PAGES: ['all'],
 	NICE: +20, // after other modules add their own boxes
 	CSS: Foxtrick.InternalPath + 'resources/css/box-expander.css',
+	OPTIONS: ['RememberState'],
+
+	/** Branch of the prefs holding the collapsed boxes */
+	PREF_BRANCH: 'BoxExpander',
+
+	/**
+	 * Reset button: forget all collapsed boxes.
+	 * @param  {document} doc
+	 * @return {HTMLElement}
+	 */
+	OPTION_FUNC: function(doc) {
+		const module = this;
+
+		let holder = doc.createElement('div');
+		let button = doc.createElement('button');
+		button.type = 'button';
+		button.textContent = Foxtrick.L10n.getString('button.reset');
+		button.addEventListener('click', function() {
+			let keys = Foxtrick.Prefs.getAllKeysOfBranch(module.PREF_BRANCH);
+			for (let key of keys)
+				Foxtrick.Prefs.deleteValue(key);
+
+			// the background keeps a copy of the prefs for Hattrick pages
+			// and reloads it only when this flag is set
+			Foxtrick.Prefs.setBool('preferences.updated', true);
+			button.disabled = true;
+		});
+		holder.appendChild(button);
+		return holder;
+	},
 
 	/** @param {document} doc */
 	run: function(doc) {
@@ -321,8 +351,11 @@ Foxtrick.modules['BoxExpander'] = {
 		const module = this;
 		const COLLAPSED = 'ft-box-expander-collapsed';
 
+		// without RememberState boxes stored before still apply until expanded,
+		// but new collapses are not stored
+		let remember = Foxtrick.Prefs.isModuleOptionEnabled(module, 'RememberState');
 		let boxKey = module.getBoxKey(box, header);
-		let key = boxKey ? `BoxExpander.${module.getPageKey(doc)}.${boxKey}` : null;
+		let key = boxKey ? `${module.PREF_BRANCH}.${module.getPageKey(doc)}.${boxKey}` : null;
 		let collapsed = !!key && !!Foxtrick.Prefs.getBool(key);
 
 		let arrow = Foxtrick.addExpanderArrow(arrowHead, !collapsed, arrowParent);
@@ -366,10 +399,10 @@ Foxtrick.modules['BoxExpander'] = {
 			// only collapsed boxes are stored
 			if (!key)
 				return;
-			if (Foxtrick.hasClass(box, COLLAPSED))
-				Foxtrick.Prefs.setBool(key, true);
-			else
+			if (!Foxtrick.hasClass(box, COLLAPSED))
 				Foxtrick.Prefs.deleteValue(key);
+			else if (remember)
+				Foxtrick.Prefs.setBool(key, true);
 		};
 
 		/** @param {MouseEvent} ev */
