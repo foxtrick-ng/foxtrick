@@ -782,10 +782,21 @@ Foxtrick.L10n.getCountryName = function(leagueId) {
 	var method = n => this.getCountryNameLocal(n);
 
 	if (Foxtrick.Prefs.isModuleEnabled('CountryList')) {
-		if (Foxtrick.Prefs.isModuleOptionEnabled('CountryList', 'UseEnglish'))
+		// migrate the removed UseEnglish option to the naming radio
+		const OLD_PREF = 'module.CountryList.UseEnglish.enabled';
+		const ENGLISH = 1, LOCAL = 2;
+		if (Foxtrick.Prefs.getBool(OLD_PREF)) {
+			Foxtrick.Prefs.setModuleValue('CountryList', ENGLISH);
+			Foxtrick.Prefs.deleteValue(OLD_PREF);
+		}
+
+		let mode = Foxtrick.Prefs.getModuleValue('CountryList');
+		if (mode === ENGLISH)
 			method = n => this.getCountryNameEnglish(n);
-		else
-			method = n => this.getCountryNameNative(n);
+		else if (mode === LOCAL)
+			method = n => this.getCountryNameLocal(n);
+		else // LeagueName is English in worlddetails, native names are in Country
+			method = n => this.getCountryNameCountry(n);
 	}
 
 	return method(leagueId);

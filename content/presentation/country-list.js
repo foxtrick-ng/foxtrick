@@ -12,9 +12,10 @@ Foxtrick.modules.CountryList = {
 	OPTIONS: [
 		'SelectBoxes',
 		['Flags', 'FlagSort'],
-		'UseEnglish',
+		'HideDuplicateCountry',
 		'TeamPage', 'ManagerPage', 'HideFlagOntop',
 	],
+	RADIO_OPTIONS: ['NamesNative', 'NamesEnglish', 'NamesLocal'],
 	CSS: Foxtrick.InternalPath + 'resources/css/CountyList.css',
 
 	/** @param {document} doc */
@@ -45,6 +46,7 @@ Foxtrick.modules.CountryList = {
 			(Foxtrick.getMBElement(doc, 'ddlPoolCountries'));
 
 		var change = Foxtrick.Prefs.isModuleOptionEnabled(module, 'SelectBoxes');
+		var hideDuplicate = Foxtrick.Prefs.isModuleOptionEnabled(module, 'HideDuplicateCountry');
 
 		/** @typedef {[HTMLSelectElement, number]|[HTMLSelectElement, number, number]} CListArg */
 		/** @type {Partial<Record<PAGE, CListArg[]>>} */
@@ -81,6 +83,11 @@ Foxtrick.modules.CountryList = {
 					let [s] = def;
 					module._activate(s);
 				}
+			}
+
+			if (hideDuplicate) {
+				for (let [s] of defs)
+					module._hideDuplicate(s);
 			}
 
 			break;
@@ -153,7 +160,21 @@ Foxtrick.modules.CountryList = {
 		var id = selectbox.id;
 		var value = selectbox.value;
 		var end = selectbox.options.length - (Number(skipLast) || 0);
-		var options = [...selectbox.options].slice(start, end);
+		var allOptions = [...selectbox.options];
+
+		// HT separates special leagues with a disabled option,
+		// sort only the countries below it
+		let separator = allOptions.slice(0, end).map(opt => opt.disabled).lastIndexOf(true);
+		if (separator != -1)
+			start = separator + 1;
+
+		var options = allOptions.slice(start, end);
+
+		// HT repeats the highlighted country right below the separator, keep it on top
+		let sortStart = start;
+		let [top] = options;
+		if (separator != -1 && top && options.slice(1).some(opt => opt.value === top.value))
+			sortStart++;
 
 		Foxtrick.log('id:', id, 'start:', start, 'end:', end);
 		Foxtrick.makeFeaturedElement(selectbox, module);
@@ -187,11 +208,13 @@ Foxtrick.modules.CountryList = {
 			opt.text = newName;
 		}
 
+		let sorted = options.slice(sortStart - start);
+
 		/** @type {[string, string][]} */
-		let pairs = options.map(opt => [opt.value || '-1', opt.text.trim() || '-1']);
+		let pairs = sorted.map(opt => [opt.value || '-1', opt.text.trim() || '-1']);
 		pairs.sort((a, b) => a[1].localeCompare(b[1], 'sv'));
 
-		for (let [i, opt] of options.entries()) {
+		for (let [i, opt] of sorted.entries()) {
 			let pair = pairs[i];
 			let [val, text] = pair;
 
@@ -199,8 +222,37 @@ Foxtrick.modules.CountryList = {
 			opt.text = text;
 
 			if (val == value)
-				selectbox.selectedIndex = i + start;
+				selectbox.selectedIndex = i + sortStart;
 		}
+	},
+
+	/**
+	 * Show the country HT highlights below the separator only once, on top.
+	 *
+	 * @param {HTMLSelectElement} selectbox
+	 */
+	_hideDuplicate: function(selectbox) {
+		if (!selectbox)
+			return;
+
+		let options = [...selectbox.options];
+		let separator = options.map(opt => opt.disabled).lastIndexOf(true);
+		if (separator == -1)
+			return;
+
+		let top = options[separator + 1];
+		if (!top)
+			return;
+
+		let duplicates = options.slice(separator + 2).filter(opt => opt.value === top.value);
+		if (!duplicates.length)
+			return;
+
+		for (let opt of duplicates)
+			opt.hidden = true;
+
+		if (selectbox.value === top.value)
+			selectbox.selectedIndex = separator + 1;
 	},
 
 	/** @param {document} doc */

@@ -63,12 +63,13 @@ module.CopyYouth.TrainingReport.enabled
 module.CopyYouth.enabled
 module.CountryList.FlagSort.enabled
 module.CountryList.Flags.enabled
+module.CountryList.HideDuplicateCountry.enabled
 module.CountryList.HideFlagOntop.enabled
 module.CountryList.ManagerPage.enabled
 module.CountryList.SelectBoxes.enabled
 module.CountryList.TeamPage.enabled
-module.CountryList.UseEnglish.enabled
 module.CountryList.enabled
+module.CountryList.value
 module.CrossTable.enabled
 module.CrossTable.graph.expanded
 module.CrossTable.table.expanded
