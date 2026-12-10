@@ -297,6 +297,9 @@ Foxtrick.modules['ClubTheme'] = {
 			// popup links and staff markers have their own background and colours
 			'.cfHeader, .cfHeader a:not(.ft-popup-list a):not(.ft-staff-style) ' +
 				`{ color: ${theme.headerColor} !important; }`,
+			// a white and a black ring keep staff markers visible on any header colour
+			'.cfHeader a.ft-staff-style ' +
+				'{ box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000; margin: 0 2px; }',
 		].join('\n');
 	},
 
