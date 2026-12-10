@@ -203,6 +203,24 @@ Foxtrick.modules['BoxExpander'] = {
 			this.addArrow(doc, /** @type {HTMLElement} */ (box), header, actions, actions);
 		}
 
+		// Hattrick's section components of newer Angular pages (e.g. team spirit
+		// history main column): ht-section > h2.ht-section-heading + content;
+		// the arrow goes into the heading, as it has no actions slot
+		for (let box of doc.querySelectorAll('ht-section')) {
+			let h2 = /** @type {HTMLElement} */ (box.querySelector(':scope > h2.ht-section-heading'));
+			if (!h2 || !h2.nextElementSibling)
+				continue;
+			if (this.isHandled(h2)) {
+				this.addNativeTooltips(h2);
+				continue;
+			}
+
+			let holder = doc.createElement('span');
+			holder.className = 'ft-dummy ft-box-expander-heading-arrow';
+			h2.append(holder);
+			this.addArrow(doc, /** @type {HTMLElement} */ (box), h2, holder, holder);
+		}
+
 		this.avoidShortcuts(doc);
 	},
 
@@ -519,7 +537,9 @@ Foxtrick.modules['BoxExpander'] = {
 	 *   (e.g. sidebar.icon-box-stats.n1),
 	 * - main column, and sidebar boxes without an icon: getTitleKey; in the
 	 *   main column links are content (matches, players) and the set of
-	 *   sections differs between players.
+	 *   sections differs between players,
+	 * - Hattrick's ht-section outside these containers (newer Angular pages):
+	 *   getTitleKey.
 	 * @param  {HTMLElement} box
 	 * @param  {HTMLElement} header
 	 * @return {string|null}
@@ -538,7 +558,7 @@ Foxtrick.modules['BoxExpander'] = {
 		// so uniqueness is checked within the box container only
 		let container = box.closest('#sidebar, #mainBody');
 		if (!container)
-			return null;
+			return box.matches('ht-section') ? this.getTitleKey(header) : null;
 		const ICONS = '.header-icon i, .header-icon img';
 		let icon = header.querySelector(ICONS);
 		let iconId = this.getIconId(icon);
