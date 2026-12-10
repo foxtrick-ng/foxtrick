@@ -49,6 +49,11 @@ Foxtrick.modules.MatchOrderNew = {
 			ratingsDiv.appendChild(ratingsLabel).textContent =
 				Foxtrick.L10n.getString('matchOrder.ratings');
 
+			// Foxtrick icon before the title, as in Foxtrick's sidebar boxes
+			let icon = doc.createElement('span');
+			icon.className = 'ft-icon-header';
+			ratingsLabel.prepend(icon);
+
 			let columns = doc.createElement('div');
 			columns.className = 'ft-ratings-columns';
 			ratingsDiv.appendChild(columns);

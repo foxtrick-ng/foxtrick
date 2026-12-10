@@ -18,17 +18,39 @@
 
 #ft_simulation_ratings-new h2 {
 	margin: 0;
-	/* same height as the HT bench box header (26px) */
-	padding: 3px 20px 4px;
+	/* same height as the HT bench box header, content centred vertically */
+	box-sizing: border-box;
+	height: 26px;
+	padding: 0 20px 0 8px;
 	color: var(--ht-color-box-header-on);
 }
 
-/* expander arrow (BoxExpander): in the header corner at the same place as
-   the arrow of the HT bench box header; Hattrick's -26px top margin of
-   .h2-links expects its own h2 spacing */
+/* Foxtrick icon and title centred vertically, title about where HT headers
+   with an icon have it (37px); also inside the span that Foxtrick.onClick
+   wraps the content of a clickable header in (e.g. BoxExpander) */
+#ft_simulation_ratings-new h2,
+#ft_simulation_ratings-new h2 > span:not(.ft-icon-header) {
+	display: flex;
+	align-items: center;
+	column-gap: 12px;
+}
+
+#ft_simulation_ratings-new h2 .ft-icon-header {
+	line-height: 1;
+}
+
+/* the FT glyph sits high in its box (see the FIXME at .ft-icon-header in
+   foxtrick.css): move it down instead of up to centre it in the header */
+#ft_simulation_ratings-new h2 .ft-icon-header::before {
+	padding: 1px 1px 0 0;
+}
+
+/* expander arrow (BoxExpander): in the header corner, centred vertically
+   (26px header, 14px arrow); Hattrick's -26px top margin of .h2-links
+   expects its own h2 spacing */
 #ft_simulation_ratings-new > .h2-links {
 	position: absolute;
-	top: 5px;
+	top: 6px;
 	right: 10px;
 	margin: 0;
 }
