@@ -10,7 +10,9 @@ Foxtrick.modules['ClubTheme'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.PRESENTATION,
 	PAGES: ['all'],
 	OUTSIDE_MAINBODY: true, // uses only head, body and the sub menu (also runs on Shop pages)
-	OPTIONS: ['Office', 'Mail', 'Forum', 'World', 'Community', 'Other', 'Club'],
+	OPTIONS: [
+		'Office', 'Mail', ['Forum', 'ForumPostHeaders'], 'World', 'Community', 'Other', 'Club',
+	],
 
 	/** Marker of the style block Hattrick renders on themed pages */
 	THEME_MARKER: '--ht-color-box-header-base',
@@ -46,7 +48,11 @@ Foxtrick.modules['ClubTheme'] = {
 		if (!menuColor || module.normalize(menuColor) !== module.normalize(theme.menuBg))
 			return;
 
-		Foxtrick.util.inject.css(doc, module.buildCss(theme), 'club-theme');
+		let css = module.buildCss(theme);
+		if (section === 'Forum' && Foxtrick.Prefs.isModuleOptionEnabled(module, 'ForumPostHeaders'))
+			css += '\n' + module.buildPostHeaderCss(theme);
+
+		Foxtrick.util.inject.css(doc, css, 'club-theme');
 	},
 
 	/**
@@ -277,6 +283,20 @@ Foxtrick.modules['ClubTheme'] = {
 			'}',
 			`.boxHead, .header-icon { background-color: ${theme.headerBg} !important; }`,
 			`.boxHead, .header-icon, .header-right a { color: ${theme.headerColor} !important; }`,
+		].join('\n');
+	},
+
+	/**
+	 * Build the CSS of the forum post headers in the box header colours.
+	 * @param  {object} theme validated theme
+	 * @return {string}
+	 */
+	buildPostHeaderCss: function(theme) {
+		return [
+			`.cfHeader { background-color: ${theme.headerBg} !important; }`,
+			// popup links and staff markers have their own background and colours
+			'.cfHeader, .cfHeader a:not(.ft-popup-list a):not(.ft-staff-style) ' +
+				`{ color: ${theme.headerColor} !important; }`,
 		].join('\n');
 	},
 

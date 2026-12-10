@@ -37,6 +37,7 @@ module.BookmarkAdjust.enabled
 module.ClubTheme.Club.enabled
 module.ClubTheme.Community.enabled
 module.ClubTheme.Forum.enabled
+module.ClubTheme.ForumPostHeaders.enabled
 module.ClubTheme.Mail.enabled
 module.ClubTheme.Office.enabled
 module.ClubTheme.Other.enabled

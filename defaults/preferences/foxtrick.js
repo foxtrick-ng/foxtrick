@@ -20,6 +20,7 @@ pref("extensions.foxtrick.prefs.module.ClubTheme.enabled", false);
 pref("extensions.foxtrick.prefs.module.ClubTheme.Office.enabled", true);
 pref("extensions.foxtrick.prefs.module.ClubTheme.Mail.enabled", true);
 pref("extensions.foxtrick.prefs.module.ClubTheme.Forum.enabled", true);
+pref("extensions.foxtrick.prefs.module.ClubTheme.ForumPostHeaders.enabled", false);
 pref("extensions.foxtrick.prefs.module.ClubTheme.World.enabled", true);
 pref("extensions.foxtrick.prefs.module.ClubTheme.Community.enabled", true);
 pref("extensions.foxtrick.prefs.module.ClubTheme.Other.enabled", true);
