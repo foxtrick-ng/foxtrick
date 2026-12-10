@@ -76,6 +76,7 @@ h4.ft-expander-expanded i.icon-caret-down {
    arrows in .header-right; without a theme they keep Hattrick's dark green
    link colour. Not for .h2-links of main column sections: their header has
    no background, the arrow stays in the link colour of the page */
-.ft-box-expander-themed #mainBody ng-app > div.ft-dummy > .h2-links > a.ft-dummy {
+.ft-box-expander-themed #mainBody ng-app > div.ft-dummy > .h2-links > a.ft-dummy,
+.ft-box-expander-themed #mainBody ng-app .htbox-left > div.ft-dummy > .h2-links > a.ft-dummy {
 	color: var(--ht-color-box-header-on);
 }

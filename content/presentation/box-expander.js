@@ -17,14 +17,17 @@ Foxtrick.modules['BoxExpander'] = {
 		this.addArrows(doc);
 
 		// change() is not called on some Angular pages (e.g. lineup page),
-		// but Foxtrick sections may be added to the app later (e.g. ratings);
-		// watch only the app's direct children, so that its own frequent
-		// updates are not followed
+		// but Foxtrick sections may be added to the app later, also deep in it
+		// (e.g. ratings in the lineup page's left column); arrows are added
+		// only when the app's direct children change or a Foxtrick section
+		// appears, so that the app's own frequent updates are not followed
 		let ngApp = doc.querySelector('#mainBody ng-app');
 		if (ngApp) {
-			Foxtrick.onChange(ngApp, (doc) => {
-				this.addArrows(doc);
-			}, { subtree: false });
+			Foxtrick.getChanges(ngApp, (targets) => {
+				if (targets.some(t => t === ngApp || t.nodeType === Node.ELEMENT_NODE &&
+				    /** @type {Element} */ (t).querySelector(':scope > div.ft-dummy > h2')))
+					this.addArrows(doc);
+			});
 		}
 
 		// HT Live (no change() there): boxes are loaded later (e.g. recommended
@@ -93,9 +96,10 @@ Foxtrick.modules['BoxExpander'] = {
 
 		// main column sections: div.mainBox > h2 + div.h2-links + content,
 		// and top level Foxtrick sections: #mainBody > div.ft-dummy > h2,
-		// also in Hattrick's Angular apps (e.g. lineup page ratings)
+		// also in Hattrick's Angular apps (e.g. ratings: lineup page left
+		// column, match simulator app)
 		let sections = doc.querySelectorAll('#mainBody .mainBox, #mainBody > div.ft-dummy, ' +
-			'#mainBody ng-app > div.ft-dummy');
+			'#mainBody ng-app > div.ft-dummy, #mainBody ng-app .htbox-left > div.ft-dummy');
 		for (let box of sections) {
 			let h2 = box.querySelector(':scope > h2');
 			if (!h2 || Foxtrick.hasClass(h2, 'info') || this.isInWidget(box))
