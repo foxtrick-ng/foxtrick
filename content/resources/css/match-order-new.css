@@ -21,7 +21,9 @@
 	/* same height as the HT bench box header, content centred vertically */
 	box-sizing: border-box;
 	height: 26px;
-	padding: 0 20px 0 8px;
+	/* logical: room for the arrow on the left in right-to-left languages */
+	padding-block: 0;
+	padding-inline: 8px 20px;
 	color: var(--ht-color-box-header-on);
 }
 
@@ -45,13 +47,13 @@
 	padding: 1px 1px 0 0;
 }
 
-/* expander arrow (BoxExpander): in the header corner, centred vertically
-   (26px header, 14px arrow); Hattrick's -26px top margin of .h2-links
-   expects its own h2 spacing */
+/* expander arrow (BoxExpander): in the header corner (left one in
+   right-to-left languages), centred vertically (26px header, 14px arrow);
+   Hattrick's -26px top margin of .h2-links expects its own h2 spacing */
 #ft_simulation_ratings-new > .h2-links {
 	position: absolute;
 	top: 6px;
-	right: 10px;
+	inset-inline-end: 10px;
 	margin: 0;
 }
 
