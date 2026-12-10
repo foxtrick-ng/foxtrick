@@ -408,14 +408,20 @@ Foxtrick.modules['BoxExpander'] = {
 
 	/**
 	 * Whether a box with a .boxHead header is one we handle: it has a body
-	 * to collapse, shown, outside Hattrick's widgets and not holding a whole
-	 * Angular app. Native or earlier arrows are checked separately (isHandled).
+	 * to collapse, shown, outside Hattrick's widgets and not the page itself:
+	 * neither holding a whole Angular app nor the page title (h1 right in the
+	 * box body; deeper ones are e.g. titles of hidden popups, as in the top
+	 * inviters box of the community page); the title is checked besides
+	 * isWholeApp, as the app may still be building when the arrow is added
+	 * (e.g. finance charts: the box is the whole app only after loading).
+	 * Native or earlier arrows are checked separately (isHandled).
 	 * @param  {HTMLElement} box
 	 * @return {boolean}
 	 */
 	needsArrow: function(box) {
 		return !!box && !!box.querySelector(':scope > .boxBody') && !this.isInWidget(box) &&
-			!this.isWholeApp(box) && !this.hasHiddenBody(box);
+			!box.querySelector(':scope > .boxBody > h1') && !this.isWholeApp(box) &&
+			!this.hasHiddenBody(box);
 	},
 
 	/**
