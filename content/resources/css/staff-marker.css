@@ -96,12 +96,6 @@ a.ft-staff-ht, a.ft-staff-ht:hover, option.ft-staff-ht {
 	display: inline;
 }
 
-#ctl00_ctl00_CPContent_CPMain_ucForumSneakpeek_updSneakpeek .frontPageList {
-	margin-left: -18px;
-}
-html[dir="rtl"] #ctl00_ctl00_CPContent_CPMain_ucForumSneakpeek_updSneakpeek .frontPageList {
-	margin-right: -18px;
-}
 #ctl00_ctl00_CPContent_CPMain_ucForumSneakpeek_updSneakpeek .fplThreadInfo {
 	width: 35px;
 	text-overflow: ellipsis;
