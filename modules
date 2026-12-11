@@ -98,6 +98,7 @@ presentation/currency-converter.js
 presentation/custom-medals.js
 presentation/fans.js
 presentation/fix-css-problems.js
+presentation/flag-collection-sort.js
 presentation/friendly-interface.js
 presentation/friendly-pool.js
 presentation/header-toggle.js
