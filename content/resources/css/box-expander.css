@@ -1,0 +1,165 @@
+/* BoxExpander: hide the content after the header of a collapsed box;
+   elements other extensions put before the header stay visible (e.g. DHTH
+   form in the lineup page bench box), !important beats Hattrick's own
+   display rules; :not(#ft-box-expander-none) matches every element (no such
+   id), it only raises the specificity above Hattrick's class-based
+   !important rules (e.g. .flex:not(.hidden):not([hidden])).
+   The content is not removed with display: none, but squeezed to zero
+   height and made invisible, so it still sets the box width: in columns
+   sized to their content (e.g. forum main page) collapsing a box would
+   otherwise narrow the whole column. visibility: hidden also keeps it out
+   of keyboard focus and screen readers. */
+.ft-box-expander-collapsed > .boxHead ~ :not(#ft-box-expander-none),
+.ft-box-expander-collapsed > h2 ~ :not(.h2-links):not(#ft-box-expander-none),
+.ft-box-expander-collapsed > h4.rightHandBoxHeader ~ :not(#ft-box-expander-none),
+.ft-box-expander-collapsed > ht-box-header ~ :not(#ft-box-expander-none),
+.ft-box-expander-collapsed > .rightHandBoxBody:not(#ft-box-expander-none),
+h4.rightHandBoxHeader + .ft-box-expander-collapsed:not(#ft-box-expander-none) {
+	display: block !important;
+	visibility: hidden !important;
+	overflow: hidden !important;
+	height: 0 !important;
+	min-height: 0 !important;
+	margin-top: 0 !important;
+	margin-bottom: 0 !important;
+	padding-top: 0 !important;
+	padding-bottom: 0 !important;
+	border-top-width: 0 !important;
+	border-bottom-width: 0 !important;
+}
+
+.ft-box-expander-header {
+	cursor: pointer;
+}
+
+/* main column sections: Hattrick's link icons and our arrow are icon font
+   glyphs (private use area, strong left-to-right), so in right-to-left
+   languages they form one left-to-right run and the arrow ends up next to
+   the title; isolated, it follows the page direction and goes to the corner */
+.h2-links:is(.ft-expander-expanded, .ft-expander-unexpanded) > a.ft-dummy {
+	unicode-bidi: isolate;
+}
+
+/* arrow in the corner of the legacy match report box headers (logical
+   float: left corner in right-to-left languages); descendant selector,
+   because Foxtrick.onClick wraps the header contents (arrow included)
+   in an accessible span */
+h4.rightHandBoxHeader .header-right {
+	float: inline-end;
+}
+
+/* arrow in headers with no other place for it (Hattrick's ht-section
+   headings, Angular app sections, main column headers without a section
+   container): at the end of the heading line (logical float: left corner
+   in right-to-left languages), one heading line high with the icon centred
+   in it (its distance from the edge is set by BoxExpander.addHeadingArrow);
+   descendant selector, because Foxtrick.onClick wraps the heading contents
+   (arrow included) in an accessible span */
+h2 .ft-box-expander-heading-arrow {
+	float: inline-end;
+	display: flex;
+	align-items: center;
+	height: 1lh;
+}
+
+/* a heading with our arrow starts below items floated to its end side
+   (e.g. links page: report icon of the last link above), which would push
+   the arrow away from the corner; only that side, so headings next to start
+   floated items (e.g. pictures) stay in place. With clearance the heading
+   margin no longer applies, so the gap comes from the floated item */
+h2:has(.ft-box-expander-heading-arrow) {
+	clear: inline-end;
+}
+
+:has(+ h2 .ft-box-expander-heading-arrow) > .float_right {
+	margin-bottom: 6px;
+}
+
+/* the arrow in the heading text colour (e.g. white on hall of fame bars,
+   theme colours), not the link colour */
+h2 .ft-box-expander-heading-arrow > a.ft-dummy {
+	color: inherit;
+}
+
+/* content of a collapsed section without a container (staff page, arena
+   match table rows), marked element by element; :not(#ft-box-expander-none)
+   outweighs Hattrick's class-based !important display rules */
+.ft-box-expander-hidden:not(#ft-box-expander-none) {
+	display: none !important;
+}
+
+/* only the icon matching the state, as for div headers in foxtrick.css */
+h4.ft-expander-unexpanded i.icon-caret-up,
+h4.ft-expander-expanded i.icon-caret-down,
+.ft-box-expander-heading-arrow.ft-expander-unexpanded i.icon-caret-up,
+.ft-box-expander-heading-arrow.ft-expander-expanded i.icon-caret-down {
+	display: none;
+}
+
+/* settings pages (e.g. forum settings): sections are white boxes on a grey
+   panel, keep our arrow away from the box edge (logical margin: also in
+   right-to-left languages); only our own links holder, Hattrick's icons
+   stay in place */
+.info > .mainBox > .h2-links.ft-dummy:is(.ft-expander-expanded, .ft-expander-unexpanded) {
+	margin-inline-end: 6px;
+}
+
+/* Hattrick's rating view icons (legacy match report) are absolutely
+   positioned in the header corner; move them away from our arrow;
+   :not(#ft-box-expander-none) outweighs Hattrick's
+   #divReport .toggleTabHolder { right: 1px !important }. Logical offsets
+   for right-to-left languages; the start offset is cleared, as the holder
+   also has a left offset, which with both set stretches it across the
+   header and puts the icons over the title */
+.mainBox > .h2-links.ft-dummy ~ * > .toggleTabHolder:not(#ft-box-expander-none) {
+	inset-inline-start: auto !important;
+	inset-inline-end: 21px !important;
+}
+
+/* FlagCollectionSort (flag collection page): its sort list floats right
+   before the section header, outside the hidden part; hide it with the
+   collapsed section (sorting hidden flags makes no sense) and move it away
+   from our arrow (logical margin: also in right-to-left languages). Inert
+   while FlagCollectionSort is absent or disabled */
+.ft-box-expander-collapsed > .ft-flag-sort-label {
+	display: none;
+}
+
+.mainBox:has(> .h2-links.ft-expander-expanded, > .h2-links.ft-expander-unexpanded) > .ft-flag-sort-label {
+	margin-inline-end: 20px;
+}
+
+/* Hattrick's header items before the heading of a main column section moved
+   away from our arrow, which stays in the corner as in other sections
+   (logical margin: also in right-to-left languages): links floated into the
+   header line (e.g. manager network: received / sent invitations) and
+   the right cell of a table of controls just above the heading (e.g. manager
+   network: friend lists and sorting) */
+.mainBox:has(> .h2-links.ft-expander-expanded, > .h2-links.ft-expander-unexpanded) > span.float_right {
+	margin-inline-end: 20px;
+}
+
+.mainBox:has(> .h2-links.ft-expander-expanded, > .h2-links.ft-expander-unexpanded) > table:has(+ h2) td:last-child {
+	padding-inline-end: 20px;
+}
+
+/* Hattrick's shortcut icons moved away from our arrow when they cover it
+   (logical margin: Hattrick places them on the left in right-to-left
+   languages) */
+#mainBody > .boxBody-shortcuts.ft-box-expander-shifted {
+	margin-inline-end: 20px;
+}
+
+/* club theme active (BoxExpander.markClubTheme): our arrows in Foxtrick
+   sections of Hattrick's Angular apps (e.g. lineup page ratings, whose header
+   has the box header colour) and in Hattrick's ht-box headers (e.g. team
+   spirit history) get the header text colour, as themes give to arrows in
+   .header-right and to ht-box header icons; without a theme they keep
+   Hattrick's dark green link colour. Not for .h2-links of main column
+   sections: their header has no background, the arrow stays in the link
+   colour of the page */
+.ft-box-expander-themed #mainBody ng-app > div.ft-dummy > .h2-links > a.ft-dummy,
+.ft-box-expander-themed #mainBody ng-app .htbox-left > div.ft-dummy > .h2-links > a.ft-dummy,
+.ft-box-expander-themed ht-box > ht-box-header > .ht-box-header-actions > a.ft-dummy {
+	color: var(--ht-color-box-header-on);
+}

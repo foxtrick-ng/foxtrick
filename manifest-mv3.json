@@ -206,6 +206,7 @@
 			"content/matches/match-simulator.js",
 			"content/matches/ratings.js",
 			"content/presentation/bookmark-adjust.js",
+			"content/presentation/box-expander.js",
 			"content/presentation/country-list.js",
 			"content/presentation/currency-converter.js",
 			"content/presentation/custom-medals.js",

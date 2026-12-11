@@ -1,4 +1,5 @@
 AttVsDef.realProbabilitiesOn
+BoxExpander
 CopyPostingStyle
 Currency.Code
 DisplayHTMLDebugOutput
@@ -33,6 +34,8 @@ module.AddPromotionReminder.enabled
 module.AttVsDef.enabled
 module.AttVsDef.value
 module.BookmarkAdjust.enabled
+module.BoxExpander.RememberState.enabled
+module.BoxExpander.enabled
 module.ConfirmActions.Bid.enabled
 module.ConfirmActions.NtChange.enabled
 module.ConfirmActions.TransferList.enabled
