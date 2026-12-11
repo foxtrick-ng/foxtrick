@@ -51,7 +51,6 @@ def getCoaches(id):
         iCoaches = dom.iter("NationalCoach")
         for iCoach in iCoaches:
             t['CoachId'] = int(iCoach.find('NationalCoachUserID').text)
-            t['CoachName'] = iCoach.find('NationalCoachLoginname').text
             if t['CoachId']:
                 teams_with_coaches.append(t)
 
@@ -63,7 +62,7 @@ def saveCoaches(coaches, filename, type_str):
         file.write('{\n')
         file.write('\t"type": "%s",\n' % type_str)
         file.write('\t"list": [\n')
-        file.write('\t\t' + ',\n\t\t'.join('{ "LeagueId": %d, "TeamId": %d, "TeamName": "%s", "id": %d, "name": "%s" }' % (a["LeagueId"], a["TeamId"], a["TeamName"], a["CoachId"], a["CoachName"]) for a in coaches))
+        file.write('\t\t' + ',\n\t\t'.join('{ "LeagueId": %d, "TeamId": %d, "TeamName": "%s", "id": %d }' % (a["LeagueId"], a["TeamId"], a["TeamName"], a["CoachId"]) for a in coaches))
         file.write('\n\t]\n}')
 
         print(filename, 'written')
