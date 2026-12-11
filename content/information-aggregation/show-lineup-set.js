@@ -15,7 +15,7 @@ Foxtrick.modules.ShowLineupSet = {
 		'series', 'youthSeries',
 		'tournaments', 'tournamentsHistory', 'ladders',
 		'oldSeries', 'marathon', 'seriesHistoryNew',
-		'topScorers', 'region', 'statsSeries',
+		'topScorers', 'region', 'statsSeries', 'statsHub',
 	],
 	OPTIONS: ['LineupSet', 'Ownerless', 'Standing', 'Winning'],
 	NICE: -2, // before ReLiveLinks
@@ -51,6 +51,12 @@ Foxtrick.modules.ShowLineupSet = {
 				if (Foxtrick.isPage(doc, 'region'))
 					module.stripeRegionTables(doc);
 			}
+			return;
+		}
+
+		if (Foxtrick.isPage(doc, 'statsHub')) {
+			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'Standing'))
+				module.highlightHubOwnTeam(doc);
 			return;
 		}
 
@@ -193,7 +199,7 @@ Foxtrick.modules.ShowLineupSet = {
 
 	/** @param {document} doc */
 	change: function(doc) {
-		if (Foxtrick.isPage(doc, 'seriesHistoryNew'))
+		if (Foxtrick.isPage(doc, 'seriesHistoryNew') || Foxtrick.isPage(doc, 'statsHub'))
 			this.run(doc);
 	},
 
@@ -260,6 +266,72 @@ Foxtrick.modules.ShowLineupSet = {
 
 			rows.forEach((row, i) => Foxtrick.addClass(row, i % 2 ? 'even' : 'odd'));
 			Foxtrick.makeFeaturedElement(table, module);
+		}
+	},
+
+	/**
+	 * Stats Hub (Angular): rows and top 5 cards are re-rendered on sort,
+	 * filter and section change, elements may be re-used for another team
+	 *
+	 * @param {document} doc
+	 */
+	highlightHubOwnTeam: function(doc) {
+		const module = this;
+		const OWN_CLASS = 'ft-own-team';
+
+		let ownTeamId = Foxtrick.util.id.getOwnTeamId();
+		let ownTeamRe = new RegExp(`TeamID=${ownTeamId}(?!\\d)`, 'i');
+
+		// team cell in tables and team label in top 5 cards;
+		// card leader is skipped: already bold on a highlighted podium
+		let selector = [
+			'#mainBody td.col-team a[href*="TeamID="]',
+			'#mainBody .card-content-label.with-series-label a[href*="TeamID="]',
+		].join(', ');
+
+		/** @type {Set<Element>} */
+		let targets = new Set();
+
+		/** @type {HTMLAnchorElement[]} */
+		let links = Foxtrick.toArray(doc.querySelectorAll(selector));
+		for (let link of links) {
+			if (!ownTeamRe.test(link.href))
+				continue;
+
+			let target = link.closest('tr, .card-content-row');
+			if (target)
+				targets.add(target);
+		}
+
+		/**
+		 * @param  {Element}   el
+		 * @return {Element[]}
+		 */
+		let getBoldEls = function(el) {
+			// table cells may set their own font-weight
+			if (el instanceof doc.defaultView.HTMLTableRowElement)
+				return Foxtrick.toArray(el.cells);
+
+			return [el];
+		};
+
+		for (let el of Foxtrick.toArray(doc.querySelectorAll(`#mainBody .${OWN_CLASS}`))) {
+			if (targets.has(el))
+				continue;
+
+			Foxtrick.removeClass(el, OWN_CLASS);
+			for (let b of getBoldEls(el))
+				Foxtrick.removeClass(b, 'bold');
+		}
+
+		for (let el of targets) {
+			if (Foxtrick.hasClass(el, OWN_CLASS))
+				continue;
+
+			Foxtrick.addClass(el, OWN_CLASS);
+			Foxtrick.makeFeaturedElement(el, module);
+			for (let b of getBoldEls(el))
+				Foxtrick.addClass(b, 'bold');
 		}
 	},
 };

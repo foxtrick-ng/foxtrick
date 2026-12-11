@@ -176,6 +176,7 @@ Foxtrick.htPages = {
 	'statsBookmarks'            : '/World/Stats/StatsBookmarks.aspx',
 	'statsArena'                : '/World/Stats/StatsArena.aspx',
 	'statsMatchesHeadToHead'    : '/World/Stats/StatsMatchesHeadToHead.aspx',
+	'statsHub'                  : '/World/Stats/Hub.aspx',
 	'statsSeries'               : '/World/Series/Stats.aspx',
 	'statsTopPlayers'           : '/World/Players/TopPlayers.aspx',
 	'supporters'                : '/Club/Supporters/(Default.aspx?|?)actionType=mysupporters',
