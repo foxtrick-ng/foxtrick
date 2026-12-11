@@ -20,13 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: cdn
           token: ${{ secrets.FOXTRICK_ACTIONS }}
       - name: Install Python dependencies
         run: |
-          pip install rauth
+          pip install --use-pep517 rauth
       - name: Pull data via CHPP
         env:
           CHPP_CONSUMER_KEY: ${{ secrets.CHPP_CONSUMER_KEY }}
