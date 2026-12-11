@@ -24,6 +24,14 @@ Foxtrick.loader.chrome.docLoadStart = function() {
 	// eslint-disable-next-line consistent-this
 	const LOADER = this;
 	try {
+		const updateUI = function() {
+			if (document.readyState === 'complete') {
+				Foxtrick.SB.ext.sendRequest({ req: 'updateUI'});
+				document.removeEventListener('readystatechange', updateUI);
+			}
+		};
+		document.addEventListener('readystatechange', updateUI);
+
 		if (!Foxtrick.isHtUrl(document.location.href) || Foxtrick.isExcluded(document))
 			return;
 
@@ -64,9 +72,15 @@ Foxtrick.loader.chrome.docLoadStart = function() {
 					moduleCss.parentNode.removeChild(moduleCss);
 
 				// inject CSS
-				Foxtrick.util.inject.css(document, data.cssText, 'ft-module-css');
-
-				Foxtrick.entry.cssLoaded = true;
+				if (Foxtrick.Manifest.manifest_version == 2) {
+					Foxtrick.util.inject.css(document, data.cssText, 'ft-module-css');
+					Foxtrick.entry.cssLoaded = true;
+				} else {
+					Foxtrick.util.css.getCssTextCollection().then(cssText => {
+						Foxtrick.util.inject.css(document, cssText, 'ft-module-css');
+						Foxtrick.entry.cssLoaded = true;
+					});
+				}
 
 				if (Foxtrick.platform == 'Safari') {
 					// safari context menu special paste listener
@@ -98,7 +112,7 @@ Foxtrick.loader.chrome.docLoadStart = function() {
 			} catch (e) {
 				Foxtrick.logFatalError('Loader - docLoad error:', e);
 			}
-		}
+		};
 
 		// that's our normal entry point unless init took too long.
 		window.addEventListener('DOMContentLoaded', function() {

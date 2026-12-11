@@ -30,23 +30,87 @@ Foxtrick.loader.background.requests = {};
  * @return {boolean}
  */
 Foxtrick.loader.background.contentRequestsListener = function(request, sender, sendResponse) {
-	try {
-		let reqHandlers = Foxtrick.loader.background.requests;
-		let handler = reqHandlers[request.req];
+	/**
+	 * Run the request handler. If the handler returns a Promise treat that as
+	 * an async response (return true) so the message channel stays open.
+	 * @returns {boolean}
+	 */
+	function runHandler() {
+		try {
+			let reqHandlers = Foxtrick.loader.background.requests;
+			let handler = reqHandlers[request.req];
 
-		if (handler)
-			return handler.call(reqHandlers, request, sender, sendResponse) || false;
-	}
-	catch (e) {
-		Foxtrick.log('Foxtrick - background onRequest error:', request.req, e);
+			if (handler) {
+				const res = handler.call(reqHandlers, request, sender, sendResponse);
+				// If handler returned a Promise it's async: return true to keep channel open.
+				if (res && typeof res === 'object' && typeof res.then === 'function')
+					return true;
+				return !!res;
+			}
+		}
+		catch (e) {
+			Foxtrick.log('Foxtrick - background onRequest error:', request.req, e);
 
-		/** @type {FT.BGError} */
-		let response = { error: 'Foxtrick - background onRequest: ' + e };
-		sendResponse(response);
+			/** @type {FT.BGError} */
+			let response = { error: 'Foxtrick - background onRequest: ' + e };
+			sendResponse(response);
+		}
+		return false;
 	}
-	return false;
+
+	// If resources already loaded, run handler synchronously and return its result.
+	if (Foxtrick.loader.background._resourcesLoaded)
+		return runHandler();
+
+	// Resources not ready: wait for them and then dispatch. Return true now
+	// so the message channel stays open for an async response.
+	Foxtrick.loader.background.waitForResources()
+		.then(() => {
+			// After resources are ready, run the handler. If handler wasn't found
+			// we still call sendResponse() to close the channel.
+			const result = runHandler();
+			if (!result) {
+				try { sendResponse(); } catch (e) { void e; }
+			}
+		})
+		.catch(err => {
+			Foxtrick.log('waitForResources error', err);
+			try { sendResponse({ error: 'waitForResources: ' + err }); } catch (e) { void e; }
+		});
+
+	return true;
 };
 
+Foxtrick.loader.background.waitForResources = async function(timeout=5000) {
+	/**
+	 * Wait until background resources are loaded.
+	 * @param {number} timeoutMs maximum time to wait in ms (required, > 0)
+	 * @returns {Promise<void>}
+	 */
+	return new Promise((resolve, reject) => {
+		if (typeof timeout !== 'number' || timeout <= 0)
+			return reject(new Error('timeoutMs argument required and must be a positive number'));
+
+		if (Foxtrick.loader.background._resourcesLoaded)
+			return resolve();
+
+		const intervalMs = 50;
+		let waited = 0;
+
+		const timer = setInterval(() => {
+			if (Foxtrick.loader.background._resourcesLoaded) {
+				clearInterval(timer);
+				return resolve();
+			}
+
+			waited += intervalMs;
+			if (waited >= timeout) {
+				clearInterval(timer);
+				return reject(new Error('timeout waiting for background resources'));
+			}
+		}, intervalMs);
+	});
+};
 
 // background script unload function
 Foxtrick.loader.background.browserUnload = function() {
@@ -87,7 +151,8 @@ Foxtrick.loader.background.browserLoad = async function() {
 			for (let [lang, obj] of Object.entries(Foxtrick.L10n.htLanguagesJSON))
 				htLanguagesJSONText[lang] = JSON.stringify(obj);
 
-			cssTextCollection = await Foxtrick.util.css.getCssTextCollection();
+			if (Foxtrick.Manifest.manifest_version == 2)
+				cssTextCollection = await Foxtrick.util.css.getCssTextCollection();
 
 			let localeCode = Foxtrick.Prefs.getString('htLanguage');
 			if (localeCode) {
@@ -99,23 +164,23 @@ Foxtrick.loader.background.browserLoad = async function() {
 		};
 
 		await updateResources();
-		Foxtrick.Prefs.setBool('featureHighlight', false);
-		Foxtrick.Prefs.setBool('translationKeys', false);
+		if (Foxtrick.Manifest.manifest_version == 2) {
+			Foxtrick.Prefs.setBool('featureHighlight', false);
+			Foxtrick.Prefs.setBool('translationKeys', false);
+		}
 
 		// calls module.onLoad() after the extension is loaded
 		for (let module of Object.values(Foxtrick.modules)) {
 			let m = /** @type {FTBackgroundModuleMixin} */ (module);
 			if (typeof m.onLoad === 'function') {
 				try {
-					m.onLoad(document);
+					Foxtrick.Manifest.manifest_version == 2 ? m.onLoad(document) : m.onLoad();
 				}
 				catch (e) {
 					Foxtrick.log('Error caught in module', m.MODULE_NAME, ':', e);
 				}
 			}
 		}
-
-		Foxtrick.SB.ext.onRequest.addListener(this.contentRequestsListener);
 
 		// -- requests functions --
 		// here goes the handlers to content requests of requestName
@@ -129,10 +194,13 @@ Foxtrick.loader.background.browserLoad = async function() {
 		this.requests.pageLoad = function(request, sender, sendResponse) {
 			// access user setting directly here, since getBool uses a copy
 			// which needs updating just here
-			if (Foxtrick.arch == 'Sandboxed' && localStorage.getItem('preferences.updated')	||
-				Foxtrick.platform == 'Android' &&
-				Foxtrick.Prefs._prefs_gecko.getBoolPref('preferences.updated')) {
+			const arch = Foxtrick.arch;
+			const manifest = Foxtrick.Manifest.manifest_version;
+			if (arch == 'Sandboxed' && manifest == 2 && localStorage.getItem('preferences.updated')	||
+				arch == 'Sandboxed' && manifest == 3 && Foxtrick.Prefs.getBool('preferences.updated')	||
+				Foxtrick.platform == 'Android' && Foxtrick.Prefs._prefs_gecko.getBoolPref('preferences.updated')) {
 
+				Foxtrick.log('Preference update detected - updating resource dictionary.');
 				// reInit
 				updateResources(true).then(() => {
 					sendResponse(buildResource());
@@ -177,7 +245,8 @@ Foxtrick.loader.background.browserLoad = async function() {
 
 				if (request.req == 'pageLoad') {
 					Foxtrick.modules.UI.update(sender.tab);
-					resource.cssText = cssTextCollection;
+					if (Foxtrick.Manifest.manifest_version == 2)
+						resource.cssText = cssTextCollection;
 				}
 
 				return resource;
@@ -245,6 +314,11 @@ Foxtrick.loader.background.browserLoad = async function() {
 				sendResponse(Foxtrick.jsonError(e));
 				return false;
 			}
+		}
+
+		// update page action
+		this.requests.updateUI = function(request, sender) {
+			Foxtrick.modules.UI.update(sender.tab);
 		};
 
 		// ----- end of init part. ------
@@ -282,13 +356,15 @@ Foxtrick.loader.background.browserLoad = async function() {
 			}
 		};
 
-		// from misc.js. getting files, convert text
-		this.requests.getCss = function({ files }, sender, sendResponse) {
-			// @param files - an array of files to be loaded into string
-			Foxtrick.util.css.getCssFileArrayToString(files).then(cssText => {
-				sendResponse({ cssText })});
-			return true; //async
-		};
+		if (Foxtrick.Manifest.manifest_version == 2) {
+			// from misc.js. getting files, convert text
+			this.requests.getCss = function({ files }, sender, sendResponse) {
+				// @param files - an array of files to be loaded into string
+				Foxtrick.util.css.getCssFileArrayToString(files).then(cssText => {
+					sendResponse({ cssText })});
+				return true; //async
+			};
+		}
 
 		// TODO
 		// this.requests.convertImages = function(request, sender, sendResponse) {
@@ -331,44 +407,35 @@ Foxtrick.loader.background.browserLoad = async function() {
 			return true; // async
 		};
 
-		this.requests.playSound = function({ url }) {
+		// from misc.js: tabs
+		this.requests.newTab = function({ url }) {
 			// @param url - the URL of new tab to create
-			Foxtrick.playSound(url);
+			Foxtrick.SB.tabs.create({ url });
+		};
+		this.requests.reuseTab = function({ url }) { // eslint-disable-line
+			// @param url - the URL of new tab to create
+			// if (Foxtrick.platform == 'Android') {
+			// 	// TODO
+			// 	// XUL Code:
+			// 	for (let [idx, browser] of Browser.browsers.entries()) {
+			// 		if (sender.tab.id == browser.tid) {
+			// 			Browser.selectedTab = Browser.getTabAtIndex(idx);
+			// 			browser.loadURI(url);
+			// 		}
+			// 	}
+			// }
 		};
 
-		if (Foxtrick.Manifest.manifest_version == 2) {
-			// from misc.js: tabs
-			this.requests.newTab = function({ url }) {
-				// @param url - the URL of new tab to create
-				Foxtrick.SB.tabs.create({ url });
-			};
-			this.requests.reuseTab = function({ url }) { // eslint-disable-line
-				// @param url - the URL of new tab to create
-				// if (Foxtrick.platform == 'Android') {
-				// 	// TODO
-				// 	// XUL Code:
-				// 	for (let [idx, browser] of Browser.browsers.entries()) {
-				// 		if (sender.tab.id == browser.tid) {
-				// 			Browser.selectedTab = Browser.getTabAtIndex(idx);
-				// 			browser.loadURI(url);
-				// 		}
-				// 	}
-				// }
-			};
-		}
-
 		// from notify.js
-		if (Foxtrick.Manifest.manifest_version == 2) {
-			this.requests.notify = function(request, sender, sendResponse) {
-				Foxtrick.util.notify.create(request.msg, sender, request)
-					.then(sendResponse, err => sendResponse(Foxtrick.jsonError(err)))
-					.catch(Foxtrick.catch(sender));
+		this.requests.notify = function(request, sender, sendResponse) {
+			Foxtrick.util.notify.create(request.msg, sender, request)
+				.then(sendResponse, err => sendResponse(Foxtrick.jsonError(err)))
+				.catch(Foxtrick.catch(sender));
 
-				return true; // async
-			};
-		}
+			return true; // async
+		};
 
-		// from context-menu.js: dummy. request handled in there
+		// see context-menu-copy.js: request handled by its onRequest listener
 		this.requests.updateContextMenu = function() {};
 
 		// from load.js
@@ -448,31 +515,28 @@ Foxtrick.loader.background.browserLoad = async function() {
 		this.requests.cacheClear = () => Foxtrick.cache.clear();
 
 		// from misc.js
-		if (Foxtrick.Manifest.manifest_version == 2) {
-			this.requests.cookiesGet = function({ key, name }, sender, sendResponse) {
-				Foxtrick.cookies.get(key, name) // never rejects
-					.then(sendResponse)
-					.catch(Foxtrick.catch(sender));
+		this.requests.cookiesGet = function({ key, name }, sender, sendResponse) {
+			Foxtrick.cookies.get(key, name) // never rejects
+				.then(sendResponse)
+				.catch(Foxtrick.catch(sender));
 
-				return true; // async
-			};
-			this.requests.cookiesSet = function({ key, value, name }, sender, sendResponse) {
-				Foxtrick.cookies.set(key, value, name) // never rejects
-					.then(sendResponse)
-					.catch(Foxtrick.catch(sender));
+			return true; // async
+		};
+		this.requests.cookiesSet = function({ key, value, name }, sender, sendResponse) {
+			Foxtrick.cookies.set(key, value, name) // never rejects
+				.then(sendResponse)
+				.catch(Foxtrick.catch(sender));
 
-				return true; // async
-			};
-		}
+			return true; // async
+		};
+
 		// from permissions.js
-		if (Foxtrick.Manifest.manifest_version == 2) {
-			this.requests.containsPermission = ({ types }, sender, sendResponse) => {
-				// @param origin - permission origin to check
-				// @callback boolean wether permission is set or not
-					Foxtrick.containsPermission(types, sendResponse);
-					return true; // async
-			};
-		}
+		this.requests.containsPermission = ({ types }, sender, sendResponse) => {
+			// @param origin - permission origin to check
+			// @callback boolean wether permission is set or not
+				Foxtrick.containsPermission(types, sendResponse);
+				return true; // async
+		};
 
 		// TODO
 		// Those 2 don't work when invoked from content scripts
@@ -507,7 +571,7 @@ Foxtrick.loader.background.browserLoad = async function() {
 		// this.requests.updateViewportSize = function() {
 		// 	Browser.updateViewportSize();
 		// };
-
+		Foxtrick.loader.background._resourcesLoaded = true;
 	}
 	catch (e) {
 		Foxtrick.logFatalError('Background page init: ', e);
@@ -515,9 +579,10 @@ Foxtrick.loader.background.browserLoad = async function() {
 };
 
 // this is the background script entry point for sandboxed arch
-if (Foxtrick.arch == 'Sandboxed')
+if (Foxtrick.arch == 'Sandboxed') {
+	Foxtrick.SB.ext.onRequest.addListener(Foxtrick.loader.background.contentRequestsListener);
 	Foxtrick.loader.background.browserLoad();
-
+}
 
 /**
  * @typedef FT.ResourceDict

@@ -160,13 +160,15 @@ if (Foxtrick.platform == 'Firefox') {
 if (Foxtrick.platform == 'Chrome') {
 
 	Foxtrick.modules.UI.onLoad = function() {
-		if (Foxtrick.Manifest.manifest_version == 3 && Foxtrick.context == 'background')
-			return; // don't run in offscreen document
-		
-		let actionApi = Foxtrick.Manifest.manifest_version == 2 ? chrome.pageAction : chrome.action;
+		const actionApi = Foxtrick.Manifest.manifest_version == 2 ? chrome.pageAction : chrome.action;
 		actionApi.onClicked.addListener(function(tab) {
 			Foxtrick.Prefs.disable(tab); // in case pop-up is disabled
 		});
+
+		// mv3 action should be disabled by default, but Firefox does not support
+		// default_state in manifest, so we disable by default here
+		if (Foxtrick.Manifest.manifest_version == 3 && Foxtrick.execEnv == 'event-page')
+			chrome.action.disable();
 	};
 
 	Foxtrick.modules.UI.update = function(tab) {
@@ -182,29 +184,56 @@ if (Foxtrick.platform == 'Chrome') {
 		if (!tab || !tab.id)
 			return;
 
-		if (Foxtrick.Manifest.manifest_version == 3)
-			return; // partial mv3 code in service worker
+		if (Foxtrick.Manifest.manifest_version == 2) {
+			chrome.pageAction.show(tab.id);
 
-		chrome.pageAction.show(tab.id);
-		var iconUrl = '', statusText = '';
-		if (Foxtrick.Prefs.getBool('disableTemporary')) {
-			iconUrl = '../skin/disabled-24.png';
-			statusText = Foxtrick.L10n.getString('status.disabled');
-		}
-		else {
-			iconUrl = '../skin/icon-24.png';
-			statusText = Foxtrick.L10n.getString('status.active');
-		}
-		var tooltipText = Foxtrick.L10n.getString('toolbar.title') + ' ' +
-			Foxtrick.version + ' ' + Foxtrick.branch + ' (' + statusText + ')';
+			let iconUrl = '', statusText = '';
+			if (Foxtrick.Prefs.getBool('disableTemporary')) {
+				iconUrl = '../skin/disabled-24.png';
+				statusText = Foxtrick.L10n.getString('status.disabled');
+			}
+			else {
+				iconUrl = '../skin/icon-24.png';
+				statusText = Foxtrick.L10n.getString('status.active');
+			}
+			let tooltipText = Foxtrick.L10n.getString('toolbar.title') + ' ' +
+				Foxtrick.version + ' ' + Foxtrick.branch + ' (' + statusText + ')';
 
-		if (chrome.pageAction.setIcon)
 			chrome.pageAction.setIcon({ tabId: tab.id, path: iconUrl });
-		if (chrome.pageAction.setTitle)
 			chrome.pageAction.setTitle({ tabId: tab.id, title: tooltipText });
+		} else {
+			// mv3
+			if (!tab.url)
+				return; // called too early
+
+			const pageURL = tab.url;
+			if (Foxtrick.isHtUrl(pageURL) && !Foxtrick.isExcluded(pageURL)) {
+				chrome.action.enable(tab.id);
+			}
+
+			let iconUrl = '', statusText = '';
+			if (!Foxtrick.isHtUrl(pageURL) || Foxtrick.isExcluded(pageURL)) {
+				iconUrl = '../skin/disabled-24.png';
+				statusText = Foxtrick.L10n.getString('status.enabled').replace('%s', pageURL);
+			} else if (Foxtrick.Prefs.getBool('disableOnStage') && Foxtrick.isStage(pageURL)) {
+				iconUrl = '../skin/disabled-24.png';
+				statusText = Foxtrick.L10n.getString('status.enabled').replace('%s', 'stage');
+			} else if (Foxtrick.Prefs.getBool('disableTemporary')) {
+				iconUrl = '../skin/disabled-24.png';
+				statusText = Foxtrick.L10n.getString('status.disabled');
+			} else {
+				iconUrl = '../skin/icon-24.png';
+				statusText = Foxtrick.L10n.getString('status.active');
+			}
+
+			let tooltipText = Foxtrick.L10n.getString('toolbar.title') + ' ' +
+				Foxtrick.version + ' ' + Foxtrick.branch + ' (' + statusText + ')';
+
+			chrome.action.setIcon({ tabId: tab.id, path: iconUrl });
+			chrome.action.setTitle({ tabId: tab.id, title: tooltipText });
+		}
 	};
 }
-
 
 else if (Foxtrick.platform == 'Safari') {
 

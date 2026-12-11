@@ -18,6 +18,191 @@ if (!Foxtrick.util)
 Foxtrick.util.notify = {};
 
 /**
+ * In-memory cache for pending MV3 notification metadata.
+ * @type {Map<string, {url: string, tab: chrome.tabs.Tab, tabOpts: object, tabOptsBtn: object}>}
+ */
+Foxtrick.util.notify._pending = new Map();
+Foxtrick.util.notify._pendingPrefix = 'notify.';
+Foxtrick.util.notify._isFirefox = function() {
+	return typeof browser !== 'undefined' && browser.runtime &&
+		typeof browser.runtime.getBrowserInfo === 'function';
+};
+
+Foxtrick.util.notify._savePending = async function(noteId, entry) {
+	Foxtrick.util.notify._pending.set(noteId, entry);
+	try {
+		await Foxtrick.session.set(Foxtrick.util.notify._pendingPrefix + noteId, entry);
+	}
+	catch (e) {
+		Foxtrick.log('notify metadata storage error:', e);
+	}
+};
+
+Foxtrick.util.notify._getPendingEntry = async function(noteId) {
+	var pending = Foxtrick.util.notify._pending;
+	if (pending.has(noteId))
+		return pending.get(noteId);
+
+	// session.get never rejects
+	var entry = await Foxtrick.session.get(Foxtrick.util.notify._pendingPrefix + noteId);
+	if (entry)
+		pending.set(noteId, entry);
+	return entry;
+};
+
+Foxtrick.util.notify._deletePending = async function(noteId) {
+	Foxtrick.util.notify._pending.delete(noteId);
+	try {
+		await Foxtrick.session.set(Foxtrick.util.notify._pendingPrefix + noteId, null);
+	}
+	catch (e) {
+		Foxtrick.log('notify metadata removal error:', e);
+	}
+};
+
+Foxtrick.util.notify._prunePending = async function(notes) {
+	if (!notes)
+		return;
+
+	var prefix = Foxtrick.util.notify._pendingPrefix;
+	for (let noteId of Foxtrick.util.notify._pending.keys()) {
+		if (!(noteId in notes))
+			Foxtrick.util.notify._pending.delete(noteId);
+	}
+
+	try {
+		var stored = await Foxtrick.session.get(null) || {};
+		var stale = Object.keys(stored).filter(key =>
+			key.startsWith(prefix) && stored[key] != null && !(key.slice(prefix.length) in notes));
+		await Promise.all(stale.map(key => Foxtrick.session.set(key, null)));
+	}
+	catch (e) {
+		Foxtrick.log('notify metadata cleanup error:', e);
+	}
+};
+
+/**
+ * Focus or navigate the origin tab when a notification is acted upon.
+ *
+ * If tabOpts.url is set, opens a new tab next to the origin.
+ * Otherwise focuses the origin tab, falling back to creating a new tab
+ * with fallbackUrl if the origin tab was closed.
+ *
+ * @param  {chrome.tabs.Tab} originTab
+ * @param  {object}          tabOpts
+ * @param  {string}          fallbackUrl  URL to use if the origin tab is gone
+ * @return {Promise<chrome.tabs.Tab>}
+ */
+Foxtrick.util.notify._updateOriginTab = function(originTab, tabOpts, fallbackUrl) {
+	var focusWindow = function(winId) {
+		return new Promise(function(resolve) {
+			chrome.windows.update(winId, { focused: true }, resolve);
+		});
+	};
+
+	return new Promise(function(resolve) {
+		if (!tabOpts)
+			Foxtrick.log(new Error(`tabOpts is ${tabOpts}`));
+
+		if (tabOpts.url) {
+			// open URLs in a new tab next to original
+			// set correct position
+			// not setting opener since originTab may already be closed
+			let newOpts = Object.assign({
+				windowId: originTab.windowId,
+				index: originTab.index + 1,
+			}, tabOpts);
+
+			chrome.tabs.create(newOpts, resolve);
+			return;
+		}
+
+		chrome.tabs.update(originTab.id, tabOpts, (tab) => {
+			if (chrome.runtime.lastError) {
+				// tab closed, restore
+				let restoreOpts = Object.assign({
+					url: fallbackUrl,
+					windowId: originTab.windowId,
+					index: originTab.index,
+				}, tabOpts);
+
+				chrome.tabs.create(restoreOpts, resolve);
+			}
+			else {
+				resolve(tab);
+			}
+		});
+	}).then(function(tab) {
+		return focusWindow(tab.windowId).then(function() {
+			return tab;
+		});
+	});
+};
+
+/**
+ * Register persistent notification event listeners for MV3.
+ *
+ * Must be called synchronously during service worker startup
+ * (i.e. during importScripts) so Chrome persists the listeners
+ * across service worker restarts.
+ *
+ * Click/button-click handlers look up pending notification metadata in
+ * storage.session so it survives service worker restarts.
+ */
+Foxtrick.util.notify.init = function() {
+	var updateTab = Foxtrick.util.notify._updateOriginTab;
+	var processing = new Set();
+
+	var clearNote = function(noteId) {
+		return new Promise(function(resolve) {
+			chrome.notifications.clear(noteId, resolve);
+		});
+	};
+
+	var handleAction = async function(noteId, tabOpts) {
+		if (processing.has(noteId))
+			return;
+		processing.add(noteId);
+		try {
+			var entry = await Foxtrick.util.notify._getPendingEntry(noteId);
+			if (!entry)
+				return;
+
+			await Foxtrick.util.notify._deletePending(noteId);
+			await clearNote(noteId);
+			await updateTab(entry.tab, tabOpts(entry), entry.url);
+		}
+		catch (e) {
+			Foxtrick.log('notify action error:', e);
+		}
+		finally {
+			processing.delete(noteId);
+		}
+	};
+
+	chrome.notifications.onClicked.addListener(async function(noteId) {
+		await handleAction(noteId, entry => entry.tabOpts);
+	});
+
+	if (!Foxtrick.util.notify._isFirefox()) {
+		chrome.notifications.onButtonClicked.addListener(async function(noteId) {
+			await handleAction(noteId, entry => entry.tabOptsBtn);
+		});
+	}
+
+	chrome.notifications.onClosed.addListener(function(noteId, byUser) {
+		// Firefox reports every close as user-initiated. Leave cleanup to
+		// _prunePending so a delayed close for a replaced notification cannot
+		// delete the replacement's metadata.
+		if (byUser && !(Foxtrick.util.notify._isFirefox()
+			&& Foxtrick.Manifest.manifest_version == 3)) {
+			Foxtrick.util.notify._deletePending(noteId)
+				.catch(e => Foxtrick.log('notify metadata removal error:', e));
+		}
+	});
+};
+
+/**
  * Create a desktop notification with a given message and link to source
  * Returns a promise that fulfills with the url once user acts on the notification
  * OR rejects with Foxtrick.TIMEOUT_ERROR if the notification is closed
@@ -42,51 +227,8 @@ Foxtrick.util.notify.create = function(msg, source, opts) {
 
 	var gId = '', gUrl = '', gTabOpts = {}, gTabOptsBtn = {};
 
-	var updateOriginTab = function(originTab, tabOpts) {
-		var focusWindow = function(winId) {
-			return new Promise(function(resolve) {
-				chrome.windows.update(winId, { focused: true }, resolve);
-			});
-		};
-
-		return new Promise(function(resolve) {
-			if (!tabOpts)
-				Foxtrick.log(new Error(`tabOpts is ${tabOpts}`));
-
-			if (tabOpts.url) {
-				// open URLs in a new tab next to original
-				// set correct position
-				// not setting opener since originTab may already be closed
-				let newOpts = Object.assign({
-					windowId: originTab.windowId,
-					index: originTab.index + 1,
-				}, tabOpts);
-
-				chrome.tabs.create(newOpts, resolve);
-				return;
-			}
-
-			chrome.tabs.update(originTab.id, tabOpts, (tab) => {
-				if (chrome.runtime.lastError) {
-					// tab closed, restore
-					let restoreOpts = Object.assign({
-						url: gUrl,
-						windowId: originTab.windowId,
-						index: originTab.index,
-					}, tabOpts);
-
-					chrome.tabs.create(restoreOpts, resolve);
-				}
-				else {
-					resolve(tab);
-				}
-			});
-		}).then(function(tab) {
-			return focusWindow(tab.windowId).then(function() {
-				return tab;
-			});
-		});
-	};
+	var updateOriginTab = (originTab, tabOpts) =>
+		Foxtrick.util.notify._updateOriginTab(originTab, tabOpts, gUrl);
 
 	var createChrome = async function() {
 		var options = {
@@ -142,6 +284,11 @@ Foxtrick.util.notify.create = function(msg, source, opts) {
 		};
 
 		let notes = await getNotes();
+		if (Foxtrick.Manifest.manifest_version == 3)
+			await Foxtrick.util.notify._prunePending(notes);
+
+		if (Foxtrick.Manifest.manifest_version == 3 && !gId)
+			gId = `foxtrick-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 		// clear dupes manually to trigger onClosed listener
 		// prevents double execution when a note is duplicated before closing
@@ -149,21 +296,50 @@ Foxtrick.util.notify.create = function(msg, source, opts) {
 		if (notes && gId in notes)
 			await clearNote(gId);
 
+		var pendingEntry = {
+			url: gUrl,
+			tab: source.tab,
+			tabOpts: gTabOpts,
+			tabOptsBtn: gTabOptsBtn,
+		};
+		if (Foxtrick.Manifest.manifest_version == 3)
+			await Foxtrick.util.notify._savePending(gId, pendingEntry);
+
 		try {
 			await createNote(gId, options);
 		}
 		catch (err) {
 			// opera and FF do not support buttons
 			// retrying without them
-			if (!/buttons/.test(err.message))
+			if (!/buttons/.test(err.message)) {
+				if (Foxtrick.Manifest.manifest_version == 3)
+					await Foxtrick.util.notify._deletePending(gId);
 				throw err;
+			}
 
 			delete options.buttons;
 			gTabOpts.url = gTabOptsBtn.url;
+			if (Foxtrick.Manifest.manifest_version == 3)
+				await Foxtrick.util.notify._savePending(gId, pendingEntry);
 
-			await createNote(gId, options);
+			try {
+				await createNote(gId, options);
+			}
+			catch (retryErr) {
+				if (Foxtrick.Manifest.manifest_version == 3)
+					await Foxtrick.util.notify._deletePending(gId);
+				throw retryErr;
+			}
 		}
 
+		// MV3: resolve immediately, let top-level listeners handle interaction.
+		// This prevents dangling message channels that can crash the browser
+		// when the extension is reloaded from the service worker context.
+		if (Foxtrick.Manifest.manifest_version == 3) {
+			return gUrl;
+		}
+
+		// MV2: wait for user interaction via per-notification listeners
 		return new Promise((fulfill, reject) => {
 			var unregister = () => {};
 
@@ -208,10 +384,12 @@ Foxtrick.util.notify.create = function(msg, source, opts) {
 			};
 
 			chrome.notifications.onClicked.addListener(onClicked);
-			chrome.notifications.onButtonClicked.addListener(onButtonClicked);
+			if (!Foxtrick.util.notify._isFirefox())
+				chrome.notifications.onButtonClicked.addListener(onButtonClicked);
 			chrome.notifications.onClosed.addListener(onClosed);
 			unregister = () => {
-				chrome.notifications.onButtonClicked.removeListener(onButtonClicked);
+				if (!Foxtrick.util.notify._isFirefox())
+					chrome.notifications.onButtonClicked.removeListener(onButtonClicked);
 				chrome.notifications.onClicked.removeListener(onClicked);
 				chrome.notifications.onClosed.removeListener(onClosed);
 			};
@@ -323,3 +501,11 @@ Foxtrick.util.notify.create = function(msg, source, opts) {
 		});
 	});
 };
+
+// MV3: register persistent notification listeners at service worker startup.
+// This runs synchronously during importScripts, satisfying Chrome's requirement
+// that event listeners are registered in the first turn of the event loop.
+(() => {
+	if (Foxtrick.context === 'background' && Foxtrick.Manifest.manifest_version == 3)
+		Foxtrick.util.notify.init();
+})();
