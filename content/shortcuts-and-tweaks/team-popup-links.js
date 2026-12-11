@@ -196,7 +196,8 @@ Foxtrick.modules['TeamPopupLinks'] = {
 
 		var sUrl = doc.URL;
 		var ownTeamId = Foxtrick.util.id.getOwnTeamId();
-		var curTeamId = Foxtrick.Pages.All.getTeamId(doc);
+		// no team in the side menu (e.g. Region, Stats Hub): fall back to the active club
+		var curTeamId = Foxtrick.Pages.All.getTeamId(doc) || ownTeamId;
 		/* eslint-disable-next-line no-unused-vars */
 		var hasScroll = Foxtrick.util.layout.mainBodyHasScroll(doc);
 		var links = this.LINKS;
