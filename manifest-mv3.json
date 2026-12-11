@@ -96,6 +96,7 @@
 			"content/api/hy/players-youth-reject-call.js",
 			"content/api/hy/players-youth-skills.js",
 			"content/api/hy/user-id.js",
+			"content/api/tracker/youth-training.js",
 			"content/api/mercattrick/common.js",
 			"content/api/mercattrick/players-stats.js",
 			// <!-- end api-util -->
@@ -291,6 +292,7 @@
 	],
 	"optional_host_permissions": [
 		"https://*.hattrick-youthclub.org/*",
+		"https://akjht.pl/*",
 		"http://no9-online.de/*",
 		"http://www.latehome.de/*",
 		"https://vimeo.com/api/*",
