@@ -52,8 +52,11 @@ Foxtrick.api.tracker.BASE_URL = 'https://akjht.pl';
 Foxtrick.api.tracker.PATH = '/api/foxtrick/v1/youth-training';
 Foxtrick.api.tracker.CONNECT_PATH = '/api/foxtrick/v1/connect';
 
-/** wait before asking again when the team is not in the tracker */
-Foxtrick.api.tracker.UNKNOWN_WAIT = 7 * 24 * 60 * 60 * 1000; // eslint-disable-line no-magic-numbers
+/**
+ * wait before asking again when the team is not in the tracker,
+ * unless AKJ signals a newer login (cookie from_akj), like HY's from_hty
+ */
+Foxtrick.api.tracker.UNKNOWN_WAIT = 14 * 24 * 60 * 60 * 1000; // eslint-disable-line no-magic-numbers
 /** wait before asking again after a failed connect */
 Foxtrick.api.tracker.ERROR_WAIT = 24 * 60 * 60 * 1000; // eslint-disable-line no-magic-numbers
 
@@ -151,6 +154,23 @@ Foxtrick.api.tracker.signedManagerUrl = function() {
 };
 
 /**
+ * Time of the last AKJ login in this browser (cookie from_akj), 0 if none.
+ * Only for the real tracker: a test tracker (Tracker.baseUrl) sets no such cookie.
+ *
+ * @return {Promise<number>}
+ */
+Foxtrick.api.tracker.lastLogin = async function() {
+	if (Foxtrick.Prefs.getString('Tracker.baseUrl'))
+		return 0;
+	try {
+		return Number(await Foxtrick.cookies.get('from_akj')) || 0;
+	}
+	catch (e) {
+		return 0;
+	}
+};
+
+/**
  * Key for this team, connecting to the tracker when there is none.
  * Resolves with null when the team is not in the tracker
  * or Foxtrick cannot prove the manager (no CHPP authorization).
@@ -162,17 +182,26 @@ Foxtrick.api.tracker.getKey = async function(teamId) {
 	const tracker = Foxtrick.api.tracker;
 	const keyName = tracker.storageKey('key', teamId);
 	const waitName = tracker.storageKey('wait', teamId);
+	const askedName = tracker.storageKey('asked', teamId);
 
 	const stored = await Foxtrick.storage.get(keyName);
 	if (stored)
 		return String(stored);
 
 	const wait = Number(await Foxtrick.storage.get(waitName) || 0);
-	if (wait > Date.now())
-		return null;
+	if (wait > Date.now()) {
+		// AKJ sets this cookie on every login: a login after our last question
+		// (e.g. the manager just registered) means ask again now
+		const login = Number(await tracker.lastLogin()) || 0;
+		const asked = Number(await Foxtrick.storage.get(askedName) || 0);
+		if (login <= asked)
+			return null;
+	}
 
 	const later = (/** @type {number} */ ms) => {
-		Foxtrick.storage.set(waitName, String(Date.now() + ms)).catch(Foxtrick.log);
+		const now = Date.now();
+		Foxtrick.storage.set(waitName, String(now + ms)).catch(Foxtrick.log);
+		Foxtrick.storage.set(askedName, String(now)).catch(Foxtrick.log);
 		return null;
 	};
 
