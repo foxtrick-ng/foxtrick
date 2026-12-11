@@ -69,7 +69,7 @@ Foxtrick.modules['SeniorTeamShortCuts'] = {
 		var li2 = Foxtrick.createFeaturedElement(doc, this, 'li');
 		var coachlink = doc.createElement('a');
 		coachlink.href = teamId == ownTeamId ?
-			`/Club/Specialists/?teamId=${teamId}` :
+			`/Club/Specialists/?teamId=${teamId}&redir_to_coach=true` :
 			`/Club/Players/?TeamID=${teamId}&redir_to_coach=true`;
 
 		coachlink.textContent = Foxtrick.L10n.getString('Coach');
