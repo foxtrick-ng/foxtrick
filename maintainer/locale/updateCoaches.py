@@ -6,7 +6,6 @@ from Hattrick.CHPP import Client
 import xml.etree.ElementTree as ET
 import os
 import sys
-import codecs
 
 def init():
     if os.environ.get('GITHUB_ACTIONS'):
@@ -58,7 +57,7 @@ def getCoaches(id):
 
 
 def saveCoaches(coaches, filename, type_str):
-    with codecs.open(filename, mode='w', encoding='utf-8') as file:
+    with open(filename, mode='w', encoding='utf-8', newline='\n') as file:
         file.write('{\n')
         file.write('\t"type": "%s",\n' % type_str)
         file.write('\t"list": [\n')

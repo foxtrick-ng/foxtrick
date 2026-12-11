@@ -12,7 +12,7 @@ def run(filename='res/staff/foxtrick.json'):
 
     staff['list'].sort(key=lambda person: int(person['id']))
 
-    with open(filename, 'w', encoding='utf-8') as file:
+    with open(filename, 'w', encoding='utf-8', newline='\n') as file:
         file.write(XMLParser.python_to_json(staff))
 
 
