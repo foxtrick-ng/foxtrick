@@ -408,11 +408,13 @@ Foxtrick.modules['TeamPopupLinks'] = {
 										if (redirToCustom) {
 											if (teamId == null) {
 												link.href = '/Club/Manager/?userId=' + userId +
-													'&redir_to_custom=true&redir_to=' + link.href;
+													'&redir_to_custom=true&redir_to=' +
+													encodeURIComponent(link.href);
 											}
 											else {
 												link.href = '/Club/Manager/?teamId=' + teamId +
-													'&redir_to_custom=true&redir_to=' + link.href;
+													'&redir_to_custom=true&redir_to=' +
+													encodeURIComponent(link.href);
 											}
 										}
 										if (json.newTab)
