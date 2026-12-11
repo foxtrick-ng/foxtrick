@@ -45,7 +45,7 @@ Foxtrick.modules['LinksYouthOverview'] = {
 				type: 'trackeryouthlink',
 				module: 'LinksTracker',
 			};
-			types.push(tracker);
+			types.unshift(tracker);
 		}
 		return { types: types, info: info };
 	}
@@ -104,7 +104,7 @@ Foxtrick.modules['LinksYouthPlayerDetail'] = {
 				type: 'trackeryouthplayerlink',
 				module: 'LinksTracker',
 			};
-			types.push(tracker);
+			types.unshift(tracker);
 		}
 
 		if (youthTeamId === Foxtrick.modules.Core.TEAM.youthTeamId)
@@ -208,7 +208,7 @@ Foxtrick.modules['LinksYouthPlayerList'] = {
 				type: 'trackeryouthplayerlistlink',
 				module: 'LinksTracker',
 			};
-			types.push(tracker);
+			types.unshift(tracker);
 		}
 
 		if (youthTeamId === Foxtrick.modules.Core.TEAM.youthTeamId)
