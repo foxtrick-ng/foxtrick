@@ -39,74 +39,76 @@ Foxtrick.modules.CopyBBAd = {
 	},
 
 	/** @type {Listener<HTMLAnchorElement, MouseEvent>} */
-	// eslint-disable-next-line complexity
 	copyTableAd: function(ev) {
 		try {
 			var doc = this.ownerDocument;
 
-			// try regular table first
 			var leagueTable = Foxtrick.Pages.Series.getTable(doc);
 			if (!leagueTable)
 				return;
 
 			const TEAM_NAME_LIMIT = 30;
+			const STATS_SIMPLE = 4;
+			const STATS_EXTENDED = 8;
+			const YOUTH_TEAM_CELL = 2;
+			const YOUTH_FIRST_STAT_CELL = 3;
 
-			var posRnkg = 0;
-			var posTeam = 2;
-
-			// youth table doesn't has a manager online icon
+			// youth table has no HT classes, senior table is read by classes
 			var isYouth = Foxtrick.isPage(doc, 'youthSeries');
 
-			/* eslint-disable no-magic-numbers */
-			var posGames = isYouth ? 3 : 5;
-			var posWins = isYouth ? 4 : 6;
-			var posDraws = isYouth ? 5 : 7;
-			var posLost = isYouth ? 6 : 8;
-			var posGF = isYouth ? 7 : 9;
-			var posGA = isYouth ? 8 : 10;
-			var posGD = isYouth ? 9 : 11;
-			var posPts = isYouth ? 10 : 12;
-			/* eslint-enable no-magic-numbers */
+			/**
+			 * Read position, team name and stats from a table row
+			 * @param  {HTMLTableRowElement} row
+			 * @return {{pos: string, team: string, stats: string[]}}
+			 */
+			var parseRow = function(row) {
+				let cells = [...row.cells];
+				let team, stats;
+				if (isYouth) {
+					team = cells[YOUTH_TEAM_CELL];
+					stats = cells.slice(YOUTH_FIRST_STAT_CELL);
+				}
+				else {
+					// header cell uses a misspelled class name
+					team = row.querySelector('.league-table-team-name, .leage-table-team-name');
+
+					// first fixed column is the cup column, stats follow it
+					let cup = row.querySelector('.league-table-fixed-column');
+					stats = cup ? cells.slice(cells.indexOf(cup) + 1) : [];
+					stats = stats.filter(cell => !cell.classList.contains('series-table-last-5'));
+				}
+				if (!team || (stats.length != STATS_SIMPLE && stats.length != STATS_EXTENDED))
+					return null;
+
+				// position cell may contain status text, keep the number only
+				let pos = cells[0] ? cells[0].textContent.trim().match(/^\d+\.?/) : null;
+
+				return {
+					pos: pos ? pos[0] : '',
+					team: team.textContent.trim().slice(0, TEAM_NAME_LIMIT),
+					stats: stats.map(cell => cell.textContent.trim()),
+				};
+			};
 
 			// youth table has an additional row for some reason
 			let rows = [...leagueTable.rows];
 			if (isYouth)
 				rows.pop();
 
+			let parsed = rows.map(parseRow);
+			let statCount = parsed.length && parsed[0] ? parsed[0].stats.length : 0;
+			if (!statCount || parsed.some(r => !r || r.stats.length != statCount)) {
+				Foxtrick.log('CopyTableAd: unknown league table layout');
+				return;
+			}
+
 			var ad = '[table]\n';
-			for (let row of rows) {
+			for (let r of parsed) {
 				ad += '[tr]\n';
-
-				// position
-				ad += '[td]' + row.cells[posRnkg].textContent.trim() + '[/td]\n';
-
-				// team - trim to first 30 chars
-				ad += '[td]' +
-					row.cells[posTeam].textContent.trim().slice(0, TEAM_NAME_LIMIT) + '[/td]\n';
-
-				// games
-				ad += '[td][right] ' + row.cells[posGames].textContent.trim() + ' [/right][/td]\n';
-
-				// wins
-				ad += '[td][right] ' + row.cells[posWins].textContent.trim() + ' [/right][/td]\n';
-
-				// draws
-				ad += '[td][right] ' + row.cells[posDraws].textContent.trim() + ' [/right][/td]\n';
-
-				// lost
-				ad += '[td][right] ' + row.cells[posLost].textContent.trim() + ' [/right][/td]\n';
-
-				// goals for
-				ad += '[td][right] ' + row.cells[posGF].textContent.trim() + ' [/right][/td]\n';
-
-				// goals against
-				ad += '[td][right] ' + row.cells[posGA].textContent.trim() + ' [/right][/td]\n';
-
-				// goal difference
-				ad += '[td][right] ' + row.cells[posGD].textContent.trim() + ' [/right][/td]\n';
-
-				// points
-				ad += '[td][right] ' + row.cells[posPts].textContent.trim() + ' [/right][/td]\n';
+				ad += '[td]' + r.pos + '[/td]\n';
+				ad += '[td]' + r.team + '[/td]\n';
+				for (let stat of r.stats)
+					ad += '[td][right] ' + stat + ' [/right][/td]\n';
 
 				ad += '[/tr]\n';
 			}
