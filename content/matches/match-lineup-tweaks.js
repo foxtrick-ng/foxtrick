@@ -512,10 +512,6 @@ Foxtrick.modules.MatchLineupTweaks = {
 		var isYouth = Foxtrick.Pages.Match.isYouth(doc);
 		var idParam = (isYouth ? 'youth' : '') + 'playerid';
 
-		var ownTeamId = isYouth
-			? Foxtrick.util.id.getOwnYouthTeamId()
-			: Foxtrick.util.id.getOwnTeamId();
-
 		var homeQuery =
 			'.playersField > div.playerBoxHome > div > a, ' +
 			'#playersBench > div#playersBenchHome > div.playerBoxHome > div > a';
@@ -587,15 +583,20 @@ Foxtrick.modules.MatchLineupTweaks = {
 			const OPTS = { cache: 'session' };
 
 			/** @type {CHPPParams} */
-			const avatarArgs = [
-				['file', (isYouth ? 'youth' : '') + 'avatars'],
+			const seniorAvatarArgs = [
+				['file', 'avatars'],
 				['version', '1.1'],
-				[(isYouth ? 'youthT' : 't') + 'eamId', teamId],
+				['teamId', teamId],
 			];
 
-			// youthavatars only works for own team
-			if (isYouth && teamId != ownTeamId)
-				return;
+			/** @type {CHPPParams} */
+			const youthAvatarArgs = [
+				['file', 'youthavatars'],
+				['version', '1.2'],
+				['youthTeamId', teamId],
+			];
+
+			const avatarArgs = isYouth ? youthAvatarArgs : seniorAvatarArgs;
 
 			Foxtrick.util.api.retrieve(doc, avatarArgs, OPTS, (xml, errorText) => {
 				if (!xml || errorText) {
