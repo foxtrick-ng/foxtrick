@@ -30,6 +30,8 @@ mail_templates
 module.ARIALandmarks.enabled
 module.AddDefaultFaceCard.enabled
 module.AddPromotionReminder.enabled
+module.ArenaTournaments.AddLineupShortcut.enabled
+module.ArenaTournaments.enabled
 module.AttVsDef.enabled
 module.AttVsDef.value
 module.BookmarkAdjust.enabled

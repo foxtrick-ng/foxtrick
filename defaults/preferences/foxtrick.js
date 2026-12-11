@@ -12,6 +12,8 @@ pref("extensions.foxtrick.prefs.htLanguage", "en-GB");
 pref("extensions.foxtrick.prefs.module.ARIALandmarks.enabled", true);
 pref("extensions.foxtrick.prefs.module.AddDefaultFaceCard.enabled", false);
 pref("extensions.foxtrick.prefs.module.AddPromotionReminder.enabled", true);
+pref("extensions.foxtrick.prefs.module.ArenaTournaments.enabled", true);
+pref("extensions.foxtrick.prefs.module.ArenaTournaments.AddLineupShortcut.enabled", true);
 pref("extensions.foxtrick.prefs.module.ForumLeaveButton.enabled", false);
 pref("extensions.foxtrick.prefs.module.AttVsDef.enabled", true);
 pref("extensions.foxtrick.prefs.module.AttVsDef.value", 0);
