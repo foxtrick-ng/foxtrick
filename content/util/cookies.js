@@ -35,6 +35,15 @@ Foxtrick.COOKIE_SPEC = {
 		isJSON: true,
 		isBase64: true,
 	},
+	// eslint-disable-next-line camelcase
+	from_akj: {
+		url: 'https://akjht.pl/*',
+		name: 'forFoxtrick',
+		addId: false,
+		domain: 'akjht.pl',
+		isJSON: false,
+		isBase64: false,
+	},
 };
 
 for (let k of Object.keys(Foxtrick.COOKIE_SPEC))

@@ -13,13 +13,21 @@ Foxtrick.modules.CopyYouth = {
 	// and PERMISSIONS to hide option until feature is fixed
 	OPTIONS: [
 		'TrainingReport', 'AutoSendTrainingReportToHY', 'ScoutComment',
-		'AutoSendTrainingChangesToHY',
+		'AutoSendTrainingChangesToHY', 'AutoSendToTracker',
 	],
 	PERMISSIONS: {
 		AutoSendTrainingReportToHY: { origins: ['https://*.hattrick-youthclub.org/*'] },
 		// AutoSendRejectedToHY: { origins: ['https://*.hattrick-youthclub.org/*'] },
 		AutoSendTrainingChangesToHY: { origins: ['https://*.hattrick-youthclub.org/*'] },
+		AutoSendToTracker: {
+			origins: [
+				'https://akjht.pl/*',
+			],
+		},
 	},
+
+	/** @type {number} number of acknowledged match ids to remember */
+	TRACKER_ACKED_MAX: 30,
 
 	CSS: Foxtrick.InternalPath + 'resources/css/copy-youth.css',
 
@@ -475,6 +483,155 @@ Foxtrick.modules.CopyYouth = {
 	},
 
 
+	/**
+	 * Send the training settings, and the training report once,
+	 * to AKJ (Akademia Kadry Juniorskiej).
+	 *
+	 * Every visit of the youth training page records the current setting.
+	 * A report is sent until the tracker acknowledges its match id,
+	 * so a report read elsewhere (e.g. on a phone) is not lost.
+	 *
+	 * @param {document} doc
+	 */
+	sendToTracker: async function(doc, retried) {
+		const module = this;
+
+		/** @type {NodeListOf<HTMLSelectElement>} */
+		const training = doc.querySelectorAll('#mainBody table.form select');
+		if (training.length != 2)
+			return;
+
+		// A changed select may trigger a postback that shows an unsaved value.
+		// Such a load must not be recorded as the current setting.
+		for (let select of Array.from(training)) {
+			Foxtrick.listen(select, 'change', () => {
+				Foxtrick.session.set('Tracker.selectDirty', true).catch(Foxtrick.catch(module));
+			});
+		}
+		let changeBtn = Foxtrick.getButton(doc, 'ChangeTraining');
+		if (changeBtn) {
+			Foxtrick.onClick(changeBtn, () => {
+				Foxtrick.session.set('Tracker.sendTrainingChange', true)
+					.catch(Foxtrick.catch(module));
+			});
+		}
+
+		const changed = !!(await Foxtrick.session.get('Tracker.sendTrainingChange'));
+		const dirty = !!(await Foxtrick.session.get('Tracker.selectDirty'));
+		Foxtrick.session.set('Tracker.sendTrainingChange', false).catch(Foxtrick.catch(module));
+		Foxtrick.session.set('Tracker.selectDirty', false).catch(Foxtrick.catch(module));
+		if (dirty && !changed) {
+			Foxtrick.log('[Tracker] training selects may be unsaved, not sending');
+			return;
+		}
+
+		const [primary, secondary] = Array.from(training);
+
+		let teamId = Foxtrick.modules.Core.TEAM.teamId;
+		let youthTeamId = Foxtrick.util.id.getYouthTeamIdFromUrl(doc.location.href);
+		// the breadcrumb links to the youth team: /Club/Youth/?TeamID=<youth team id>
+		/** @type {HTMLAnchorElement} */
+		let youthLink = doc.querySelector('.boxHead a[href*="/Club/Youth/"]');
+		if (youthLink && !youthTeamId) {
+			let youth = Foxtrick.getUrlParam(youthLink.href, 'YouthTeamID') ||
+				Foxtrick.getUrlParam(youthLink.href, 'TeamID');
+			if (youth)
+				youthTeamId = Number(youth);
+		}
+		if (!youthTeamId)
+			youthTeamId = Foxtrick.modules.Core.TEAM.youthTeamId;
+
+		// no key to paste: the tracker issues one after a CHPP proof
+		const key = await Foxtrick.api.tracker.getKey(teamId);
+		if (!key)
+			return;
+
+		/** @type {Object<string, string|number>} */
+		const data = {
+			key,
+			app: 'foxtrick',
+			version: Foxtrick.version,
+			teamId,
+			youthTeamId,
+			lang: Foxtrick.modules.ReadHtPrefs.readLanguageFromMetaTag(doc),
+			primaryTraining: primary.value,
+			secondaryTraining: secondary.value,
+			changed: changed ? 1 : 0,
+		};
+
+		// report: only when it is shown and read
+		const ackKey = Foxtrick.api.tracker.storageKey('acked', youthTeamId || teamId);
+		/** @type {number[]} */
+		let acked = [];
+		try {
+			acked = JSON.parse(await Foxtrick.storage.get(ackKey) || '[]');
+		}
+		catch (e) {
+			acked = [];
+		}
+
+		/** @type {HTMLElement} */
+		const reportNode = doc.querySelector('#mainBody .playerInfo');
+		const unread = !!Foxtrick.getButton(doc, 'ReadAll');
+		const matchId = reportNode && !unread ? Foxtrick.util.id.findMatchId(reportNode) : null;
+		const withReport = matchId && !acked.includes(matchId);
+		if (withReport) {
+			let trainer = doc.querySelector('#mainBody .pmCharacterName');
+			data.matchId = matchId;
+			data.report = reportNode.innerHTML;
+			data.trainer = trainer ? trainer.textContent.trim() : '';
+		}
+
+		try {
+			const response = await Foxtrick.api.tracker.postYouthTraining(data);
+			Foxtrick.log('[Tracker] response', response);
+
+			if (withReport && response && response.report && response.report != 'none') {
+				acked.push(matchId);
+				const ACKED_MAX = module.TRACKER_ACKED_MAX;
+				Foxtrick.storage.set(ackKey, JSON.stringify(acked.slice(-ACKED_MAX)))
+					.catch(Foxtrick.catch(module));
+			}
+
+			// confirm every successful send, like the HY notes do
+			let report = withReport && response ? response.report : 'none';
+			let ok = 'module.CopyYouth.AutoSendToTracker.trainingSuccess';
+			if (report == 'pending')
+				ok = 'module.CopyYouth.AutoSendToTracker.reportPending';
+			else if (report && report != 'none')
+				ok = 'module.CopyYouth.AutoSendToTracker.reportSuccess';
+
+			// eslint-disable-next-line no-magic-numbers
+			module.addNode(doc, Foxtrick.L10n.getString(ok), 3000);
+		}
+		catch (rej) {
+			let { text, status } = rej || { status: 0, text: `unknown error: ${typeof rej}` };
+			// eslint-disable-next-line no-magic-numbers
+			if (status == 401 && !retried) {
+				// key revoked or unknown: connect again once
+				await Foxtrick.api.tracker.forgetKey(teamId);
+				await Foxtrick.session.set('Tracker.sendTrainingChange', changed);
+				return module.sendToTracker(doc, true);
+			}
+			// tracker unreachable or switched off: stay quiet, the report is sent next time
+			// eslint-disable-next-line no-magic-numbers
+			if (status <= 0 || status == 503) {
+				Foxtrick.log('[Tracker] not reachable', status);
+				return;
+			}
+			let error = 'Unknown error';
+			try {
+				if (text)
+					error = JSON.parse(text).error || error;
+			}
+			catch (e) {
+				Foxtrick.log(new Error(`[sendToTracker]: could not parse response, status ${status}`));
+			}
+			let title = Foxtrick.L10n.getString('module.CopyYouth.AutoSendToTracker.error');
+			module.addNode(doc, `${title} ${status}: ${error}`);
+		}
+	},
+
 	/** @param {document} doc */
 	run: function(doc) {
 		const module = this;
@@ -482,6 +639,14 @@ Foxtrick.modules.CopyYouth = {
 		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'TrainingReport') &&
 		    Foxtrick.isPage(doc, 'youthTraining'))
 			module.addTrainingReport(doc).catch(Foxtrick.log);
+
+		if (Foxtrick.isPage(doc, 'youthTraining') &&
+		    Foxtrick.Prefs.isModuleOptionEnabled(module, 'AutoSendToTracker')) {
+			Foxtrick.Prefs.isModuleOptionPermitted(module, 'AutoSendToTracker').then((permitted) => {
+				if (permitted)
+					return module.sendToTracker(doc);
+			}).catch(Foxtrick.log);
+		}
 
 		Foxtrick.Prefs.isModuleOptionPermitted(module, 'AutoSendTrainingChangesToHY').then( permitted => {
 			if (permitted &&

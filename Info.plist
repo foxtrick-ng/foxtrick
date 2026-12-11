@@ -100,6 +100,7 @@ a good reason to. They are for version bumps in Makefile.
 				<string>content/api/hy/players-youth-reject-call.js</string>
 				<string>content/api/hy/players-youth-skills.js</string>
 				<string>content/api/hy/user-id.js</string>
+				<string>content/api/tracker/youth-training.js</string>
 				<string>content/api/mercattrick/common.js</string>
 				<string>content/api/mercattrick/players-stats.js</string>
 				<!-- end api-util -->
@@ -288,6 +289,7 @@ a good reason to. They are for version bumps in Makefile.
 				<string>*.hattrick.fm</string>
 				<string>*.foxtrick.org</string>
 				<string>*.hattrick-youthclub.org</string>
+				<string>akjht.pl</string>
 				<string>www.fantamondi.it</string>
 			</array>
 			<key>Include Secure Pages</key>
