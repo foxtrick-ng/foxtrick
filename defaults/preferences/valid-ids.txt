@@ -125,6 +125,8 @@ module.FormatPostingText.NestedQuotesAsSpoilers_text
 module.FormatPostingText.enabled
 module.ForumAlterHeaderLine.BookmarkHeaderSmall.enabled
 module.ForumAlterHeaderLine.CheckDesign.enabled
+module.ForumAlterHeaderLine.HideFlagsInForumHeader.enabled
+module.ForumAlterHeaderLine.HideLeagueInForumHeader.enabled
 module.ForumAlterHeaderLine.HideOldTime.enabled
 module.ForumAlterHeaderLine.HighlightThreadOpener.enabled
 module.ForumAlterHeaderLine.ReplaceSupporterStar.enabled
@@ -143,8 +145,6 @@ module.ForumNextAndPrevious.enabled
 module.ForumPresentation.Forum_Link_Grey_Icons.enabled
 module.ForumPresentation.Forum_NewPostsInBracket.enabled
 module.ForumPresentation.Forum_Spoiler_reveal.enabled
-module.ForumPresentation.HideFlagsInForumHeader.enabled
-module.ForumPresentation.HideLeagueInForumHeader.enabled
 module.ForumPresentation.enabled
 module.ForumPresentation.moved_avatarinfo_fix.enabled
 module.ForumPreview.enabled

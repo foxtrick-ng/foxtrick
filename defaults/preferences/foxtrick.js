@@ -121,6 +121,8 @@ pref("extensions.foxtrick.prefs.module.FormatPostingText.NestedQuotesAsSpoilers_
 pref("extensions.foxtrick.prefs.module.ForumAlterHeaderLine.BookmarkHeaderSmall.enabled", false);
 pref("extensions.foxtrick.prefs.module.ForumAlterHeaderLine.CheckDesign.enabled", true);
 pref("extensions.foxtrick.prefs.module.ForumAlterHeaderLine.enabled", false);
+pref("extensions.foxtrick.prefs.module.ForumAlterHeaderLine.HideFlagsInForumHeader.enabled", false);
+pref("extensions.foxtrick.prefs.module.ForumAlterHeaderLine.HideLeagueInForumHeader.enabled", false);
 pref("extensions.foxtrick.prefs.module.ForumAlterHeaderLine.HideOldTime.enabled", true);
 pref("extensions.foxtrick.prefs.module.ForumAlterHeaderLine.HighlightThreadOpener.enabled", false);
 pref("extensions.foxtrick.prefs.module.ForumAlterHeaderLine.ReplaceSupporterStar.enabled", false);
@@ -138,8 +140,6 @@ pref("extensions.foxtrick.prefs.module.ForumPresentation.enabled", false);
 pref("extensions.foxtrick.prefs.module.ForumPresentation.Forum_Link_Grey_Icons.enabled", false);
 pref("extensions.foxtrick.prefs.module.ForumPresentation.Forum_NewPostsInBracket.enabled", false);
 pref("extensions.foxtrick.prefs.module.ForumPresentation.Forum_Spoiler_reveal.enabled", false);
-pref("extensions.foxtrick.prefs.module.ForumPresentation.HideFlagsInForumHeader.enabled", false);
-pref("extensions.foxtrick.prefs.module.ForumPresentation.HideLeagueInForumHeader.enabled", false);
 pref("extensions.foxtrick.prefs.module.ForumPresentation.moved_avatarinfo_fix.enabled", true);
 pref("extensions.foxtrick.prefs.module.ForumPreview.enabled", true);
 pref("extensions.foxtrick.prefs.module.ForumRedirManagerToTeam.enabled", false);
