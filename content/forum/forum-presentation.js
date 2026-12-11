@@ -13,21 +13,54 @@ Foxtrick.modules.ForumPresentation = {
 	],
 
 	OPTIONS: [
-		'HideFlagsInForumHeader',
-		'HideLeagueInForumHeader',
 		'Forum_Spoiler_reveal',
 		'Forum_NewPostsInBracket',
 		'Forum_Link_Grey_Icons',
 		'moved_avatarinfo_fix',
 	],
 	OPTIONS_CSS: [
-		Foxtrick.InternalPath + 'resources/css/fixes/HideFlagsInForumHeader.css',
-		Foxtrick.InternalPath + 'resources/css/fixes/HideLeagueInForumHeader.css',
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Spoiler_reveal.css',
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_NewPostsInBracket.css',
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Link_Grey_Icons.css',
 		Foxtrick.InternalPath + 'resources/css/fixes/moved_avatarinfo_fix.css',
 	],
+
+	/**
+	 * Migrate post header options moved to ForumAlterHeaderLine (#153).
+	 *
+	 * Runs only while this module is enabled, i.e. for users
+	 * whose old options were actually in effect.
+	 */
+	init: function() {
+		const TARGET = 'ForumAlterHeaderLine';
+		const MOVED_OPTIONS = ['HideFlagsInForumHeader', 'HideLeagueInForumHeader'];
+
+		/** @type {string[]} */
+		let enabledOptions = [];
+		for (let opt of MOVED_OPTIONS) {
+			let oldKey = 'module.ForumPresentation.' + opt + '.enabled';
+			if (!Foxtrick.Prefs.hasUserValue(oldKey))
+				continue;
+
+			if (Foxtrick.Prefs.getBool(oldKey))
+				enabledOptions.push(opt);
+
+			Foxtrick.Prefs.deleteValue(oldKey);
+		}
+
+		if (!enabledOptions.length)
+			return;
+
+		if (!Foxtrick.Prefs.isModuleEnabled(TARGET)) {
+			// keep forum layout unchanged: only the moved options become active
+			Foxtrick.Prefs.setModuleEnableState(TARGET, true);
+			for (let opt of Foxtrick.modules[TARGET].OPTIONS)
+				Foxtrick.Prefs.setBool('module.' + TARGET + '.' + opt + '.enabled', false);
+		}
+
+		for (let opt of enabledOptions)
+			Foxtrick.Prefs.setBool('module.' + TARGET + '.' + opt + '.enabled', true);
+	},
 
 	/** @param {document} doc */
 	run: function(doc) {
