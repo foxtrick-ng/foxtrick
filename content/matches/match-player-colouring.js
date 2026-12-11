@@ -44,12 +44,12 @@ Foxtrick.modules.MatchPlayerColouring = {
 
 		if (home) {
 			var homeTeamId = Foxtrick.Pages.Match.getHomeTeamId(doc);
-			return (myTeamId == homeTeamId) ? 'ft-match-player-mine' :
+			return (myTeamId && myTeamId == homeTeamId) ? 'ft-match-player-mine' :
 				'ft-match-player-home';
 		}
 		else {
 			var awayTeamId = Foxtrick.Pages.Match.getAwayTeamId(doc);
-			return (myTeamId == awayTeamId) ? 'ft-match-player-mine' :
+			return (myTeamId && myTeamId == awayTeamId) ? 'ft-match-player-mine' :
 			'ft-match-player-away';
 		}
 	},
