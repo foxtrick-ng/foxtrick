@@ -260,8 +260,9 @@ Foxtrick.modules['BoxExpander'] = {
 			let h2 = /** @type {HTMLElement} */ (heading);
 			let box = h2.parentElement;
 			let first = [...box.children].find(el => el.tagName !== 'BR');
-			// sections handled above (e.g. lineup page ratings)
-			if (first !== h2 || !h2.nextElementSibling ||
+			// sections handled above (e.g. lineup page ratings) and Hattrick's
+			// own folding sections with a native arrow (e.g. arena hub)
+			if (first !== h2 || !h2.nextElementSibling || box.matches('ht-folding-section') ||
 			    Foxtrick.hasClass(h2, 'ft-box-expander-header') || this.isInWidget(box))
 				continue;
 			if (this.isHandled(h2)) {
