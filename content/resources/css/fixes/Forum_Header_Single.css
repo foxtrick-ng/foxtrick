@@ -11,7 +11,7 @@ div.cfHeader.ftdoubleLine b:after
 {content:" ";}
 
 #aspnetForm[action*="Read.aspx"] div.cfHeader.doubleLine
-{height:14px;}
+{height:15px; height:1lh;}
 
 div.cfHeader.ftdoubleLine
 {height:30px;}
