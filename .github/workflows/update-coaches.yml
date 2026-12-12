@@ -39,4 +39,5 @@ jobs:
         run: |
           git config --local user.email "actions@github.com"
           git config --local user.name "Github Actions"
+          git add res/staff
           if git commit -am 'automated coaches update'; then git push; fi
