@@ -13,3 +13,6 @@
 
 #aspnetForm[action*="Read.aspx"] div.cfHeader.singleLine
 {height:15px; height:1lh;}
+
+#aspnetForm[action*="Read.aspx"] div.cfHeader.doubleLine
+{height:30px; height:2lh;}
