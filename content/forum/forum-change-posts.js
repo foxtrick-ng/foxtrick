@@ -8,7 +8,7 @@
 
 Foxtrick.modules['ForumChangePosts'] = {
 	CORE_MODULE: true,
-	PAGES: ['forumViewThread'],
+	PAGES: ['forumViewThread', 'forumWritePost'],
 	CSS: Foxtrick.InternalPath + 'resources/css/forum-change-post.css',
 
 	/* eslint-disable complexity */
@@ -417,6 +417,9 @@ Foxtrick.modules['ForumChangePosts'] = {
 			// +++++++++++ gather info and nodes +++++++++++++++++++++++++
 			var header_left = header.getElementsByClassName('float_left')[0];
 			var header_right = header.getElementsByClassName('float_right')[0];
+			if (!header_left || !header_right)
+				continue;
+
 			var header_right_inner = header_right.getElementsByTagName('div')[0] || header_right;
 
 			// get post_links, poster_links, poster_id from header
