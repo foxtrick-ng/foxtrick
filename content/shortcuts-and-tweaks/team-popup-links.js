@@ -221,8 +221,9 @@ Foxtrick.modules['TeamPopupLinks'] = {
 
 					if (parent.nodeName == 'TD')
 						Foxtrick.addClass(grandParent, 'ftTeamHighlight');
-					// skip links in a paragraph of a layout cell (e.g. the cup box on the Cup page)
-					else if (grandParent.nodeName == 'TD' && parent.nodeName != 'P')
+					// skip links in a paragraph or heading of a layout cell
+					// (e.g. the cup box on the Cup page, team headers on the match page)
+					else if (grandParent.nodeName == 'TD' && !/^(P|H[1-6])$/.test(parent.nodeName))
 						Foxtrick.addClass(grandParent.parentNode, 'ftTeamHighlight');
 				}
 
