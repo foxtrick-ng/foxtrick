@@ -148,9 +148,11 @@ Foxtrick.modules.ShowLineupSet = {
 				if (row.cells.length < 2)
 					continue; // not a valid fixture/result row
 
-				let link = row.querySelector('a');
+				// first link may be a flag link (NT tournaments) or HT's add round to Live link
+				/** @type {HTMLAnchorElement} */
+				let link = row.querySelector('a[href*="/Club/Matches/Match.aspx"i]');
 				if (!link)
-					continue; // round header row (e.g. tournament fixtures)
+					continue; // no match link: round header row (e.g. tournament fixtures)
 
 				let teams = splitMatchLink(link);
 				let [home, away] = teams;
