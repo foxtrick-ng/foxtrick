@@ -13,7 +13,7 @@ Foxtrick.modules.ShowLineupSet = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.INFORMATION_AGGREGATION,
 	PAGES: [
 		'series', 'youthSeries',
-		'tournaments', 'tournamentsHistory', 'ladders',
+		'tournaments', 'tournamentsFixtures', 'tournamentsHistory', 'ladders',
 		'oldSeries', 'marathon', 'seriesHistoryNew',
 		'topScorers',
 	],
@@ -148,7 +148,12 @@ Foxtrick.modules.ShowLineupSet = {
 				if (row.cells.length < 2)
 					continue; // not a valid fixture/result row
 
-				let link = row.querySelector('a');
+				// first link may be a flag link (NT tournaments) or HT's add round to Live link
+				/** @type {HTMLAnchorElement} */
+				let link = row.querySelector('a[href*="/Club/Matches/Match.aspx"i]');
+				if (!link)
+					continue; // no match link: round header row (e.g. tournament fixtures)
+
 				let teams = splitMatchLink(link);
 				let [home, away] = teams;
 
