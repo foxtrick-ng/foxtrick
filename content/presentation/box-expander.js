@@ -16,6 +16,9 @@ Foxtrick.modules['BoxExpander'] = {
 	/** Branch of the prefs holding the collapsed boxes */
 	PREF_BRANCH: 'BoxExpander',
 
+	/** Box headers compared when making box keys: classic and newer Angular pages */
+	BOX_HEADERS: '.boxHead, ht-box-header',
+
 	/**
 	 * Reset button: forget all collapsed boxes.
 	 * @param  {document} doc
@@ -748,14 +751,15 @@ Foxtrick.modules['BoxExpander'] = {
 		let container = box.closest('#sidebar, #mainBody');
 		if (!container)
 			return box.matches('ht-section') ? this.getTitleKey(header) : null;
-		const ICONS = '.header-icon i, .header-icon img';
+		const ICONS = '.header-icon i, .header-icon img, ' +
+			'.ht-box-header-icon i, .ht-box-header-icon img';
 		let icon = header.querySelector(ICONS);
 		let iconId = this.getIconId(icon);
 		let iconKey = iconId ? `${container.id}.${iconId}` : null;
 
 		let sameIcon = [];
 		if (iconKey) {
-			sameIcon = [...container.querySelectorAll('.boxHead')]
+			sameIcon = [...container.querySelectorAll(this.BOX_HEADERS)]
 				.map(head => head.querySelector(ICONS))
 				.filter(i => i && this.getIconId(i) === iconId);
 			if (sameIcon.length === 1)
@@ -776,7 +780,7 @@ Foxtrick.modules['BoxExpander'] = {
 		let keyless = sameIcon.filter((i) => {
 			if (i === icon)
 				return true;
-			let head = /** @type {HTMLElement} */ (i.closest('.boxHead'));
+			let head = /** @type {HTMLElement} */ (i.closest(this.BOX_HEADERS));
 			let other = head.parentElement;
 			return !this.getOwnKey(other) && !this.getUniqueLinkKey(other, head, container);
 		});
@@ -829,7 +833,7 @@ Foxtrick.modules['BoxExpander'] = {
 		if (!linkKey)
 			return null;
 
-		for (let head of container.querySelectorAll('.boxHead')) {
+		for (let head of container.querySelectorAll(this.BOX_HEADERS)) {
 			let other = /** @type {HTMLElement} */ (head.parentElement);
 			if (!other || other === box)
 				continue;
