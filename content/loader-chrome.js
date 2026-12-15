@@ -32,6 +32,13 @@ Foxtrick.loader.chrome.docLoadStart = function() {
 		};
 		document.addEventListener('readystatechange', updateUI);
 
+		// The browser resets per-tab action state when a page is restored from the
+		// back/forward cache, but this script does not run again, so update it here.
+		window.addEventListener('pageshow', function(ev) {
+			if (ev.persisted)
+				Foxtrick.SB.ext.sendRequest({ req: 'updateUI' });
+		});
+
 		if (!Foxtrick.isHtUrl(document.location.href) || Foxtrick.isExcluded(document))
 			return;
 
