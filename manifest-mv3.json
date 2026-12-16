@@ -20,9 +20,13 @@
 		}
 	],
 	"background": {
-        "service_worker": "background/worker.js",
-		"type": "module"
-    },
+		// <!-- chrome-specific -->
+		"service_worker": "background/worker.js"
+		// <!-- end chrome-specific -->
+		// <!-- firefox-specific -->
+		"page": "background/background.html"
+		// <!-- end firefox-specific -->
+	},
 	"content_scripts": [ {
 		"js": [
 			// <!-- essential -->
@@ -275,9 +279,6 @@
 	},
 	"name": "Foxtrick",
 	"permissions": [
-		"offscreen",
-		"declarativeContent",
-		"activeTab",
 		"storage",
 		"cookies",
 		"contextMenus",
@@ -285,42 +286,41 @@
 		"clipboardWrite"
 	],
 	"host_permissions": [
-		"*://chpp.hattrick.org/*",
-		"*://*.foxtrick.org/*",
-		"https://www.fantamondi.it/*"
+		"https://chpp.hattrick.org/*"
 	],
 	"optional_host_permissions": [
 		"https://*.hattrick-youthclub.org/*",
-		"http://no9-online.de/*",
-		"http://www.latehome.de/*",
-		"https://vimeo.com/api/*",
-		"https://www.youtube.com/*",
-		"https://www.dailymotion.com/services/*",
-		"https://secure.flickr.com/services/oembed/*",
-		"http://backend.deviantart.com/*",
-		"https://soundcloud.com/*",
-		"https://imageshack.us/*",
+		"https://api.mercattrick.com/*",
+		"https://www.fantamondi.it/HTMS/*",
 		"https://*.sentry.io/*"
 	],
 	"action": {
-		"default_icon": "skin/disabled.png",
+		// <!-- chrome-specific -->
+		"default_state": "disabled",
+		// <!-- end chrome-specific -->
+		// <!-- firefox-specific -->
+		"default_area": "navbar",
+		// <!-- end firefox-specific -->
+		"default_icon": "/skin/icon-24.png",
 		"default_title": "Foxtrick",
 		"default_popup": "content/popup.html"
 	},
-	"minimum_chrome_version": "116",
+	// <!-- chrome-specific -->
+	"minimum_chrome_version": "109",
+	// <!-- end chrome-specific -->
 	"options_ui" : {
 		"page": "content/preferences.html",
 		"open_in_tab": true
 	},
 	"homepage_url": "https://foxtrick-ng.github.io/",
-	// <!-- gecko-specific -->
+	// <!-- firefox-specific -->
 	"browser_specific_settings": {
 		"gecko": {
-			"strict_min_version": "63.0a1",
+			"strict_min_version": "115.0",
 			"update_url": "https://www.foxtrick.org/nightly/update.rdf",
 			"id": "foxtrick-webext-dev@foxtrick.org"
 		}
 	},
-	// <!-- end gecko-specific -->
+	// <!-- end firefox-specific -->
 	"version": "0.19.0"
 }

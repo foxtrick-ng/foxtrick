@@ -272,21 +272,12 @@
 		"contextMenus",
 		"notifications",
 		"clipboardWrite",
-		"*://chpp.hattrick.org/*",
-		"*://*.foxtrick.org/*",
-		"https://www.fantamondi.it/*"
+		"https://chpp.hattrick.org/*"
 	],
 	"optional_permissions": [
 		"https://*.hattrick-youthclub.org/*",
-		"http://no9-online.de/*",
-		"http://www.latehome.de/*",
-		"https://vimeo.com/api/*",
-		"https://www.youtube.com/*",
-		"https://www.dailymotion.com/services/*",
-		"https://secure.flickr.com/services/oembed/*",
-		"http://backend.deviantart.com/*",
-		"https://soundcloud.com/*",
-		"https://imageshack.us/*",
+		"https://api.mercattrick.com/*",
+		"https://www.fantamondi.it/HTMS/*",
 		"https://*.sentry.io/*"
 	],
 	"page_action": {
@@ -294,7 +285,6 @@
 		"default_title": "Foxtrick enabled",
 		"default_popup": "content/popup.html"
 	},
-	"minimum_chrome_version": "73",
 	"options_ui" : {
 		"page": "content/preferences.html",
 		"chrome_style": false,
@@ -302,14 +292,14 @@
 		"open_in_tab": true
 	},
 	"homepage_url": "https://foxtrick-ng.github.io/",
-	// <!-- gecko-specific -->
+	// <!-- firefox-specific -->
 	"browser_specific_settings": {
 		"gecko": {
-			"strict_min_version": "63.0a1",
+			"strict_min_version": "115.0",
 			"update_url": "https://www.foxtrick.org/nightly/update.rdf",
 			"id": "foxtrick-webext-dev@foxtrick.org"
 		}
 	},
-	// <!-- end gecko-specific -->
-	"version": "0.18.0"
+	// <!-- end firefox-specific -->
+	"version": "0.19.0"
 }

@@ -724,7 +724,7 @@ Foxtrick.log.Reporter = {
 		const tags = {};
 		for (const desc of tagDescriptors) {
 			if (desc.needsDoc && 
-				(!document || document.URL?.match('extension://.+background.html'))) continue;
+				(typeof document === 'undefined' || document.URL?.match('extension://.+background.html'))) continue;
 
 			let value;
 			try {
