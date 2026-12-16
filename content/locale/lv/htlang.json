@@ -155,7 +155,7 @@
 				"value": "10"
 			},
 			{
-				"text": "Sūta tev mīlestības vēstules",
+				"text": "sūta tev mīlestības vēstules",
 				"value": "11"
 			}
 		],
@@ -207,15 +207,15 @@
 		],
 		"fans_season": [
 			{
-				"text": "Mēs tiksim izmantoti kājslauķu vietā ...",
+				"text": "Mēs neesam šīs līgas cienīgi",
 				"value": "0"
 			},
 			{
-				"text": "Katra diena šajā līgā ir kā bonuss ...",
+				"text": "Katra diena šajā līgā ir kā bonuss",
 				"value": "1"
 			},
 			{
-				"text": "Mums būs smagi jāpacīnās, lai paliktu ...",
+				"text": "Mums būs smagi jāpacīnās, lai paliktu",
 				"value": "2"
 			},
 			{
@@ -365,6 +365,7 @@
 			"29": "Venecuēla",
 			"3": "Vācija",
 			"30": "Dienvidkoreja",
+			"3000": "Hattrick Femme International",
 			"31": "Taizeme",
 			"32": "Turcija",
 			"33": "Ēģipte",
@@ -749,7 +750,7 @@
 				"value": "8"
 			},
 			{
-				"text": "Sūta tev mīlestības vēstules",
+				"text": "sūta tev mīlestības vēstules",
 				"value": "9"
 			}
 		],
@@ -794,7 +795,7 @@
 		"training": [
 			{
 				"type": "Gen",
-				"value": "Vispārējais (gatavība spēlei)"
+				"value": "Vispārējais (forma)"
 			},
 			{
 				"type": "Sta",

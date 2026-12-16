@@ -36,15 +36,15 @@
 				"value": "1"
 			},
 			{
-				"text": "behagelig fyr",
+				"text": "behagelig person",
 				"value": "2"
 			},
 			{
-				"text": "sympatisk fyr",
+				"text": "sympatisk person",
 				"value": "3"
 			},
 			{
-				"text": "populær fyr",
+				"text": "populær person",
 				"value": "4"
 			},
 			{
@@ -283,7 +283,7 @@
 			"11": "Danmark",
 			"110": "Trinidad og Tobago",
 			"111": "Nicaragua",
-			"112": "Kazakhstan",
+			"112": "Kasakhstan",
 			"113": "Surinam",
 			"117": "Liechtenstein",
 			"118": "Algeriet",
@@ -365,6 +365,7 @@
 			"29": "Venezuela",
 			"3": "Tyskland",
 			"30": "Sydkorea",
+			"3000": "Hattrick Femme International",
 			"31": "Thailand",
 			"32": "Tyrkiet",
 			"33": "Egypten",
@@ -416,7 +417,7 @@
 			"83": "Forenede Arabiske Emirater",
 			"84": "Luxembourg",
 			"85": "Iran",
-			"88": "Dominikanske Republik",
+			"88": "Den Dominikanske Republik",
 			"89": "Cypern",
 			"9": "Norge",
 			"91": "Belarus",
@@ -830,7 +831,7 @@
 			},
 			{
 				"type": "GK",
-				"value": "Målmand"
+				"value": "Målmandsspil"
 			},
 			{
 				"type": "ThPass",
@@ -838,7 +839,7 @@
 			},
 			{
 				"type": "DefPos",
-				"value": "Forsvar (målmænd, forsvarere + alle midtbanespillere)"
+				"value": "Forsvar (målvogter, forsvarere + alle midtbanespillere)"
 			},
 			{
 				"type": "WingAtt",

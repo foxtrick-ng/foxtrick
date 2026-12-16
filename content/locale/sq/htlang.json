@@ -261,7 +261,7 @@
 				"value": "4"
 			},
 			{
-				"text": "shejntor",
+				"text": "shenjtor",
 				"value": "5"
 			}
 		],
@@ -365,6 +365,7 @@
 			"29": "Venezuela",
 			"3": "Gjermania",
 			"30": "Korea Jugut",
+			"3000": "Hattrick Femme International",
 			"31": "Tailanda",
 			"32": "Turqia",
 			"33": "Egjipti",
@@ -494,7 +495,7 @@
 				"value": "15"
 			},
 			{
-				"text": "jashtë-tokësor",
+				"text": "jashtëtokësor",
 				"value": "16"
 			},
 			{
@@ -784,7 +785,7 @@
 			},
 			{
 				"type": "creatively",
-				"value": "Luani me kreativitet"
+				"value": "Luaj në mënyrë krijuese"
 			},
 			{
 				"type": "longshots",
@@ -842,7 +843,7 @@
 			},
 			{
 				"type": "WingAtt",
-				"value": "Në krah (Mesfushorat e krahut + Sulmuesit)"
+				"value": "Në krah (Mesfushorët e krahut + Sulmuesit)"
 			},
 			{
 				"type": "Indiv",
