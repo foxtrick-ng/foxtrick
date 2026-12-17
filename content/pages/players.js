@@ -923,8 +923,10 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 
 					// psicoWage requires isAbroad!
 					let psico = Foxtrick.modules.PsicoTSI.getPrediction(player, currencyRate);
-					player.psicoTSI = psico.formAvg;
-					player.psicoWage = psico.wageLow;
+					if (psico) {
+						player.psicoTSI = psico.formAvg;
+						player.psicoWage = psico.wageLow;
+					}
 				}
 
 				if (node('ArrivalDate'))
@@ -1636,7 +1638,9 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 			return;
 
 		for (let player of playerList) {
-			let contributions = Foxtrick.Pages.Player.getContributions(player.skills, player);
+			// own players keep their loyalty until sold, even when transfer-listed
+			let attrs = Object.assign({}, player, { transferListed: false });
+			let contributions = Foxtrick.Pages.Player.getContributions(player.skills, attrs);
 			if (!contributions)
 				continue;
 

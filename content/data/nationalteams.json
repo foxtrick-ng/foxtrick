@@ -9,16 +9,16 @@
 						"CupNationalTeamName": "U21 Sverige"
 					},
 					{
+						"CupNationalTeamID": "3042",
+						"CupNationalTeamName": "U21 England"
+					},
+					{
 						"CupNationalTeamID": "3043",
 						"CupNationalTeamName": "U21 Deutschland"
 					},
 					{
 						"CupNationalTeamID": "3044",
 						"CupNationalTeamName": "U21 Italia"
-					},
-					{
-						"CupNationalTeamID": "3045",
-						"CupNationalTeamName": "U21 France"
 					},
 					{
 						"CupNationalTeamID": "3046",
@@ -29,16 +29,12 @@
 						"CupNationalTeamName": "U21 Argentina"
 					},
 					{
-						"CupNationalTeamID": "3048",
-						"CupNationalTeamName": "U21 USA"
-					},
-					{
-						"CupNationalTeamID": "3049",
-						"CupNationalTeamName": "U21 Norge"
-					},
-					{
 						"CupNationalTeamID": "3050",
 						"CupNationalTeamName": "U21 Oceania"
+					},
+					{
+						"CupNationalTeamID": "3051",
+						"CupNationalTeamName": "U21 Canada"
 					},
 					{
 						"CupNationalTeamID": "3053",
@@ -57,14 +53,6 @@
 						"CupNationalTeamName": "U21 South Africa"
 					},
 					{
-						"CupNationalTeamID": "3057",
-						"CupNationalTeamName": "U21 Venezuela"
-					},
-					{
-						"CupNationalTeamID": "3058",
-						"CupNationalTeamName": "U21 Prathet Thai"
-					},
-					{
 						"CupNationalTeamID": "3059",
 						"CupNationalTeamName": "U21 Misr"
 					},
@@ -77,12 +65,12 @@
 						"CupNationalTeamName": "U21 România"
 					},
 					{
-						"CupNationalTeamID": "3063",
-						"CupNationalTeamName": "U21 Danmark"
-					},
-					{
 						"CupNationalTeamID": "3064",
 						"CupNationalTeamName": "U21 Suomi"
+					},
+					{
+						"CupNationalTeamID": "3065",
+						"CupNationalTeamName": "U21 Brasil"
 					},
 					{
 						"CupNationalTeamID": "3066",
@@ -97,16 +85,20 @@
 						"CupNationalTeamName": "U21 India"
 					},
 					{
+						"CupNationalTeamID": "3069",
+						"CupNationalTeamName": "U21 Nippon"
+					},
+					{
 						"CupNationalTeamID": "3070",
 						"CupNationalTeamName": "U21 Polska"
 					},
 					{
-						"CupNationalTeamID": "3071",
-						"CupNationalTeamName": "U21 Scotland"
+						"CupNationalTeamID": "3072",
+						"CupNationalTeamName": "U21 Uruguay"
 					},
 					{
-						"CupNationalTeamID": "3073",
-						"CupNationalTeamName": "U21 Hanguk"
+						"CupNationalTeamID": "3074",
+						"CupNationalTeamName": "U21 Türkiye"
 					},
 					{
 						"CupNationalTeamID": "3075",
@@ -125,10 +117,6 @@
 						"CupNationalTeamName": "U21 Schweiz"
 					},
 					{
-						"CupNationalTeamID": "3080",
-						"CupNationalTeamName": "U21 Österreich"
-					},
-					{
 						"CupNationalTeamID": "3091",
 						"CupNationalTeamName": "U21 Magyarország"
 					},
@@ -141,20 +129,16 @@
 						"CupNationalTeamName": "U21 Indonesia"
 					},
 					{
-						"CupNationalTeamID": "3094",
-						"CupNationalTeamName": "U21 Pilipinas"
-					},
-					{
 						"CupNationalTeamID": "3096",
 						"CupNationalTeamName": "U21 Srbija"
 					},
 					{
-						"CupNationalTeamID": "3098",
-						"CupNationalTeamName": "U21 Hellas"
+						"CupNationalTeamID": "3097",
+						"CupNationalTeamName": "U21 Hrvatska"
 					},
 					{
-						"CupNationalTeamID": "3099",
-						"CupNationalTeamName": "U21 Česko"
+						"CupNationalTeamID": "3098",
+						"CupNationalTeamName": "U21 Hellas"
 					},
 					{
 						"CupNationalTeamID": "3101",
@@ -165,12 +149,16 @@
 						"CupNationalTeamName": "U21 Hong Kong"
 					},
 					{
-						"CupNationalTeamID": "3107",
-						"CupNationalTeamName": "U21 Bulgaria"
+						"CupNationalTeamID": "3105",
+						"CupNationalTeamName": "U21 Cymru"
 					},
 					{
 						"CupNationalTeamID": "3109",
 						"CupNationalTeamName": "U21 Israel"
+					},
+					{
+						"CupNationalTeamID": "3111",
+						"CupNationalTeamName": "U21 Slovenija"
 					},
 					{
 						"CupNationalTeamID": "3114",
@@ -185,18 +173,6 @@
 						"CupNationalTeamName": "U21 Slovensko"
 					},
 					{
-						"CupNationalTeamID": "3119",
-						"CupNationalTeamName": "U21 Ukraina"
-					},
-					{
-						"CupNationalTeamID": "3121",
-						"CupNationalTeamName": "U21 Việt Nam"
-					},
-					{
-						"CupNationalTeamID": "3125",
-						"CupNationalTeamName": "U21 Paraguay"
-					},
-					{
 						"CupNationalTeamID": "3127",
 						"CupNationalTeamName": "U21 Nigeria"
 					},
@@ -205,12 +181,12 @@
 						"CupNationalTeamName": "U21 Ecuador"
 					},
 					{
-						"CupNationalTeamID": "3131",
-						"CupNationalTeamName": "U21 Bolivia"
-					},
-					{
 						"CupNationalTeamID": "3135",
 						"CupNationalTeamName": "U21 Al Maghrib"
+					},
+					{
+						"CupNationalTeamID": "3141",
+						"CupNationalTeamName": "U21 Cyprus"
 					},
 					{
 						"CupNationalTeamID": "3143",
@@ -221,16 +197,12 @@
 						"CupNationalTeamName": "U21 Lëtzebuerg"
 					},
 					{
+						"CupNationalTeamID": "3151",
+						"CupNationalTeamName": "U21 Iran"
+					},
+					{
 						"CupNationalTeamID": "3153",
 						"CupNationalTeamName": "U21 República Dominicana"
-					},
-					{
-						"CupNationalTeamID": "3159",
-						"CupNationalTeamName": "U21 Severna Makedonija"
-					},
-					{
-						"CupNationalTeamID": "3161",
-						"CupNationalTeamName": "U21 Jamaica"
 					},
 					{
 						"CupNationalTeamID": "3163",
@@ -241,40 +213,40 @@
 						"CupNationalTeamName": "U21 Northern Ireland"
 					},
 					{
+						"CupNationalTeamID": "3167",
+						"CupNationalTeamName": "U21 Panama"
+					},
+					{
 						"CupNationalTeamID": "3169",
 						"CupNationalTeamName": "U21 El Salvador"
 					},
 					{
-						"CupNationalTeamID": "3175",
-						"CupNationalTeamName": "U21 Malta"
+						"CupNationalTeamID": "3173",
+						"CupNationalTeamName": "U21 Kyrgyzstan"
 					},
 					{
 						"CupNationalTeamID": "3177",
 						"CupNationalTeamName": "U21 Moldova"
 					},
 					{
-						"CupNationalTeamID": "3181",
-						"CupNationalTeamName": "U21 Al Urdun"
+						"CupNationalTeamID": "3179",
+						"CupNationalTeamName": "U21 Shqiperia"
 					},
 					{
 						"CupNationalTeamID": "3183",
 						"CupNationalTeamName": "U21 Sakartvelo"
 					},
 					{
-						"CupNationalTeamID": "3185",
-						"CupNationalTeamName": "U21 Guatemala"
+						"CupNationalTeamID": "3187",
+						"CupNationalTeamName": "U21 Andorra"
 					},
 					{
-						"CupNationalTeamID": "3189",
-						"CupNationalTeamName": "U21 Kazakhstan"
+						"CupNationalTeamID": "3191",
+						"CupNationalTeamName": "U21 Nicaragua"
 					},
 					{
 						"CupNationalTeamID": "3193",
 						"CupNationalTeamName": "U21 Suriname"
-					},
-					{
-						"CupNationalTeamID": "3195",
-						"CupNationalTeamName": "U21 Trinidad & Tobago"
 					},
 					{
 						"CupNationalTeamID": "3201",
@@ -285,48 +257,48 @@
 						"CupNationalTeamName": "U21 Lubnan"
 					},
 					{
-						"CupNationalTeamID": "3211",
-						"CupNationalTeamName": "U21 Cabo Verde"
+						"CupNationalTeamID": "3205",
+						"CupNationalTeamName": "U21 Liechtenstein"
+					},
+					{
+						"CupNationalTeamID": "3207",
+						"CupNationalTeamName": "U21 Hayastan"
 					},
 					{
 						"CupNationalTeamID": "3213",
 						"CupNationalTeamName": "U21 Barbados"
 					},
 					{
+						"CupNationalTeamID": "3217",
+						"CupNationalTeamName": "U21 Al Iraq"
+					},
+					{
 						"CupNationalTeamID": "3219",
 						"CupNationalTeamName": "U21 Azərbaycan"
 					},
 					{
-						"CupNationalTeamID": "3221",
-						"CupNationalTeamName": "U21 Al Kuwayt"
+						"CupNationalTeamID": "3223",
+						"CupNationalTeamName": "U21 Angola"
 					},
 					{
-						"CupNationalTeamID": "3229",
-						"CupNationalTeamName": "U21 Al Yaman"
+						"CupNationalTeamID": "3225",
+						"CupNationalTeamName": "U21 Bangladesh"
 					},
 					{
-						"CupNationalTeamID": "3231",
-						"CupNationalTeamName": "U21 Oman"
-					},
-					{
-						"CupNationalTeamID": "3235",
-						"CupNationalTeamName": "U21 Brunei"
-					},
-					{
-						"CupNationalTeamID": "3237",
-						"CupNationalTeamName": "U21 Ghana"
+						"CupNationalTeamID": "3233",
+						"CupNationalTeamName": "U21 Moçambique"
 					},
 					{
 						"CupNationalTeamID": "3239",
 						"CupNationalTeamName": "U21 Prateh Kampuchea"
 					},
 					{
-						"CupNationalTeamID": "3241",
-						"CupNationalTeamName": "U21 Bénin"
-					},
-					{
 						"CupNationalTeamID": "3243",
 						"CupNationalTeamName": "U21 Suriyah"
+					},
+					{
+						"CupNationalTeamID": "3246",
+						"CupNationalTeamName": "U21 Dawlat Qatar"
 					},
 					{
 						"CupNationalTeamID": "3250",
@@ -335,6 +307,18 @@
 					{
 						"CupNationalTeamID": "3252",
 						"CupNationalTeamName": "U21 Dhivehi Raajje"
+					},
+					{
+						"CupNationalTeamID": "3255",
+						"CupNationalTeamName": "U21 Cameroon"
+					},
+					{
+						"CupNationalTeamID": "3259",
+						"CupNationalTeamName": "U21 Palestine"
+					},
+					{
+						"CupNationalTeamID": "3261",
+						"CupNationalTeamName": "U21 O'zbekiston"
 					},
 					{
 						"CupNationalTeamID": "3280",
@@ -353,28 +337,20 @@
 						"CupNationalTeamName": "U21 Curaçao"
 					},
 					{
-						"CupNationalTeamID": "3285",
-						"CupNationalTeamName": "U21 Guam"
-					},
-					{
 						"CupNationalTeamID": "3286",
 						"CupNationalTeamName": "U21 RD Congo"
 					},
 					{
-						"CupNationalTeamID": "3288",
-						"CupNationalTeamName": "U21 Saint Vincent"
+						"CupNationalTeamID": "3287",
+						"CupNationalTeamName": "U21 Ītyōṗṗyā"
 					},
 					{
 						"CupNationalTeamID": "3289",
 						"CupNationalTeamName": "U21 Belize"
 					},
 					{
-						"CupNationalTeamID": "3291",
-						"CupNationalTeamName": "U21 Botswana"
-					},
-					{
-						"CupNationalTeamID": "3293",
-						"CupNationalTeamName": "U21 Zambia"
+						"CupNationalTeamID": "3292",
+						"CupNationalTeamName": "U21 Myanmar"
 					},
 					{
 						"CupNationalTeamID": "3294",
@@ -387,6 +363,30 @@
 					{
 						"CupNationalTeamID": "3296",
 						"CupNationalTeamName": "U21 Puerto Rico"
+					},
+					{
+						"CupNationalTeamID": "3314",
+						"CupNationalTeamName": "U21 Grenada"
+					},
+					{
+						"CupNationalTeamID": "3316",
+						"CupNationalTeamName": "U21 Burkina Faso"
+					},
+					{
+						"CupNationalTeamID": "3318",
+						"CupNationalTeamName": "U21 Nepal"
+					},
+					{
+						"CupNationalTeamID": "3320",
+						"CupNationalTeamName": "U21 Guyana"
+					},
+					{
+						"CupNationalTeamID": "3326",
+						"CupNationalTeamName": "U21 Bahamas"
+					},
+					{
+						"CupNationalTeamID": "3328",
+						"CupNationalTeamName": "U21 Rwanda"
 					}
 				]
 			},
@@ -607,6 +607,10 @@
 						"CupNationalTeamName": "U21 Canada"
 					},
 					{
+						"CupNationalTeamID": "3052",
+						"CupNationalTeamName": "U21 Colombia"
+					},
+					{
 						"CupNationalTeamID": "3054",
 						"CupNationalTeamName": "U21 Perú"
 					},
@@ -639,10 +643,6 @@
 						"CupNationalTeamName": "U21 Bolivia"
 					},
 					{
-						"CupNationalTeamID": "3139",
-						"CupNationalTeamName": "U21 Costa Rica"
-					},
-					{
 						"CupNationalTeamID": "3153",
 						"CupNationalTeamName": "U21 República Dominicana"
 					},
@@ -657,10 +657,6 @@
 					{
 						"CupNationalTeamID": "3169",
 						"CupNationalTeamName": "U21 El Salvador"
-					},
-					{
-						"CupNationalTeamID": "3171",
-						"CupNationalTeamName": "U21 Honduras"
 					},
 					{
 						"CupNationalTeamID": "3185",
@@ -709,6 +705,10 @@
 					{
 						"CupNationalTeamID": "3314",
 						"CupNationalTeamName": "U21 Grenada"
+					},
+					{
+						"CupNationalTeamID": "3320",
+						"CupNationalTeamName": "U21 Guyana"
 					}
 				]
 			},
@@ -796,10 +796,6 @@
 						"CupNationalTeamName": "U21 Ītyōṗṗyā"
 					},
 					{
-						"CupNationalTeamID": "3290",
-						"CupNationalTeamName": "U21 Madagasikara"
-					},
-					{
 						"CupNationalTeamID": "3291",
 						"CupNationalTeamName": "U21 Botswana"
 					},
@@ -810,6 +806,10 @@
 					{
 						"CupNationalTeamID": "3316",
 						"CupNationalTeamName": "U21 Burkina Faso"
+					},
+					{
+						"CupNationalTeamID": "3328",
+						"CupNationalTeamName": "U21 Rwanda"
 					}
 				]
 			},
@@ -879,10 +879,6 @@
 					{
 						"CupNationalTeamID": "3143",
 						"CupNationalTeamName": "U21 United Arab Emirates"
-					},
-					{
-						"CupNationalTeamID": "3145",
-						"CupNationalTeamName": "U21 Saudi Arabia"
 					},
 					{
 						"CupNationalTeamID": "3151",
@@ -983,6 +979,10 @@
 					{
 						"CupNationalTeamID": "3292",
 						"CupNationalTeamName": "U21 Myanmar"
+					},
+					{
+						"CupNationalTeamID": "3318",
+						"CupNationalTeamName": "U21 Nepal"
 					}
 				]
 			},
@@ -990,64 +990,92 @@
 				"CupID": "4892615",
 				"CupTeams": [
 					{
-						"CupNationalTeamID": "3042",
-						"CupNationalTeamName": "U21 England"
+						"CupNationalTeamID": "3045",
+						"CupNationalTeamName": "U21 France"
 					},
 					{
-						"CupNationalTeamID": "3051",
-						"CupNationalTeamName": "U21 Canada"
+						"CupNationalTeamID": "3048",
+						"CupNationalTeamName": "U21 USA"
+					},
+					{
+						"CupNationalTeamID": "3049",
+						"CupNationalTeamName": "U21 Norge"
 					},
 					{
 						"CupNationalTeamID": "3052",
 						"CupNationalTeamName": "U21 Colombia"
 					},
 					{
+						"CupNationalTeamID": "3057",
+						"CupNationalTeamName": "U21 Venezuela"
+					},
+					{
+						"CupNationalTeamID": "3058",
+						"CupNationalTeamName": "U21 Prathet Thai"
+					},
+					{
 						"CupNationalTeamID": "3062",
 						"CupNationalTeamName": "U21 Ísland"
 					},
 					{
-						"CupNationalTeamID": "3065",
-						"CupNationalTeamName": "U21 Brasil"
+						"CupNationalTeamID": "3063",
+						"CupNationalTeamName": "U21 Danmark"
 					},
 					{
-						"CupNationalTeamID": "3069",
-						"CupNationalTeamName": "U21 Nippon"
+						"CupNationalTeamID": "3071",
+						"CupNationalTeamName": "U21 Scotland"
 					},
 					{
-						"CupNationalTeamID": "3072",
-						"CupNationalTeamName": "U21 Uruguay"
-					},
-					{
-						"CupNationalTeamID": "3074",
-						"CupNationalTeamName": "U21 Türkiye"
+						"CupNationalTeamID": "3073",
+						"CupNationalTeamName": "U21 Hanguk"
 					},
 					{
 						"CupNationalTeamID": "3077",
 						"CupNationalTeamName": "U21 Singapore"
 					},
 					{
+						"CupNationalTeamID": "3080",
+						"CupNationalTeamName": "U21 Österreich"
+					},
+					{
 						"CupNationalTeamID": "3081",
 						"CupNationalTeamName": "U21 Malaysia"
+					},
+					{
+						"CupNationalTeamID": "3094",
+						"CupNationalTeamName": "U21 Pilipinas"
 					},
 					{
 						"CupNationalTeamID": "3095",
 						"CupNationalTeamName": "U21 Eesti"
 					},
 					{
-						"CupNationalTeamID": "3097",
-						"CupNationalTeamName": "U21 Hrvatska"
+						"CupNationalTeamID": "3099",
+						"CupNationalTeamName": "U21 Česko"
 					},
 					{
-						"CupNationalTeamID": "3105",
-						"CupNationalTeamName": "U21 Cymru"
+						"CupNationalTeamID": "3107",
+						"CupNationalTeamName": "U21 Bulgaria"
 					},
 					{
-						"CupNationalTeamID": "3111",
-						"CupNationalTeamName": "U21 Slovenija"
+						"CupNationalTeamID": "3119",
+						"CupNationalTeamName": "U21 Ukraina"
+					},
+					{
+						"CupNationalTeamID": "3121",
+						"CupNationalTeamName": "U21 Việt Nam"
 					},
 					{
 						"CupNationalTeamID": "3123",
 						"CupNationalTeamName": "U21 Pakistan"
+					},
+					{
+						"CupNationalTeamID": "3125",
+						"CupNationalTeamName": "U21 Paraguay"
+					},
+					{
+						"CupNationalTeamID": "3131",
+						"CupNationalTeamName": "U21 Bolivia"
 					},
 					{
 						"CupNationalTeamID": "3133",
@@ -1058,10 +1086,6 @@
 						"CupNationalTeamName": "U21 Costa Rica"
 					},
 					{
-						"CupNationalTeamID": "3141",
-						"CupNationalTeamName": "U21 Cyprus"
-					},
-					{
 						"CupNationalTeamID": "3145",
 						"CupNationalTeamName": "U21 Saudi Arabia"
 					},
@@ -1070,181 +1094,12 @@
 						"CupNationalTeamName": "U21 Tounes"
 					},
 					{
-						"CupNationalTeamID": "3151",
-						"CupNationalTeamName": "U21 Iran"
-					},
-					{
 						"CupNationalTeamID": "3157",
 						"CupNationalTeamName": "U21 Belarus"
 					},
 					{
-						"CupNationalTeamID": "3167",
-						"CupNationalTeamName": "U21 Panama"
-					},
-					{
-						"CupNationalTeamID": "3171",
-						"CupNationalTeamName": "U21 Honduras"
-					},
-					{
-						"CupNationalTeamID": "3173",
-						"CupNationalTeamName": "U21 Kyrgyzstan"
-					},
-					{
-						"CupNationalTeamID": "3179",
-						"CupNationalTeamName": "U21 Shqiperia"
-					},
-					{
-						"CupNationalTeamID": "3187",
-						"CupNationalTeamName": "U21 Andorra"
-					},
-					{
-						"CupNationalTeamID": "3191",
-						"CupNationalTeamName": "U21 Nicaragua"
-					},
-					{
-						"CupNationalTeamID": "3197",
-						"CupNationalTeamName": "U21 Algérie"
-					},
-					{
-						"CupNationalTeamID": "3199",
-						"CupNationalTeamName": "U21 Senegal"
-					},
-					{
-						"CupNationalTeamID": "3205",
-						"CupNationalTeamName": "U21 Liechtenstein"
-					},
-					{
-						"CupNationalTeamID": "3207",
-						"CupNationalTeamName": "U21 Hayastan"
-					},
-					{
-						"CupNationalTeamID": "3209",
-						"CupNationalTeamName": "U21 Côte d'Ivoire"
-					},
-					{
-						"CupNationalTeamID": "3215",
-						"CupNationalTeamName": "U21 Bahrain"
-					},
-					{
-						"CupNationalTeamID": "3217",
-						"CupNationalTeamName": "U21 Al Iraq"
-					},
-					{
-						"CupNationalTeamID": "3223",
-						"CupNationalTeamName": "U21 Angola"
-					},
-					{
-						"CupNationalTeamID": "3225",
-						"CupNationalTeamName": "U21 Bangladesh"
-					},
-					{
-						"CupNationalTeamID": "3227",
-						"CupNationalTeamName": "U21 Crna Gora"
-					},
-					{
-						"CupNationalTeamID": "3233",
-						"CupNationalTeamName": "U21 Moçambique"
-					},
-					{
-						"CupNationalTeamID": "3246",
-						"CupNationalTeamName": "U21 Dawlat Qatar"
-					},
-					{
-						"CupNationalTeamID": "3248",
-						"CupNationalTeamName": "U21 Tanzania"
-					},
-					{
-						"CupNationalTeamID": "3255",
-						"CupNationalTeamName": "U21 Cameroon"
-					},
-					{
-						"CupNationalTeamID": "3257",
-						"CupNationalTeamName": "U21 Cuba"
-					},
-					{
-						"CupNationalTeamID": "3259",
-						"CupNationalTeamName": "U21 Palestine"
-					},
-					{
-						"CupNationalTeamID": "3261",
-						"CupNationalTeamName": "U21 O'zbekiston"
-					},
-					{
-						"CupNationalTeamID": "3287",
-						"CupNationalTeamName": "U21 Ītyōṗṗyā"
-					},
-					{
-						"CupNationalTeamID": "3290",
-						"CupNationalTeamName": "U21 Madagasikara"
-					},
-					{
-						"CupNationalTeamID": "3292",
-						"CupNationalTeamName": "U21 Myanmar"
-					},
-					{
-						"CupNationalTeamID": "3314",
-						"CupNationalTeamName": "U21 Grenada"
-					},
-					{
-						"CupNationalTeamID": "3316",
-						"CupNationalTeamName": "U21 Burkina Faso"
-					},
-					{
-						"CupNationalTeamID": "3318",
-						"CupNationalTeamName": "U21 Nepal"
-					},
-					{
-						"CupNationalTeamID": "3320",
-						"CupNationalTeamName": "U21 Guyana"
-					},
-					{
-						"CupNationalTeamID": "3322",
-						"CupNationalTeamName": "U21 Tahiti"
-					},
-					{
-						"CupNationalTeamID": "3324",
-						"CupNationalTeamName": "U21 Guinée"
-					},
-					{
-						"CupNationalTeamID": "3326",
-						"CupNationalTeamName": "U21 Bahamas"
-					},
-					{
-						"CupNationalTeamID": "3328",
-						"CupNationalTeamName": "U21 Rwanda"
-					}
-				]
-			},
-			{
-				"CupID": "4891573",
-				"CupTeams": [
-					{
-						"CupNationalTeamID": "3041",
-						"CupNationalTeamName": "U21 Sverige"
-					},
-					{
-						"CupNationalTeamID": "3050",
-						"CupNationalTeamName": "U21 Oceania"
-					},
-					{
-						"CupNationalTeamID": "3055",
-						"CupNationalTeamName": "U21 Portugal"
-					},
-					{
-						"CupNationalTeamID": "3056",
-						"CupNationalTeamName": "U21 South Africa"
-					},
-					{
-						"CupNationalTeamID": "3068",
-						"CupNationalTeamName": "U21 India"
-					},
-					{
-						"CupNationalTeamID": "3081",
-						"CupNationalTeamName": "U21 Malaysia"
-					},
-					{
-						"CupNationalTeamID": "3127",
-						"CupNationalTeamName": "U21 Nigeria"
+						"CupNationalTeamID": "3159",
+						"CupNationalTeamName": "U21 Severna Makedonija"
 					},
 					{
 						"CupNationalTeamID": "3161",
@@ -1255,56 +1110,217 @@
 						"CupNationalTeamName": "U21 Honduras"
 					},
 					{
+						"CupNationalTeamID": "3175",
+						"CupNationalTeamName": "U21 Malta"
+					},
+					{
 						"CupNationalTeamID": "3181",
 						"CupNationalTeamName": "U21 Al Urdun"
 					},
 					{
-						"CupNationalTeamID": "3183",
-						"CupNationalTeamName": "U21 Sakartvelo"
+						"CupNationalTeamID": "3185",
+						"CupNationalTeamName": "U21 Guatemala"
 					},
 					{
-						"CupNationalTeamID": "3191",
-						"CupNationalTeamName": "U21 Nicaragua"
+						"CupNationalTeamID": "3189",
+						"CupNationalTeamName": "U21 Kazakhstan"
+					},
+					{
+						"CupNationalTeamID": "3195",
+						"CupNationalTeamName": "U21 Trinidad & Tobago"
 					},
 					{
 						"CupNationalTeamID": "3197",
 						"CupNationalTeamName": "U21 Algérie"
 					},
 					{
-						"CupNationalTeamID": "3203",
-						"CupNationalTeamName": "U21 Lubnan"
+						"CupNationalTeamID": "3199",
+						"CupNationalTeamName": "U21 Senegal"
 					},
 					{
-						"CupNationalTeamID": "3217",
-						"CupNationalTeamName": "U21 Al Iraq"
+						"CupNationalTeamID": "3209",
+						"CupNationalTeamName": "U21 Côte d'Ivoire"
 					},
 					{
-						"CupNationalTeamID": "3223",
-						"CupNationalTeamName": "U21 Angola"
+						"CupNationalTeamID": "3211",
+						"CupNationalTeamName": "U21 Cabo Verde"
 					},
 					{
-						"CupNationalTeamID": "3233",
-						"CupNationalTeamName": "U21 Moçambique"
+						"CupNationalTeamID": "3215",
+						"CupNationalTeamName": "U21 Bahrain"
+					},
+					{
+						"CupNationalTeamID": "3221",
+						"CupNationalTeamName": "U21 Al Kuwayt"
+					},
+					{
+						"CupNationalTeamID": "3227",
+						"CupNationalTeamName": "U21 Crna Gora"
+					},
+					{
+						"CupNationalTeamID": "3229",
+						"CupNationalTeamName": "U21 Al Yaman"
+					},
+					{
+						"CupNationalTeamID": "3231",
+						"CupNationalTeamName": "U21 Oman"
 					},
 					{
 						"CupNationalTeamID": "3235",
 						"CupNationalTeamName": "U21 Brunei"
 					},
 					{
-						"CupNationalTeamID": "3261",
-						"CupNationalTeamName": "U21 O'zbekiston"
+						"CupNationalTeamID": "3237",
+						"CupNationalTeamName": "U21 Ghana"
+					},
+					{
+						"CupNationalTeamID": "3241",
+						"CupNationalTeamName": "U21 Bénin"
+					},
+					{
+						"CupNationalTeamID": "3248",
+						"CupNationalTeamName": "U21 Tanzania"
+					},
+					{
+						"CupNationalTeamID": "3257",
+						"CupNationalTeamName": "U21 Cuba"
+					},
+					{
+						"CupNationalTeamID": "3285",
+						"CupNationalTeamName": "U21 Guam"
+					},
+					{
+						"CupNationalTeamID": "3288",
+						"CupNationalTeamName": "U21 Saint Vincent"
 					},
 					{
 						"CupNationalTeamID": "3290",
 						"CupNationalTeamName": "U21 Madagasikara"
 					},
 					{
-						"CupNationalTeamID": "3314",
-						"CupNationalTeamName": "U21 Grenada"
+						"CupNationalTeamID": "3291",
+						"CupNationalTeamName": "U21 Botswana"
+					},
+					{
+						"CupNationalTeamID": "3293",
+						"CupNationalTeamName": "U21 Zambia"
+					},
+					{
+						"CupNationalTeamID": "3322",
+						"CupNationalTeamName": "U21 Tahiti"
+					},
+					{
+						"CupNationalTeamID": "3324",
+						"CupNationalTeamName": "U21 Guinée"
+					},
+					{
+						"CupNationalTeamID": "3330",
+						"CupNationalTeamName": "U21 Saint Kitts and Nevis"
+					},
+					{
+						"CupNationalTeamID": "3332",
+						"CupNationalTeamName": "U21 Guinea Ecuatorial"
+					},
+					{
+						"CupNationalTeamID": "3334",
+						"CupNationalTeamName": "U21 Gibraltar"
+					},
+					{
+						"CupNationalTeamID": "3336",
+						"CupNationalTeamName": "U21 Bhutan"
+					}
+				]
+			},
+			{
+				"CupID": "4891573",
+				"CupTeams": [
+					{
+						"CupNationalTeamID": "3045",
+						"CupNationalTeamName": "U21 France"
+					},
+					{
+						"CupNationalTeamID": "3053",
+						"CupNationalTeamName": "U21 Ireland"
+					},
+					{
+						"CupNationalTeamID": "3075",
+						"CupNationalTeamName": "U21 China"
+					},
+					{
+						"CupNationalTeamID": "3077",
+						"CupNationalTeamName": "U21 Singapore"
+					},
+					{
+						"CupNationalTeamID": "3099",
+						"CupNationalTeamName": "U21 Česko"
+					},
+					{
+						"CupNationalTeamID": "3143",
+						"CupNationalTeamName": "U21 United Arab Emirates"
+					},
+					{
+						"CupNationalTeamID": "3151",
+						"CupNationalTeamName": "U21 Iran"
+					},
+					{
+						"CupNationalTeamID": "3183",
+						"CupNationalTeamName": "U21 Sakartvelo"
+					},
+					{
+						"CupNationalTeamID": "3199",
+						"CupNationalTeamName": "U21 Senegal"
+					},
+					{
+						"CupNationalTeamID": "3211",
+						"CupNationalTeamName": "U21 Cabo Verde"
+					},
+					{
+						"CupNationalTeamID": "3221",
+						"CupNationalTeamName": "U21 Al Kuwayt"
+					},
+					{
+						"CupNationalTeamID": "3235",
+						"CupNationalTeamName": "U21 Brunei"
+					},
+					{
+						"CupNationalTeamID": "3237",
+						"CupNationalTeamName": "U21 Ghana"
+					},
+					{
+						"CupNationalTeamID": "3241",
+						"CupNationalTeamName": "U21 Bénin"
+					},
+					{
+						"CupNationalTeamID": "3243",
+						"CupNationalTeamName": "U21 Suriyah"
+					},
+					{
+						"CupNationalTeamID": "3283",
+						"CupNationalTeamName": "U21 Sri Lanka"
+					},
+					{
+						"CupNationalTeamID": "3286",
+						"CupNationalTeamName": "U21 RD Congo"
+					},
+					{
+						"CupNationalTeamID": "3287",
+						"CupNationalTeamName": "U21 Ītyōṗṗyā"
+					},
+					{
+						"CupNationalTeamID": "3291",
+						"CupNationalTeamName": "U21 Botswana"
 					},
 					{
 						"CupNationalTeamID": "3316",
 						"CupNationalTeamName": "U21 Burkina Faso"
+					},
+					{
+						"CupNationalTeamID": "3324",
+						"CupNationalTeamName": "U21 Guinée"
+					},
+					{
+						"CupNationalTeamID": "3326",
+						"CupNationalTeamName": "U21 Bahamas"
 					}
 				]
 			},
@@ -1926,6 +1942,14 @@
 					{
 						"CupNationalTeamID": "3332",
 						"CupNationalTeamName": "U21 Guinea Ecuatorial"
+					},
+					{
+						"CupNationalTeamID": "3334",
+						"CupNationalTeamName": "U21 Gibraltar"
+					},
+					{
+						"CupNationalTeamID": "3336",
+						"CupNationalTeamName": "U21 Bhutan"
 					}
 				]
 			},
@@ -1933,20 +1957,24 @@
 				"CupID": "6260697",
 				"CupTeams": [
 					{
-						"CupNationalTeamID": "3052",
-						"CupNationalTeamName": "U21 Colombia"
+						"CupNationalTeamID": "3139",
+						"CupNationalTeamName": "U21 Costa Rica"
+					},
+					{
+						"CupNationalTeamID": "3145",
+						"CupNationalTeamName": "U21 Saudi Arabia"
 					},
 					{
 						"CupNationalTeamID": "3149",
 						"CupNationalTeamName": "U21 Tounes"
 					},
 					{
-						"CupNationalTeamID": "3318",
-						"CupNationalTeamName": "U21 Nepal"
+						"CupNationalTeamID": "3171",
+						"CupNationalTeamName": "U21 Honduras"
 					},
 					{
-						"CupNationalTeamID": "3320",
-						"CupNationalTeamName": "U21 Guyana"
+						"CupNationalTeamID": "3290",
+						"CupNationalTeamName": "U21 Madagasikara"
 					},
 					{
 						"CupNationalTeamID": "3322",
@@ -1961,21 +1989,25 @@
 						"CupNationalTeamName": "U21 Bahamas"
 					},
 					{
-						"CupNationalTeamID": "3328",
-						"CupNationalTeamName": "U21 Rwanda"
-					},
-					{
 						"CupNationalTeamID": "3330",
 						"CupNationalTeamName": "U21 Saint Kitts and Nevis"
 					},
 					{
 						"CupNationalTeamID": "3332",
 						"CupNationalTeamName": "U21 Guinea Ecuatorial"
+					},
+					{
+						"CupNationalTeamID": "3334",
+						"CupNationalTeamName": "U21 Gibraltar"
+					},
+					{
+						"CupNationalTeamID": "3336",
+						"CupNationalTeamName": "U21 Bhutan"
 					}
 				]
 			}
 		],
-		"FetchedDate": "2026-02-06 00:26:57",
+		"FetchedDate": "2026-12-16 21:00:33",
 		"FileName": "nationalTeams.xml",
 		"LeagueOfficeTypeID": "2",
 		"NationalTeams": [
@@ -1984,1078 +2016,1092 @@
 				"LeagueId": "46",
 				"NationalTeamID": "3038",
 				"NationalTeamName": "Schweiz",
-				"RatingScores": "30926"
+				"RatingScores": "12074"
 			},
 			{
 				"Dress": "N010301",
 				"LeagueId": "39",
 				"NationalTeamID": "3039",
 				"NationalTeamName": "Österreich",
-				"RatingScores": "21690"
+				"RatingScores": "17091"
 			},
 			{
 				"Dress": "G010101",
 				"LeagueId": "32",
 				"NationalTeamID": "3033",
 				"NationalTeamName": "Türkiye",
-				"RatingScores": "15822"
+				"RatingScores": "11472"
 			},
 			{
 				"Dress": "N052004",
 				"LeagueId": "142",
 				"NationalTeamID": "3247",
 				"NationalTeamName": "Tanzania",
-				"RatingScores": "12035"
+				"RatingScores": "7060"
 			},
 			{
 				"Dress": "N211616",
 				"LeagueId": "1",
 				"NationalTeamID": "3000",
 				"NationalTeamName": "Sverige",
-				"RatingScores": "20635"
+				"RatingScores": "32814"
 			},
 			{
 				"Dress": "N160301",
 				"LeagueId": "5",
 				"NationalTeamID": "3004",
 				"NationalTeamName": "France",
-				"RatingScores": "14096"
+				"RatingScores": "20786"
 			},
 			{
 				"Dress": "B030303",
 				"LeagueId": "85",
 				"NationalTeamID": "3150",
 				"NationalTeamName": "Iran",
-				"RatingScores": "21575"
+				"RatingScores": "11650"
 			},
 			{
 				"Dress": "E160316",
 				"LeagueId": "50",
 				"NationalTeamID": "3089",
 				"NationalTeamName": "Hellas",
-				"RatingScores": "17229"
+				"RatingScores": "12559"
 			},
 			{
 				"Dress": "N050305",
 				"LeagueId": "4",
 				"NationalTeamID": "3003",
 				"NationalTeamName": "Italia",
-				"RatingScores": "26410"
+				"RatingScores": "22084"
 			},
 			{
 				"Dress": "N050503",
 				"LeagueId": "67",
 				"NationalTeamID": "3116",
 				"NationalTeamName": "Slovensko",
-				"RatingScores": "28900"
+				"RatingScores": "20023"
 			},
 			{
 				"Dress": "N030403",
 				"LeagueId": "3",
 				"NationalTeamID": "3002",
 				"NationalTeamName": "Deutschland",
-				"RatingScores": "22102"
+				"RatingScores": "16143"
 			},
 			{
 				"Dress": "N030503",
 				"LeagueId": "12",
 				"NationalTeamID": "3023",
 				"NationalTeamName": "Suomi",
-				"RatingScores": "31476"
+				"RatingScores": "19535"
 			},
 			{
 				"Dress": "N020102",
 				"LeagueId": "132",
 				"NationalTeamID": "3224",
 				"NationalTeamName": "Bangladesh",
-				"RatingScores": "7338"
+				"RatingScores": "14391"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "17",
 				"NationalTeamID": "3010",
 				"NationalTeamName": "Canada",
-				"RatingScores": "21852"
+				"RatingScores": "18467"
 			},
 			{
 				"Dress": "N080308",
 				"LeagueId": "14",
 				"NationalTeamID": "3025",
 				"NationalTeamName": "Nederland",
-				"RatingScores": "34035"
+				"RatingScores": "29274"
 			},
 			{
 				"Dress": "N040404",
 				"LeagueId": "103",
 				"NationalTeamID": "3176",
 				"NationalTeamName": "Moldova",
-				"RatingScores": "19252"
+				"RatingScores": "19743"
 			},
 			{
 				"Dress": "N010311",
 				"LeagueId": "96",
 				"NationalTeamID": "3166",
 				"NationalTeamName": "Panama",
-				"RatingScores": "8202"
+				"RatingScores": "11353"
 			},
 			{
 				"Dress": "A070407",
 				"LeagueId": "7",
 				"NationalTeamID": "3006",
 				"NationalTeamName": "Argentina",
-				"RatingScores": "27682"
+				"RatingScores": "19271"
 			},
 			{
 				"Dress": "N010301",
 				"LeagueId": "11",
 				"NationalTeamID": "3022",
 				"NationalTeamName": "Danmark",
-				"RatingScores": "35049"
+				"RatingScores": "25081"
 			},
 			{
 				"Dress": "N030201",
 				"LeagueId": "62",
 				"NationalTeamID": "3106",
 				"NationalTeamName": "Bulgaria",
-				"RatingScores": "13884"
+				"RatingScores": "21100"
 			},
 			{
 				"Dress": "H030202",
 				"LeagueId": "64",
 				"NationalTeamID": "3110",
 				"NationalTeamName": "Slovenija",
-				"RatingScores": "10134"
+				"RatingScores": "9990"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "138",
 				"NationalTeamID": "3238",
 				"NationalTeamName": "Prateh Kampuchea",
-				"RatingScores": "18209"
+				"RatingScores": "13436"
 			},
 			{
 				"Dress": "G191919",
 				"LeagueId": "101",
 				"NationalTeamID": "3174",
 				"NationalTeamName": "Malta",
-				"RatingScores": "15984"
+				"RatingScores": "11594"
 			},
 			{
 				"Dress": "N070303",
 				"LeagueId": "63",
 				"NationalTeamID": "3108",
 				"NationalTeamName": "Israel",
-				"RatingScores": "14748"
+				"RatingScores": "15902"
 			},
 			{
 				"Dress": "N050403",
 				"LeagueId": "56",
 				"NationalTeamID": "3086",
 				"NationalTeamName": "Eesti",
-				"RatingScores": "20461"
+				"RatingScores": "19295"
 			},
 			{
 				"Dress": "A020202",
 				"LeagueId": "75",
 				"NationalTeamID": "3126",
 				"NationalTeamName": "Nigeria",
-				"RatingScores": "20694"
+				"RatingScores": "16920"
 			},
 			{
 				"Dress": "G050305",
 				"LeagueId": "38",
 				"NationalTeamID": "3021",
 				"NationalTeamName": "Ísland",
-				"RatingScores": "11847"
+				"RatingScores": "15976"
 			},
 			{
 				"Dress": "N190503",
 				"LeagueId": "18",
 				"NationalTeamID": "3026",
 				"NationalTeamName": "Chile",
-				"RatingScores": "34950"
+				"RatingScores": "19115"
 			},
 			{
 				"Dress": "N010305",
 				"LeagueId": "52",
 				"NationalTeamID": "3090",
 				"NationalTeamName": "Česko",
-				"RatingScores": "31211"
+				"RatingScores": "20135"
 			},
 			{
 				"Dress": "E030103",
 				"LeagueId": "24",
 				"NationalTeamID": "3029",
 				"NationalTeamName": "Polska",
-				"RatingScores": "37490"
+				"RatingScores": "22140"
 			},
 			{
 				"Dress": "C030206",
 				"LeagueId": "121",
 				"NationalTeamID": "3198",
 				"NationalTeamName": "Senegal",
-				"RatingScores": "7951"
+				"RatingScores": "21917"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "44",
 				"NationalTeamID": "3037",
 				"NationalTeamName": "Belgium",
-				"RatingScores": "36338"
+				"RatingScores": "30894"
 			},
 			{
 				"Dress": "N010201",
 				"LeagueId": "25",
 				"NationalTeamID": "3014",
 				"NationalTeamName": "Portugal",
-				"RatingScores": "16221"
+				"RatingScores": "7978"
 			},
 			{
 				"Dress": "N011111",
 				"LeagueId": "36",
 				"NationalTeamID": "3035",
 				"NationalTeamName": "España",
-				"RatingScores": "43983"
+				"RatingScores": "23961"
 			},
 			{
 				"Dress": "H200420",
 				"LeagueId": "94",
 				"NationalTeamID": "3160",
 				"NationalTeamName": "Jamaica",
-				"RatingScores": "17668"
+				"RatingScores": "18204"
 			},
 			{
 				"Dress": "N190419",
 				"LeagueId": "98",
 				"NationalTeamID": "3178",
 				"NationalTeamName": "Shqiperia",
-				"RatingScores": "27000"
+				"RatingScores": "18227"
 			},
 			{
 				"Dress": "G070705",
 				"LeagueId": "20",
 				"NationalTeamID": "3027",
 				"NationalTeamName": "India",
-				"RatingScores": "22992"
+				"RatingScores": "13843"
 			},
 			{
 				"Dress": "D030103",
 				"LeagueId": "91",
 				"NationalTeamID": "3156",
 				"NationalTeamName": "Belarus",
-				"RatingScores": "11278"
+				"RatingScores": "24484"
 			},
 			{
 				"Dress": "N020302",
 				"LeagueId": "21",
 				"NationalTeamID": "3012",
 				"NationalTeamName": "Ireland",
-				"RatingScores": "12329"
+				"RatingScores": "9399"
 			},
 			{
 				"Dress": "H141414",
 				"LeagueId": "74",
 				"NationalTeamID": "3130",
 				"NationalTeamName": "Bolivia",
-				"RatingScores": "29818"
+				"RatingScores": "15137"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "59",
 				"NationalTeamID": "3102",
 				"NationalTeamName": "Hong Kong",
-				"RatingScores": "10353"
+				"RatingScores": "8106"
 			},
 			{
 				"Dress": "N160316",
 				"LeagueId": "125",
 				"NationalTeamID": "3210",
 				"NationalTeamName": "Cabo Verde",
-				"RatingScores": "8406"
+				"RatingScores": "12082"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "34",
 				"NationalTeamID": "3034",
 				"NationalTeamName": "China",
-				"RatingScores": "23856"
+				"RatingScores": "16374"
 			},
 			{
 				"Dress": "K030303",
 				"LeagueId": "23",
 				"NationalTeamID": "3013",
 				"NationalTeamName": "Perú",
-				"RatingScores": "11239"
+				"RatingScores": "7765"
 			},
 			{
 				"Dress": "N060206",
 				"LeagueId": "66",
 				"NationalTeamID": "3113",
 				"NationalTeamName": "Lietuva",
-				"RatingScores": "23115"
+				"RatingScores": "14640"
 			},
 			{
 				"Dress": "N030503",
 				"LeagueId": "2",
 				"NationalTeamID": "3001",
 				"NationalTeamName": "England",
-				"RatingScores": "21514"
+				"RatingScores": "14147"
 			},
 			{
 				"Dress": "G050503",
 				"LeagueId": "69",
 				"NationalTeamID": "3112",
 				"NationalTeamName": "Bosna i Hercegovina",
-				"RatingScores": "18170"
+				"RatingScores": "10039"
 			},
 			{
 				"Dress": "N010501",
 				"LeagueId": "30",
 				"NationalTeamID": "3032",
 				"NationalTeamName": "Hanguk",
-				"RatingScores": "8679"
+				"RatingScores": "5447"
 			},
 			{
 				"Dress": "B110511",
 				"LeagueId": "99",
 				"NationalTeamID": "3170",
 				"NationalTeamName": "Honduras",
-				"RatingScores": "5831"
+				"RatingScores": "6284"
 			},
 			{
 				"Dress": "N010302",
 				"LeagueId": "51",
 				"NationalTeamID": "3082",
 				"NationalTeamName": "Magyarország",
-				"RatingScores": "9179"
+				"RatingScores": "16140"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "145",
 				"NationalTeamID": "3260",
 				"NationalTeamName": "O'zbekiston",
-				"RatingScores": "16752"
+				"RatingScores": "13058"
 			},
 			{
 				"Dress": "N090303",
 				"LeagueId": "29",
 				"NationalTeamID": "3016",
 				"NationalTeamName": "Venezuela",
-				"RatingScores": "6462"
+				"RatingScores": "9283"
 			},
 			{
 				"Dress": "N010301",
 				"LeagueId": "61",
 				"NationalTeamID": "3104",
 				"NationalTeamName": "Cymru",
-				"RatingScores": "8167"
+				"RatingScores": "18331"
 			},
 			{
 				"Dress": "K020201",
 				"LeagueId": "144",
 				"NationalTeamID": "3251",
 				"NationalTeamName": "Dhivehi Raajje",
-				"RatingScores": "8335"
+				"RatingScores": "8078"
 			},
 			{
 				"Dress": "N010401",
 				"LeagueId": "102",
 				"NationalTeamID": "3172",
 				"NationalTeamName": "Kyrgyzstan",
-				"RatingScores": "8153"
+				"RatingScores": "19633"
 			},
 			{
 				"Dress": "N030301",
 				"LeagueId": "104",
 				"NationalTeamID": "3182",
 				"NationalTeamName": "Sakartvelo",
-				"RatingScores": "22836"
+				"RatingScores": "18597"
 			},
 			{
 				"Dress": "N010301",
 				"LeagueId": "9",
 				"NationalTeamID": "3008",
 				"NationalTeamName": "Norge",
-				"RatingScores": "21760"
+				"RatingScores": "27188"
 			},
 			{
 				"Dress": "F010305",
 				"LeagueId": "58",
 				"NationalTeamID": "3088",
 				"NationalTeamName": "Hrvatska",
-				"RatingScores": "18908"
+				"RatingScores": "9213"
 			},
 			{
 				"Dress": "N210501",
 				"LeagueId": "73",
 				"NationalTeamID": "3128",
 				"NationalTeamName": "Ecuador",
-				"RatingScores": "9701"
+				"RatingScores": "12352"
 			},
 			{
 				"Dress": "N030501",
 				"LeagueId": "81",
 				"NationalTeamID": "3138",
 				"NationalTeamName": "Costa Rica",
-				"RatingScores": "15343"
+				"RatingScores": "20191"
 			},
 			{
 				"Dress": "N200401",
 				"LeagueId": "130",
 				"NationalTeamID": "3222",
 				"NationalTeamName": "Angola",
-				"RatingScores": "28124"
+				"RatingScores": "13734"
 			},
 			{
 				"Dress": "N050305",
 				"LeagueId": "111",
 				"NationalTeamID": "3190",
 				"NationalTeamName": "Nicaragua",
-				"RatingScores": "16649"
+				"RatingScores": "9930"
 			},
 			{
 				"Dress": "N012101",
 				"LeagueId": "70",
 				"NationalTeamID": "3120",
 				"NationalTeamName": "Việt Nam",
-				"RatingScores": "7921"
+				"RatingScores": "12471"
 			},
 			{
 				"Dress": "N061603",
 				"LeagueId": "16",
 				"NationalTeamID": "3024",
 				"NationalTeamName": "Brasil",
-				"RatingScores": "24692"
+				"RatingScores": "12044"
 			},
 			{
 				"Dress": "N010307",
 				"LeagueId": "84",
 				"NationalTeamID": "3146",
 				"NationalTeamName": "Lëtzebuerg",
-				"RatingScores": "20569"
+				"RatingScores": "18253"
 			},
 			{
 				"Dress": "N070404",
 				"LeagueId": "28",
 				"NationalTeamID": "3031",
 				"NationalTeamName": "Uruguay",
-				"RatingScores": "18400"
+				"RatingScores": "14419"
 			},
 			{
 				"Dress": "N030501",
 				"LeagueId": "35",
 				"NationalTeamID": "3019",
 				"NationalTeamName": "Rossiya",
-				"RatingScores": "20032"
+				"RatingScores": "15910"
 			},
 			{
 				"Dress": "K030505",
 				"LeagueId": "72",
 				"NationalTeamID": "3124",
 				"NationalTeamName": "Paraguay",
-				"RatingScores": "6929"
+				"RatingScores": "12030"
 			},
 			{
 				"Dress": "N090309",
 				"LeagueId": "53",
 				"NationalTeamID": "3083",
 				"NationalTeamName": "Latvija",
-				"RatingScores": "16556"
+				"RatingScores": "20418"
 			},
 			{
 				"Dress": "N110311",
 				"LeagueId": "26",
 				"NationalTeamID": "3030",
 				"NationalTeamName": "Scotland",
-				"RatingScores": "19970"
+				"RatingScores": "28060"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "140",
 				"NationalTeamID": "3242",
 				"NationalTeamName": "Suriyah",
-				"RatingScores": "6881"
+				"RatingScores": "7002"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "148",
 				"NationalTeamID": "3258",
 				"NationalTeamName": "Palestine",
-				"RatingScores": "13012"
+				"RatingScores": "9134"
 			},
 			{
 				"Dress": "N040404",
 				"LeagueId": "95",
 				"NationalTeamID": "3162",
 				"NationalTeamName": "Kenya",
-				"RatingScores": "20118"
+				"RatingScores": "17319"
 			},
 			{
 				"Dress": "N010503",
 				"LeagueId": "57",
 				"NationalTeamID": "3087",
 				"NationalTeamName": "Srbija",
-				"RatingScores": "30458"
+				"RatingScores": "28603"
 			},
 			{
 				"Dress": "N030221",
 				"LeagueId": "27",
 				"NationalTeamID": "3015",
 				"NationalTeamName": "South Africa",
-				"RatingScores": "15964"
+				"RatingScores": "10372"
 			},
 			{
 				"Dress": "N140302",
 				"LeagueId": "71",
 				"NationalTeamID": "3122",
 				"NationalTeamName": "Pakistan",
-				"RatingScores": "14328"
+				"RatingScores": "12036"
 			},
 			{
 				"Dress": "N010106",
 				"LeagueId": "97",
 				"NationalTeamID": "3158",
 				"NationalTeamName": "Severna Makedonija",
-				"RatingScores": "7352"
+				"RatingScores": "5209"
 			},
 			{
 				"Dress": "E020104",
 				"LeagueId": "106",
 				"NationalTeamID": "3180",
 				"NationalTeamName": "Al Urdun",
-				"RatingScores": "8294"
+				"RatingScores": "7562"
 			},
 			{
 				"Dress": "N080208",
 				"LeagueId": "126",
 				"NationalTeamID": "3208",
 				"NationalTeamName": "Côte d'Ivoire",
-				"RatingScores": "15647"
+				"RatingScores": "13545"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "123",
 				"NationalTeamID": "3214",
 				"NationalTeamName": "Bahrain",
-				"RatingScores": "7417"
+				"RatingScores": "8563"
 			},
 			{
 				"Dress": "G210421",
 				"LeagueId": "136",
 				"NationalTeamID": "3234",
 				"NationalTeamName": "Brunei",
-				"RatingScores": "6307"
+				"RatingScores": "6866"
 			},
 			{
 				"Dress": "N030201",
 				"LeagueId": "77",
 				"NationalTeamID": "3134",
 				"NationalTeamName": "Al Maghrib",
-				"RatingScores": "9711"
+				"RatingScores": "6630"
 			},
 			{
 				"Dress": "I070706",
 				"LeagueId": "112",
 				"NationalTeamID": "3188",
 				"NationalTeamName": "Kazakhstan",
-				"RatingScores": "6850"
+				"RatingScores": "6547"
 			},
 			{
 				"Dress": "K030514",
 				"LeagueId": "8",
 				"NationalTeamID": "3007",
 				"NationalTeamName": "USA",
-				"RatingScores": "28377"
+				"RatingScores": "28471"
 			},
 			{
 				"Dress": "N060501",
 				"LeagueId": "19",
 				"NationalTeamID": "3011",
 				"NationalTeamName": "Colombia",
-				"RatingScores": "22764"
+				"RatingScores": "9814"
 			},
 			{
 				"Dress": "K040420",
 				"LeagueId": "143",
 				"NationalTeamID": "3249",
 				"NationalTeamName": "Uganda",
-				"RatingScores": "22642"
+				"RatingScores": "13735"
 			},
 			{
 				"Dress": "N060506",
 				"LeagueId": "68",
 				"NationalTeamID": "3118",
 				"NationalTeamName": "Ukraina",
-				"RatingScores": "18352"
+				"RatingScores": "20825"
 			},
 			{
 				"Dress": "D010304",
 				"LeagueId": "33",
 				"NationalTeamID": "3018",
 				"NationalTeamName": "Misr",
-				"RatingScores": "6387"
+				"RatingScores": "6710"
 			},
 			{
 				"Dress": "N040404",
 				"LeagueId": "113",
 				"NationalTeamID": "3192",
 				"NationalTeamName": "Suriname",
-				"RatingScores": "18177"
+				"RatingScores": "15079"
 			},
 			{
 				"Dress": "N090903",
 				"LeagueId": "141",
 				"NationalTeamID": "3245",
 				"NationalTeamName": "Dawlat Qatar",
-				"RatingScores": "18782"
+				"RatingScores": "13372"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "146",
 				"NationalTeamID": "3254",
 				"NationalTeamName": "Cameroon",
-				"RatingScores": "12280"
+				"RatingScores": "17186"
 			},
 			{
 				"Dress": "G020302",
 				"LeagueId": "79",
 				"NationalTeamID": "3144",
 				"NationalTeamName": "Saudi Arabia",
-				"RatingScores": "12207"
+				"RatingScores": "7412"
 			},
 			{
 				"Dress": "N030301",
 				"LeagueId": "80",
 				"NationalTeamID": "3148",
 				"NationalTeamName": "Tounes",
-				"RatingScores": "4097"
+				"RatingScores": "5054"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "134",
 				"NationalTeamID": "3230",
 				"NationalTeamName": "Oman",
-				"RatingScores": "17584"
+				"RatingScores": "20574"
 			},
 			{
 				"Dress": "N010301",
 				"LeagueId": "120",
 				"NationalTeamID": "3202",
 				"NationalTeamName": "Lubnan",
-				"RatingScores": "22222"
+				"RatingScores": "12048"
 			},
 			{
 				"Dress": "N040404",
 				"LeagueId": "124",
 				"NationalTeamID": "3212",
 				"NationalTeamName": "Barbados",
-				"RatingScores": "9287"
+				"RatingScores": "8576"
 			},
 			{
 				"Dress": "N030503",
 				"LeagueId": "76",
 				"NationalTeamID": "3132",
 				"NationalTeamName": "Føroyar",
-				"RatingScores": "8990"
+				"RatingScores": "7323"
 			},
 			{
 				"Dress": "N020302",
 				"LeagueId": "93",
 				"NationalTeamID": "3164",
 				"NationalTeamName": "Northern Ireland",
-				"RatingScores": "8935"
+				"RatingScores": "8355"
 			},
 			{
 				"Dress": "N030303",
 				"LeagueId": "137",
 				"NationalTeamID": "3236",
 				"NationalTeamName": "Ghana",
-				"RatingScores": "14367"
+				"RatingScores": "8606"
 			},
 			{
 				"Dress": "N050505",
 				"LeagueId": "55",
 				"NationalTeamID": "3085",
 				"NationalTeamName": "Pilipinas",
-				"RatingScores": "8240"
+				"RatingScores": "5307"
 			},
 			{
 				"Dress": "N010301",
 				"LeagueId": "54",
 				"NationalTeamID": "3084",
 				"NationalTeamName": "Indonesia",
-				"RatingScores": "9564"
+				"RatingScores": "9055"
 			},
 			{
 				"Dress": "N212101",
 				"LeagueId": "37",
 				"NationalTeamID": "3020",
 				"NationalTeamName": "România",
-				"RatingScores": "23788"
+				"RatingScores": "24062"
 			},
 			{
 				"Dress": "J051911",
 				"LeagueId": "88",
 				"NationalTeamID": "3152",
 				"NationalTeamName": "República Dominicana",
-				"RatingScores": "17016"
+				"RatingScores": "14609"
 			},
 			{
 				"Dress": "G060303",
 				"LeagueId": "89",
 				"NationalTeamID": "3140",
 				"NationalTeamName": "Cyprus",
-				"RatingScores": "5746"
+				"RatingScores": "4783"
 			},
 			{
 				"Dress": "K010301",
 				"LeagueId": "47",
 				"NationalTeamID": "3036",
 				"NationalTeamName": "Singapore",
-				"RatingScores": "14402"
+				"RatingScores": "8871"
 			},
 			{
 				"Dress": "N050321",
 				"LeagueId": "105",
 				"NationalTeamID": "3186",
 				"NationalTeamName": "Andorra",
-				"RatingScores": "22487"
+				"RatingScores": "19503"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "147",
 				"NationalTeamID": "3256",
 				"NationalTeamName": "Cuba",
-				"RatingScores": "14931"
+				"RatingScores": "12548"
 			},
 			{
 				"Dress": "G070707",
 				"LeagueId": "107",
 				"NationalTeamID": "3184",
 				"NationalTeamName": "Guatemala",
-				"RatingScores": "12208"
+				"RatingScores": "4565"
 			},
 			{
 				"Dress": "N020302",
 				"LeagueId": "118",
 				"NationalTeamID": "3196",
 				"NationalTeamName": "Algérie",
-				"RatingScores": "9122"
+				"RatingScores": "8664"
 			},
 			{
 				"Dress": "N010304",
 				"LeagueId": "133",
 				"NationalTeamID": "3228",
 				"NationalTeamName": "Al Yaman",
-				"RatingScores": "15320"
+				"RatingScores": "8429"
 			},
 			{
 				"Dress": "N050505",
 				"LeagueId": "100",
 				"NationalTeamID": "3168",
 				"NationalTeamName": "El Salvador",
-				"RatingScores": "19873"
+				"RatingScores": "8060"
 			},
 			{
 				"Dress": "N050505",
 				"LeagueId": "127",
 				"NationalTeamID": "3220",
 				"NationalTeamName": "Al Kuwayt",
-				"RatingScores": "11227"
+				"RatingScores": "6091"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "110",
 				"NationalTeamID": "3194",
 				"NationalTeamName": "Trinidad & Tobago",
-				"RatingScores": "16799"
+				"RatingScores": "10465"
 			},
 			{
 				"Dress": "H202001",
 				"LeagueId": "139",
 				"NationalTeamID": "3240",
 				"NationalTeamName": "Bénin",
-				"RatingScores": "12331"
+				"RatingScores": "8529"
 			},
 			{
 				"Dress": "N050105",
 				"LeagueId": "117",
 				"NationalTeamID": "3204",
 				"NationalTeamName": "Liechtenstein",
-				"RatingScores": "8182"
+				"RatingScores": "9748"
 			},
 			{
 				"Dress": "F160511",
 				"LeagueId": "15",
 				"NationalTeamID": "3009",
 				"NationalTeamName": "Oceania",
-				"RatingScores": "9726"
+				"RatingScores": "20517"
 			},
 			{
 				"Dress": "N010501",
 				"LeagueId": "119",
 				"NationalTeamID": "3200",
 				"NationalTeamName": "Mongol Uls",
-				"RatingScores": "13802"
+				"RatingScores": "9194"
 			},
 			{
 				"Dress": "N050105",
 				"LeagueId": "60",
 				"NationalTeamID": "3100",
 				"NationalTeamName": "Chinese Taipei",
-				"RatingScores": "17572"
+				"RatingScores": "13850"
 			},
 			{
 				"Dress": "N050305",
 				"LeagueId": "22",
 				"NationalTeamID": "3028",
 				"NationalTeamName": "Nippon",
-				"RatingScores": "13230"
+				"RatingScores": "14960"
 			},
 			{
 				"Dress": "G050102",
 				"LeagueId": "129",
 				"NationalTeamID": "3218",
 				"NationalTeamName": "Azərbaycan",
-				"RatingScores": "8994"
+				"RatingScores": "9518"
 			},
 			{
 				"Dress": "N010101",
 				"LeagueId": "131",
 				"NationalTeamID": "3226",
 				"NationalTeamName": "Crna Gora",
-				"RatingScores": "10172"
+				"RatingScores": "5887"
 			},
 			{
 				"Dress": "N030303",
 				"LeagueId": "128",
 				"NationalTeamID": "3216",
 				"NationalTeamName": "Al Iraq",
-				"RatingScores": "8275"
+				"RatingScores": "8958"
 			},
 			{
 				"Dress": "N010401",
 				"LeagueId": "135",
 				"NationalTeamID": "3232",
 				"NationalTeamName": "Moçambique",
-				"RatingScores": "12002"
+				"RatingScores": "8145"
 			},
 			{
 				"Dress": "G040404",
 				"LeagueId": "83",
 				"NationalTeamID": "3142",
 				"NationalTeamName": "United Arab Emirates",
-				"RatingScores": "12763"
+				"RatingScores": "7787"
 			},
 			{
 				"Dress": "I060406",
 				"LeagueId": "45",
 				"NationalTeamID": "3040",
 				"NationalTeamName": "Malaysia",
-				"RatingScores": "8886"
+				"RatingScores": "7959"
 			},
 			{
 				"Dress": "K080501",
 				"LeagueId": "122",
 				"NationalTeamID": "3206",
 				"NationalTeamName": "Hayastan",
-				"RatingScores": "27364"
+				"RatingScores": "12365"
 			},
 			{
 				"Dress": "N020301",
 				"LeagueId": "6",
 				"NationalTeamID": "3005",
 				"NationalTeamName": "México",
-				"RatingScores": "19280"
+				"RatingScores": "8594"
 			},
 			{
 				"Dress": "N060606",
 				"LeagueId": "31",
 				"NationalTeamID": "3017",
 				"NationalTeamName": "Prathet Thai",
-				"RatingScores": "13830"
+				"RatingScores": "17752"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "149",
 				"NationalTeamID": "3297",
 				"NationalTeamName": "São Tomé e Príncipe",
-				"RatingScores": "12045"
+				"RatingScores": "17813"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "151",
 				"NationalTeamID": "3299",
 				"NationalTeamName": "Comoros",
-				"RatingScores": "19815"
+				"RatingScores": "11422"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "152",
 				"NationalTeamID": "3300",
 				"NationalTeamName": "Sri Lanka",
-				"RatingScores": "18932"
+				"RatingScores": "12958"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "153",
 				"NationalTeamID": "3301",
 				"NationalTeamName": "Curaçao",
-				"RatingScores": "13379"
+				"RatingScores": "7569"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "154",
 				"NationalTeamID": "3302",
 				"NationalTeamName": "Guam",
-				"RatingScores": "7253"
+				"RatingScores": "7878"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "155",
 				"NationalTeamID": "3303",
 				"NationalTeamName": "RD Congo",
-				"RatingScores": "10527"
+				"RatingScores": "5861"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "156",
 				"NationalTeamID": "3298",
 				"NationalTeamName": "Ītyōṗṗyā",
-				"RatingScores": "5487"
+				"RatingScores": "9357"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "157",
 				"NationalTeamID": "3304",
 				"NationalTeamName": "Saint Vincent",
-				"RatingScores": "20243"
+				"RatingScores": "9127"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "158",
 				"NationalTeamID": "3305",
 				"NationalTeamName": "Belize",
-				"RatingScores": "11534"
+				"RatingScores": "17027"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "159",
 				"NationalTeamID": "3306",
 				"NationalTeamName": "Madagasikara",
-				"RatingScores": "22599"
+				"RatingScores": "23114"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "160",
 				"NationalTeamID": "3307",
 				"NationalTeamName": "Botswana",
-				"RatingScores": "13452"
+				"RatingScores": "17588"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "161",
 				"NationalTeamID": "3308",
 				"NationalTeamName": "Myanmar",
-				"RatingScores": "20040"
+				"RatingScores": "11451"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "162",
 				"NationalTeamID": "3309",
 				"NationalTeamName": "Zambia",
-				"RatingScores": "7951"
+				"RatingScores": "14193"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "163",
 				"NationalTeamID": "3310",
 				"NationalTeamName": "San Marino",
-				"RatingScores": "17850"
+				"RatingScores": "15932"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "164",
 				"NationalTeamID": "3311",
 				"NationalTeamName": "Haiti",
-				"RatingScores": "8846"
+				"RatingScores": "17353"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "165",
 				"NationalTeamID": "3312",
 				"NationalTeamName": "Puerto Rico",
-				"RatingScores": "11435"
+				"RatingScores": "12808"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "166",
 				"NationalTeamID": "3313",
 				"NationalTeamName": "Grenada",
-				"RatingScores": "6064"
+				"RatingScores": "6464"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "167",
 				"NationalTeamID": "3315",
 				"NationalTeamName": "Burkina Faso",
-				"RatingScores": "7188"
+				"RatingScores": "5932"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "168",
 				"NationalTeamID": "3317",
 				"NationalTeamName": "Nepal",
-				"RatingScores": "6847"
+				"RatingScores": "6411"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "169",
 				"NationalTeamID": "3319",
 				"NationalTeamName": "Guyana",
-				"RatingScores": "5148"
+				"RatingScores": "5386"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "170",
 				"NationalTeamID": "3321",
 				"NationalTeamName": "Tahiti",
-				"RatingScores": "4104"
+				"RatingScores": "4989"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "171",
 				"NationalTeamID": "3323",
 				"NationalTeamName": "Guinée",
-				"RatingScores": "4322"
+				"RatingScores": "4972"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "172",
 				"NationalTeamID": "3325",
 				"NationalTeamName": "Bahamas",
-				"RatingScores": "3213"
+				"RatingScores": "5522"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "173",
 				"NationalTeamID": "3327",
 				"NationalTeamName": "Rwanda",
-				"RatingScores": "2973"
+				"RatingScores": "4089"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "174",
 				"NationalTeamID": "3329",
 				"NationalTeamName": "Saint Kitts and Nevis",
-				"RatingScores": "486"
+				"RatingScores": "2512"
 			},
 			{
 				"Dress": "N000000",
 				"LeagueId": "175",
 				"NationalTeamID": "3331",
 				"NationalTeamName": "Guinea Ecuatorial",
-				"RatingScores": "97"
+				"RatingScores": "2389"
+			},
+			{
+				"Dress": "N000000",
+				"LeagueId": "176",
+				"NationalTeamID": "3333",
+				"NationalTeamName": "Gibraltar",
+				"RatingScores": "0"
+			},
+			{
+				"Dress": "N000000",
+				"LeagueId": "177",
+				"NationalTeamID": "3335",
+				"NationalTeamName": "Bhutan",
+				"RatingScores": "570"
 			}
 		],
 		"UserID": "13992846",

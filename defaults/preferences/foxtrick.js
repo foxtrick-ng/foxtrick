@@ -1,7 +1,7 @@
 /* eslint-disable */
 // @ts-nocheck
 pref("extensions.foxtrick.prefs.CopyPostingStyle", "ht-ml");
-pref("extensions.foxtrick.prefs.version", "0.19.0");
+pref("extensions.foxtrick.prefs.version", "0.20.0");
 pref("extensions.foxtrick.prefs.branch", "dev");
 pref("extensions.foxtrick.prefs.disableOnStage", false);
 pref("extensions.foxtrick.prefs.disableTemporary", false);
@@ -97,8 +97,6 @@ pref("extensions.foxtrick.prefs.module.ExtraShortcuts.AddLeft.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.AddSpace.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.FoxTrickPrefs.enabled", true);
-pref("extensions.foxtrick.prefs.module.ExtraShortcuts.Latehome.enabled", false);
-pref("extensions.foxtrick.prefs.module.ExtraShortcuts.No9.enabled", false);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.Prefs.enabled", false);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.Stage.enabled", false);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.Supporterstats.enabled", false);
@@ -310,7 +308,6 @@ pref("extensions.foxtrick.prefs.module.NewMail.NotifyForumSound_text", 'foxtrick
 pref("extensions.foxtrick.prefs.module.NewMail.NotifyMail.enabled", true);
 pref("extensions.foxtrick.prefs.module.NewMail.NotifyMailSound.enabled", false);
 pref("extensions.foxtrick.prefs.module.NewMail.NotifyMailSound_text", 'foxtrick://resources/sounds/DingLing.wav');
-pref("extensions.foxtrick.prefs.module.NotifyChromeVersion.enabled", true);
 pref("extensions.foxtrick.prefs.module.NtPeek.enabled", true);
 pref("extensions.foxtrick.prefs.module.OldStyleFace.enabled", false);
 pref("extensions.foxtrick.prefs.module.OriginalFace.ColouredYouth.enabled", false);
@@ -355,6 +352,8 @@ pref("extensions.foxtrick.prefs.module.Reporter.sendSession.enabled", true);
 pref("extensions.foxtrick.prefs.module.ReLiveLinks.enabled", true);
 pref("extensions.foxtrick.prefs.module.ReLiveLinks.Live.enabled", true);
 pref("extensions.foxtrick.prefs.module.ReLiveLinks.ReLive.enabled", true);
+pref("extensions.foxtrick.prefs.module.ReLiveLinks.AddRoundToLive.enabled", true);
+pref("extensions.foxtrick.prefs.module.ReLiveLinks.HideHTAddRound.enabled", true);
 pref("extensions.foxtrick.prefs.module.SafeForWork.enabled", false);
 pref("extensions.foxtrick.prefs.module.SafeForWork.icon", "https://www.google.com/favicon.ico");
 pref("extensions.foxtrick.prefs.module.SafeForWork.title", "What is the ultimate answer to the ultimate question of Life, The Universe, and Everything? It is %s");

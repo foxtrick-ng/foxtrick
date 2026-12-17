@@ -164,6 +164,10 @@ Foxtrick.modules.U21LastMatch = {
 	run: function(doc) {
 		const module = this;
 
+		// No U21 teams in HFI (yet)
+		if (Foxtrick.Pages.All.isHFI(doc))
+			return;
+
 		var isYouthPlayerDetailsPage = Foxtrick.isPage(doc, 'youthPlayerDetails');
 		var isSeniorPlayerDetailsPage = Foxtrick.isPage(doc, 'playerDetails');
 		var isPlayersPage = Foxtrick.isPage(doc, 'allPlayers');
@@ -300,8 +304,13 @@ Foxtrick.modules.U21LastMatch = {
 			container.dataset.value = String(dateWhen22.getTime());
 			container.dataset.valueString = `${wcNum}:${matchNumber}`;
 
-			let element = player.playerNode.querySelector('.flex') || player.playerNode.lastChild;
-			Foxtrick.insertAfter(container, element);
+			let element = player.playerNode.querySelector('.flex'); // only used in non-legacy pages
+			if (element) {
+				Foxtrick.insertAfter(container, element);
+			} else {
+				let element = player.playerNode.querySelector('.borderSeparator') || player.playerNode.lastChild;
+				Foxtrick.insertBefore(container, element);
+			}
 		}
 	},
 };

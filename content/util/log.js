@@ -724,7 +724,7 @@ Foxtrick.log.Reporter = {
 		const tags = {};
 		for (const desc of tagDescriptors) {
 			if (desc.needsDoc && 
-				(!document || document.URL?.match('extension://.+background.html'))) continue;
+				(typeof document === 'undefined' || document.URL?.match('extension://.+background.html'))) continue;
 
 			let value;
 			try {
@@ -1056,6 +1056,11 @@ Foxtrick.reportError = function(err, options) {
 	try {
 		if (!Foxtrick.Prefs.isModuleOptionEnabled('Reporter', 'reportError'))
 			return;
+
+		// Temporarily sample rate limit error messages at 10%
+		// TODO: remove this once message filtering is in place
+		if (Math.random() >= 0.1)
+			return null;
 
 		const reporter = Foxtrick.log.Reporter;
 		if (!reporter)

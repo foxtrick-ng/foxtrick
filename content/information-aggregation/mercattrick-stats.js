@@ -4,6 +4,9 @@ Foxtrick.modules['MercattrickStats'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.INFORMATION_AGGREGATION,
 	PAGES: ['transferSearchResult'],
 	OPTIONS: ['enableTLPage'],
+	PERMISSIONS: {
+		module: { origins: ['https://api.mercattrick.com/*'] }
+	},
 
 	CSS: Foxtrick.InternalPath + 'resources/css/mercattrick-stats.css',
 	IMAGES: {
@@ -18,9 +21,10 @@ Foxtrick.modules['MercattrickStats'] = {
 	/**
 	 * @param	{document}	doc
 	 */
-	run: function(doc) {
+	run: async function(doc) {
 		if (Foxtrick.isPage(doc, 'transferSearchResult') &&
-			Foxtrick.Prefs.isModuleOptionEnabled('MercattrickStats', 'enableTLPage')) {
+			Foxtrick.Prefs.isModuleOptionEnabled('MercattrickStats', 'enableTLPage') &&
+			await Foxtrick.Prefs.isModuleOptionPermitted(this, 'module')) {
 			// no other pages for now
 			this.runTL(doc);
 		}
@@ -48,6 +52,7 @@ Foxtrick.modules['MercattrickStats'] = {
 		if (!data)
 			return;
 
+		const isLegacy = Foxtrick.Pages.All.isLegacy(doc);
 		Foxtrick.forEach((p) => {
 			const statObj = data.find(obj => obj.id === p.id);
 			const filters = statObj ? statObj.filters_count : 0;
@@ -85,8 +90,13 @@ Foxtrick.modules['MercattrickStats'] = {
 			container.dataset.filters = filters;
 			container.dataset.bookmarks = bookmarks;
 
-			let entity = p.playerNode.querySelector('.transferPlayerInfo');
-			entity.appendChild(container);
+			if (isLegacy) {
+				const insertPoint = p.playerNode.querySelector('.borderSeparator') || p.playerNode.lastChild;
+				Foxtrick.insertBefore(container, insertPoint);
+			} else {
+				let entity = p.playerNode.querySelector('.transferPlayerInfo');
+				entity.appendChild(container);
+			}
 		}, playerNodes);
 	},
 };

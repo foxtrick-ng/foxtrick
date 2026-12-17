@@ -264,13 +264,20 @@ Foxtrick.modules.MatchIncome = {
 				sum += prices[type] * visitors[type];
 		}
 
+		let isHFI = Foxtrick.Pages.All.isHFI(doc);
+		if (isHFI === null)
+			return;
+
+		if (isHFI)
+			sum = Math.round(sum * 0.75);  // match income 25% less in HFI matches
+
 		let isNeutral = Foxtrick.Pages.Match.isNeutral(doc);
-		let isQalification = Foxtrick.Pages.Match.isQualification(doc);
+		let isQualification = Foxtrick.Pages.Match.isQualification(doc);
 		let isCup = Foxtrick.Pages.Match.isCup(doc);
 		let isFriendly = Foxtrick.Pages.Match.isFriendly(doc);
 
 		// eslint-disable-next-line no-nested-ternary, no-magic-numbers
-		const PRICE_Q = isFriendly || isQalification || isNeutral ? 0.5 : isCup ? 0.67 : 1;
+		const PRICE_Q = isFriendly || isQualification || isNeutral ? 0.5 : isCup ? 0.67 : 1;
 
 		Foxtrick.util.currency.detect(doc).then(function(curr) {
 			addIncome(table, 'income', sum, curr);
