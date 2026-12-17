@@ -845,6 +845,7 @@ Foxtrick.Pages.Match.makeAvatar = function(shirtDiv, avatarXml, scale) {
 		eyes: [60, 60],
 		mouths: [50, 50],
 		goatees: [70, 70],
+		beards: [92, 123],
 		noses: [70, 70],
 		hair: [92, 123],
 		necks: [92, 123],
@@ -904,6 +905,14 @@ Foxtrick.Pages.Match.makeAvatar = function(shirtDiv, avatarXml, scale) {
 			[width, height] = img.naturalWidth != 0 ?
 				[Math.round(img.naturalWidth / FACTOR), Math.round(img.naturalHeight / FACTOR)]
 				: sizes.map(s => Math.round(s / FACTOR));
+
+			if (img.naturalWidth == 0) {
+				// not in the browser cache yet: the actual size is only known after loading
+				img.addEventListener('load', () => {
+					img.width = Math.round(img.naturalWidth / FACTOR);
+					img.height = Math.round(img.naturalHeight / FACTOR);
+				}, { once: true });
+			}
 		}
 
 		let styleString = '';
