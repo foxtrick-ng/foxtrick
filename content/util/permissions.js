@@ -87,6 +87,79 @@ Foxtrick.containsPermission = function(types, callback) {
 	callback(true);
 };
 
+/**
+ * List requested permissions that the extension manifest does not declare,
+ * as either required or optional. Undeclared permissions can never be
+ * granted, so prompting the user for them is pointless.
+ *
+ * Returns an empty list if the manifest's permissions are unavailable.
+ *
+ * @param {{permissions?: string[], origins?: string[]}} types
+ * @returns {string[]} undeclared permissions and origins
+ */
+Foxtrick.getUndeclaredPermissions = function(types) {
+	const manifest = Foxtrick.Manifest;
+	if (!manifest || !Array.isArray(manifest.permissions))
+		return [];
+
+	const declared = [
+		...manifest.permissions,
+		...manifest.optional_permissions || [],
+		...manifest.host_permissions || [],
+		...manifest.optional_host_permissions || [],
+	];
+	const isHost = p => p === '<all_urls>' || p.includes('://');
+	const hosts = declared.filter(isHost);
+	const apis = declared.filter(p => !isHost(p));
+
+	const parse = function(pattern) {
+		const match = /^(\*|[a-z-]+):\/\/([^/]*)(\/.*)$/.exec(pattern);
+		return match ? { scheme: match[1], host: match[2], path: match[3] } : null;
+	};
+
+	// whether declared match pattern d covers every URL matched by requested pattern r
+	const covers = function(d, r) {
+		if (d === '<all_urls>')
+			return true;
+
+		const dp = parse(d), rp = parse(r);
+		if (!dp || !rp)
+			return false;
+
+		const schemeOk = dp.scheme === rp.scheme ||
+			dp.scheme === '*' && (rp.scheme === 'http' || rp.scheme === 'https');
+
+		let hostOk;
+		if (dp.host === '*') {
+			hostOk = true;
+		}
+		else if (dp.host.startsWith('*.')) {
+			const base = dp.host.slice(2);
+			const rBase = rp.host.startsWith('*.') ? rp.host.slice(2) : rp.host;
+			hostOk = rBase === base || rBase.endsWith('.' + base);
+		}
+		else {
+			hostOk = dp.host === rp.host;
+		}
+
+		const escaped = dp.path.split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&'));
+		const pathOk = new RegExp('^' + escaped.join('.*') + '$').test(rp.path);
+
+		return schemeOk && hostOk && pathOk;
+	};
+
+	const undeclared = [];
+	for (const origin of types && types.origins || []) {
+		if (!hosts.some(d => covers(d, origin)))
+			undeclared.push(origin);
+	}
+	for (const permission of types && types.permissions || []) {
+		if (!apis.includes(permission))
+			undeclared.push(permission);
+	}
+	return undeclared;
+};
+
 // Needs to be invoked by user gesture, such as an onclick handler
 Foxtrick.requestPermission = function(types, callback) {
 	if (Foxtrick.platform == 'Chrome') {

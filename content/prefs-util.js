@@ -563,10 +563,22 @@ Foxtrick.Prefs.getNeededPermissions = function() {
 					return Foxtrick.Prefs.isModuleOptionEnabled(moduleName, optionName);
 				});
 
-				if (enabledModules.length > 0)
-					resolve({ modules: enabledModules, types: item.types });
-				else
+				if (enabledModules.length === 0) {
 					resolve(null);
+					return;
+				}
+
+				// an undeclared permission can't be requested from prefs, so
+				// prompting would leave the user with a Note they can't clear
+				const undeclared = Foxtrick.getUndeclaredPermissions(item.types);
+				if (undeclared.length > 0) {
+					Foxtrick.log(new Error('getNeededPermissions: ' + enabledModules.join(', ') +
+						' check permissions missing from manifest: ' + undeclared.join(', ')));
+					resolve(null);
+					return;
+				}
+
+				resolve({ modules: enabledModules, types: item.types });
 			});
 		});
 	});
