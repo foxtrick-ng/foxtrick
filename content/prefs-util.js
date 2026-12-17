@@ -542,8 +542,8 @@ Foxtrick.Prefs.getNeededPermissions = function() {
 			}
 
 			Foxtrick.containsPermission(item.types, function(granted) {
-				// treat undefined as granted: works around MV3 service worker
-				// message channel issues where responseCallback is never called
+				// only prompt on an explicit denial; an unknown state still
+				// disables features through isModuleOptionPermitted
 				if (granted !== false) {
 					resolve(null);
 					return;
@@ -594,13 +594,8 @@ Foxtrick.Prefs.isModuleOptionPermitted = async function(module, option) {
 		if (typeof perm !== 'object' || !Array.isArray(perm.origins) || perm.origins.length <= 0)
 			throw new Error(`invalid option permission: ${option}.`);
 
-		return await new Promise((resolve, reject) => {
-			Foxtrick.containsPermission(perm, p => {
-				if (p.error)
-					reject(new Error(p.error));
-				else
-					resolve(!!p);
-				});
+		return await new Promise((resolve) => {
+			Foxtrick.containsPermission(perm, granted => resolve(granted === true));
 		});
 	} catch (e) {
 		const msg = 'Error: isModuleOptionPermitted - ' + e.message;

@@ -835,7 +835,7 @@ Foxtrick.modules['YouthSkills'] = {
 		// get skills from HY
 		let hy = { origins: ['https://*.hattrick-youthclub.org/*'] };
 		Foxtrick.containsPermission(hy, async (perm) => {
-			if (!perm) {
+			if (perm !== true) {
 				Foxtrick.log('Permission missing!');
 				finalize(null, 'permission');
 				return;

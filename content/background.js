@@ -532,10 +532,12 @@ Foxtrick.loader.background.browserLoad = async function() {
 
 		// from permissions.js
 		this.requests.containsPermission = ({ types }, sender, sendResponse) => {
-			// @param origin - permission origin to check
-			// @callback boolean wether permission is set or not
-				Foxtrick.containsPermission(types, sendResponse);
-				return true; // async
+			// @param types - permissions/origins to check
+			// @callback { granted } or { __permError }, logged by the content script
+			Foxtrick.queryPermission(types, function({ granted, error }) {
+				sendResponse(error ? { __permError: error } : { granted });
+			});
+			return true; // async
 		};
 
 		// TODO
