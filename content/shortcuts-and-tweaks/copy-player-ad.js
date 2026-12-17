@@ -520,7 +520,7 @@ Foxtrick.modules.CopyPlayerAd = {
 				Foxtrick.containsPermission(hyPerm, async perm => resolve(perm));
 			});
 
-			if (!perm)
+			if (perm !== true)
 				return disableAndExit(); // no browser {origins:} permission
 			if (!(await Foxtrick.api.hy.isHYUser()))
 				return disableAndExit(); // not an hyc user
