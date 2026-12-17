@@ -40,20 +40,42 @@ function visitLink() {
 	shutDown();
 }
 
+/**
+ * Ask the page in the active tab to reload so that the changed option
+ * takes effect, then close the popup.
+ *
+ * The page does not reload if there is unsent text on it (see loader-chrome.js).
+ * The new value is sent to the background before the page is asked to reload,
+ * so the reloaded page already gets it.
+ */
+function reloadPageAndClose() {
+	chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+		if (!tab) {
+			window.close();
+			return;
+		}
+		chrome.tabs.sendMessage(tab.id, { req: 'reloadPage' }, () => {
+			// no receiver on pages Foxtrick does not run on
+			void chrome.runtime.lastError;
+			window.close();
+		});
+	});
+}
+
 function toggleEnabled() {
 	var checked = document.getElementById('foxtrick-toolbar-deactivate').checked;
 	Foxtrick.Prefs.setBool('disableTemporary', checked);
-	window.close();
+	reloadPageAndClose();
 }
 function toggleHighlight() {
 	var checked = document.getElementById('foxtrick-toolbar-highlight').checked;
 	Foxtrick.Prefs.setBool('featureHighlight', checked);
-	window.close();
+	reloadPageAndClose();
 }
 function toggleTranslationKeys() {
 	var checked = document.getElementById('foxtrick-toolbar-translationKeys').checked;
 	Foxtrick.Prefs.setBool('translationKeys', checked);
-	window.close();
+	reloadPageAndClose();
 }
 
 function clearCache() {
