@@ -29,15 +29,15 @@ function shutDown() {
 	window.close();
 }
 
-function finishPopupAction(pending, control, key) {
+function finishPopupAction(pending, control, key, onSuccess = shutDown) {
 	if (!pending) {
-		shutDown();
+		onSuccess();
 		return;
 	}
 
 	if (control)
 		control.disabled = true;
-	void pending.then(shutDown, error => {
+	void pending.then(onSuccess, error => {
 		Foxtrick.log('popup: action failed', error);
 		if (control) {
 			control.disabled = false;
@@ -57,7 +57,7 @@ function savePrefAndClose(key, value, control) {
 	const pending = Foxtrick.Prefs.applyChanges({ set: { [key]: value } });
 	if (!pending)
 		Foxtrick.Prefs.setBool(key, value);
-	finishPopupAction(pending, control, key);
+	finishPopupAction(pending, control, key, reloadPageAndClose);
 }
 
 function visitLink() {
@@ -69,6 +69,28 @@ function visitLink() {
 		return false;
 	}
 	shutDown();
+}
+
+/**
+ * Ask the page in the active tab to reload so that the changed option
+ * takes effect, then close the popup.
+ *
+ * The page does not reload if there is unsent text on it (see loader-chrome.js).
+ * Call it only after the new value has been saved, so that the reloaded page
+ * already gets it.
+ */
+function reloadPageAndClose() {
+	chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+		if (!tab) {
+			window.close();
+			return;
+		}
+		chrome.tabs.sendMessage(tab.id, { req: 'reloadPage' }, () => {
+			// no receiver on pages Foxtrick does not run on
+			void chrome.runtime.lastError;
+			window.close();
+		});
+	});
 }
 
 function toggleEnabled() {
