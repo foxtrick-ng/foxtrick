@@ -18,6 +18,35 @@ if (!Foxtrick.loader)
 
 Foxtrick.loader.chrome = {};
 
+/**
+ * Reload the page unless it has text that has not been sent yet,
+ * e.g. an unfinished forum post.
+ */
+Foxtrick.loader.chrome.reloadPage = function() {
+	let hasUnsentText = [...document.querySelectorAll('textarea')]
+		.some(t => t.value !== t.defaultValue);
+	if (!hasUnsentText)
+		document.location.reload();
+};
+
+/**
+ * Reload a page restored from the back/forward cache if any of the toolbar
+ * popup options has changed since the page was loaded.
+ */
+Foxtrick.loader.chrome.reloadIfOutdated = function() {
+	const OPTIONS = ['disableTemporary', 'featureHighlight', 'translationKeys'];
+
+	chrome.storage.local.get(OPTIONS, (stored) => {
+		if (chrome.runtime.lastError)
+			return;
+
+		// options are off by default and default values are not stored
+		let isOutdated = OPTIONS.some(o => !!stored[o] !== !!Foxtrick.Prefs.getBool(o));
+		if (isOutdated)
+			Foxtrick.loader.chrome.reloadPage();
+	});
+};
+
 // invoked when an allowed HTML document (as defined by eg manifest.json) is load started
 // starts the content instances for chrome/safari (one per tab/peg. not persistant)
 Foxtrick.loader.chrome.docLoadStart = function() {
@@ -41,6 +70,20 @@ Foxtrick.loader.chrome.docLoadStart = function() {
 
 		if (!Foxtrick.isHtUrl(document.location.href) || Foxtrick.isExcluded(document))
 			return;
+
+		window.addEventListener('pageshow', function(ev) {
+			if (ev.persisted)
+				LOADER.reloadIfOutdated();
+		});
+
+		// an option was changed in the toolbar popup
+		Foxtrick.SB.ext.onRequest.addListener((request, _, sendResponse) => {
+			if (request.req !== 'reloadPage')
+				return;
+
+			sendResponse();
+			LOADER.reloadPage();
+		});
 
 		var DOMContentLoaded = false;
 		var LocalResourcesLoaded = false;
