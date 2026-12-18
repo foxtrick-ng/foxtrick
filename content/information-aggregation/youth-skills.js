@@ -733,6 +733,36 @@ Foxtrick.modules['YouthSkills'] = {
 				}
 			}
 
+			/**
+			 * Add specialty icons to the player list in the sidebar.
+			 *
+			 * HT leaves the specialty cell empty if the specialty is unknown.
+			 */
+			const addSidebarSpecialties = function() {
+				/** @type {NodeListOf<HTMLAnchorElement>} */
+				const links = doc.querySelectorAll('.sidebarBox table.indent td:first-child > a');
+				for (const link of links) {
+					const player = json[Foxtrick.getUrlParam(link.href, 'YouthPlayerId')];
+					const specialty = player?.speciality; // HY TYPO
+					if (!specialty)
+						continue;
+
+					// skip if specialty known on HT or already added
+					const specCell = link.closest('tr').cells[1];
+					if (!specCell?.matches('.right.middle') || specCell.childElementCount)
+						continue;
+
+					const glyph = createSpecGlyph(specialty);
+					Foxtrick.addClass(glyph, 'ft-hy-spec');
+					glyph.title += `\n${Foxtrick.L10n.getString('YouthSkills.newSpecialty')}`;
+					glyph.setAttribute('aria-label', glyph.title);
+
+					const span = Foxtrick.createFeaturedElement(doc, module, 'span');
+					span.appendChild(glyph);
+					specCell.appendChild(span);
+				}
+			};
+
 			/** @type {HTMLElement[]} */
 			let specContainers;
 			if (isPlayerDetails && isLegacy)
@@ -742,6 +772,9 @@ Foxtrick.modules['YouthSkills'] = {
 
 			if (!isPerfView)
 				addSpecialties(specContainers);
+
+			if (!isPlayerDetails)
+				addSidebarSpecialties();
 		};
 
 
