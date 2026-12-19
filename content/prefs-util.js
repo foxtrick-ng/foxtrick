@@ -827,8 +827,26 @@ Foxtrick.Prefs.parsePrefs = function(string, eachCb) {
  * Prefs must be organized one per line.
  *
  * @param {string} string
+ * @returns {Promise<void>|undefined} Worker confirmation for MV3 pages; otherwise loads synchronously.
  */
 Foxtrick.Prefs.load = function(string) {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.platform === 'Chrome' &&
+	    Foxtrick.context === 'content' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		return new Promise((resolve, reject) => {
+			chrome.runtime.sendMessage({ req: 'loadPrefs', prefs: string }, response => {
+				const lastError = chrome.runtime.lastError;
+				if (lastError)
+					reject(new Error(lastError.message));
+				else if (response?.ok !== true)
+					reject(new Error(response?.error ?? 'No confirmation from background'));
+				else
+					resolve();
+			});
+		});
+	}
+
 	this.parsePrefs(string, function(key, value) {
 		// skip old version
 		if (key === 'oldVersion')
@@ -839,6 +857,7 @@ Foxtrick.Prefs.load = function(string) {
 	});
 
 	this.setBool('preferences.updated', true);
+	return undefined;
 };
 
 /**
