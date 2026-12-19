@@ -181,6 +181,74 @@ Foxtrick.modules.FixLinks = {
 		}, matchLinks);
 	},
 
+	/**
+	 * Get the edition of the NT tournament a match belongs to.
+	 *
+	 * One edition lasts two HT seasons: continental cup, then World Cup
+	 * together with Nations Cup. U21 editions start one season after NT ones.
+	 *
+	 * @param  {document}          doc
+	 * @param  {HTMLAnchorElement} link tournament link next to the match date
+	 * @return {number?}
+	 */
+	getNtEdition: function(doc, link) {
+		const SEASONS_PER_EDITION = 2;
+		const NT_OFFSET = 12;
+		const U21_OFFSET = 13;
+
+		const teamId = Foxtrick.Pages.Match.getHomeTeamId(doc);
+		const leagues = Object.values(Foxtrick.XMLData.League);
+
+		let offset;
+		if (leagues.some(l => Number(l.NationalTeamId) === teamId))
+			offset = NT_OFFSET;
+		else if (leagues.some(l => Number(l.U20TeamId) === teamId)) // NOTE: remains != U21
+			offset = U21_OFFSET;
+		else
+			return null;
+
+		// there is no .date in the new view: use the closest container with a date
+		let box = link.parentElement;
+		while (box && !Foxtrick.util.time.hasTime(box.textContent))
+			box = box.parentElement;
+
+		let userDate = box && Foxtrick.util.time.getDateFromText(box.textContent);
+		if (!userDate)
+			return null;
+
+		// old finals were played on the last day of the season
+		let date = Foxtrick.util.time.toHT(doc, userDate) || userDate;
+		let { season } = Foxtrick.util.time.gregorianToHT(date);
+
+		return Math.floor((season - offset) / SEASONS_PER_EDITION);
+	},
+
+	/**
+	 * HT links NT matches to the current edition of the tournament.
+	 * Link to the edition the match was played in instead.
+	 *
+	 * @param {document} doc
+	 */
+	fixNtTournamentLinks: function(doc) {
+		/** @type {NodeListOf<HTMLAnchorElement>} */
+		let links = doc.querySelectorAll('#mainBody a[href*="/Tournament.aspx?" i]');
+		if (!links.length || !Foxtrick.Pages.Match.isNT(doc))
+			return;
+
+		if (Foxtrick.Pages.Match.isPrematch(doc) || Foxtrick.Pages.Match.inProgress(doc))
+			return;
+
+		for (let link of links) {
+			let cupId = parseInt(Foxtrick.getUrlParam(link.href, 'tournamentId'), 10);
+			if (!cupId)
+				continue;
+
+			let edition = this.getNtEdition(doc, link);
+			if (edition)
+				link.href = `/World/WorldCup/Cup.aspx?cupId=${cupId}&season=${edition}`;
+		}
+	},
+
 	/** @param {document} doc */
 	parseMatchesPage: function(doc) {
 		const module = this;
@@ -340,6 +408,7 @@ Foxtrick.modules.FixLinks = {
 		if (Foxtrick.isPage(doc, 'match')) {
 			// this might be a bit annoying as it causes match page to reload
 			this.parseMatchPage(doc);
+			this.fixNtTournamentLinks(doc);
 		}
 		else if (Foxtrick.isPage(doc, ['matches', 'matchesCup', 'matchesArchive'])) {
 			this.parseMatchesPage(doc);
@@ -353,5 +422,11 @@ Foxtrick.modules.FixLinks = {
 		else if (Foxtrick.isPage(doc, ['players', 'youthPlayers'])) {
 			this.parsePlayers(doc);
 		}
+	},
+
+	/** @param {document} doc */
+	change: function(doc) {
+		if (Foxtrick.isPage(doc, 'match'))
+			this.fixNtTournamentLinks(doc);
 	},
 };
