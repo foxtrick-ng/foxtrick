@@ -1280,16 +1280,29 @@ function initMainTab() {
 	}
 
 	// load preferences
-	var prefLoadDo = document.getElementById('pref-load-do');
-	if (prefLoadDo) {
+	const prefLoadDo = document.getElementById('pref-load-do');
+	if (prefLoadDo instanceof HTMLButtonElement) {
 		prefLoadDo.addEventListener('click', function() {
-			var prefLoadText = document.getElementById('pref-load-text');
-			if (prefLoadText) {
-				Foxtrick.Prefs.load(prefLoadText.value);
+			const prefLoadText = document.getElementById('pref-load-text');
+			if (!(prefLoadText instanceof HTMLTextAreaElement))
+				return;
+
+			const finishImport = () => {
 				prefLoadText.value = '';
+				window.location.reload();
+			};
+			const pendingImport = Foxtrick.Prefs.load(prefLoadText.value);
+			if (!pendingImport) {
+				finishImport();
+				return;
 			}
 
-			window.location.reload();
+			prefLoadDo.disabled = true;
+			pendingImport.then(finishImport, error => {
+				Foxtrick.log('preferences: import failed', error);
+				prefLoadDo.disabled = false;
+				notice(Foxtrick.L10n.getString('prefs.feedback.loadFailed'));
+			});
 		});
 	}
 
