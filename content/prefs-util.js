@@ -260,6 +260,38 @@ Foxtrick.Prefs.setAny = function(key, value) {
 		throw new TypeError('Type error: value is ' + type);
 };
 
+/**
+ * Apply preference changes and wait for MV3 storage confirmation.
+ *
+ * @param {{set?: Record<string, *>, remove?: string[]}} changes
+ * @returns {Promise<void>|undefined}
+ */
+Foxtrick.Prefs.applyChanges = function(changes) {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.platform === 'Chrome' &&
+	    Foxtrick.context === 'content' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		return new Promise((resolve, reject) => {
+			chrome.runtime.sendMessage({ req: 'updatePrefs', ...changes }, response => {
+				const lastError = chrome.runtime.lastError;
+				if (lastError)
+					reject(new Error(lastError.message));
+				else if (response?.ok !== true)
+					reject(new Error(response?.error ?? 'No confirmation from background'));
+				else
+					resolve();
+			});
+		});
+	}
+
+	for (const [key, value] of Object.entries(changes.set || {}))
+		this.setAny(key, value);
+	for (const key of changes.remove || [])
+		this.deleteValue(key);
+	this.setBool('preferences.updated', true);
+	return undefined;
+};
+
 // ----------------------- list functions ----------------------------
 
 // List are sets of numbered settings which contain titles
@@ -834,17 +866,12 @@ Foxtrick.Prefs.load = function(string) {
 	    Foxtrick.platform === 'Chrome' &&
 	    Foxtrick.context === 'content' &&
 	    Foxtrick.Manifest.manifest_version === 3) {
-		return new Promise((resolve, reject) => {
-			chrome.runtime.sendMessage({ req: 'loadPrefs', prefs: string }, response => {
-				const lastError = chrome.runtime.lastError;
-				if (lastError)
-					reject(new Error(lastError.message));
-				else if (response?.ok !== true)
-					reject(new Error(response?.error ?? 'No confirmation from background'));
-				else
-					resolve();
-			});
+		const changes = { set: {} };
+		this.parsePrefs(string, (key, value) => {
+			if (key !== 'oldVersion')
+				changes.set[key] = value;
 		});
+		return this.applyChanges(changes);
 	}
 
 	this.parsePrefs(string, function(key, value) {

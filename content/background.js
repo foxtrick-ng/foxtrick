@@ -370,76 +370,78 @@ Foxtrick.loader.background.browserLoad = async function() {
 			if (key == 'htLanguage')
 				Foxtrick.L10n.init();
 		};
-		// Confirm the MV3 import only after storage succeeds so the prefs page can safely reload.
-		this.requests.loadPrefs = function({ prefs }, sender, sendResponse) {
-			const importPrefs = async () => {
-				if (typeof prefs !== 'string')
-					throw new TypeError('Preferences import must be text');
+		const applyPrefsChanges = async ({ set = {}, remove = [] }) => {
+			if (!set || typeof set !== 'object' || Array.isArray(set))
+				throw new TypeError('Preference changes must be an object');
+			if (!Array.isArray(remove) || remove.some(key => typeof key !== 'string' || !key))
+				throw new TypeError('Preference removals must be an array of keys');
 
-				const imported = new Map();
-				Foxtrick.Prefs.parsePrefs(prefs, (key, value) => {
-					if (key === 'oldVersion')
-						return;
-
-					switch (typeof value) {
-						case 'string':
-							value = Foxtrick.Prefs.__cleanString(value);
-							break;
-						case 'number':
-							value = Foxtrick.Prefs.__cleanInt(value);
-							break;
-						case 'boolean':
-							value = Foxtrick.Prefs.__cleanBool(value);
-							break;
-						default:
-							throw new TypeError('Unsupported preference value type');
-					}
-					imported.set(key, value);
-				});
-				imported.set('preferences.updated', true);
-
-				const [defaults] = Foxtrick.Prefs.clone();
-				const values = new Map();
-				const keysToRemove = [];
-				const [, user] = Foxtrick.Prefs.clone();
-				for (const [key, value] of imported) {
-					if (defaults[key] === value)
-						keysToRemove.push(key);
-					else
-						values.set(key, value);
+			const imported = new Map();
+			for (const [key, value] of Object.entries(set)) {
+				if (!key || !['string', 'number', 'boolean'].includes(typeof value))
+					throw new TypeError(`Invalid preference change: ${key}`);
+				switch (typeof value) {
+					case 'string':
+						imported.set(key, Foxtrick.Prefs.__cleanString(value));
+						break;
+					case 'number':
+						imported.set(key, Foxtrick.Prefs.__cleanInt(value));
+						break;
+					case 'boolean':
+						imported.set(key, Foxtrick.Prefs.__cleanBool(value));
+						break;
 				}
+			}
+			imported.set('preferences.updated', true);
 
-				const storageCall = (method, argument) => new Promise((resolve, reject) => {
-					chrome.storage.local[method](argument, () => {
-						const error = chrome.runtime.lastError;
-						if (error)
-							reject(new Error(error.message));
-						else
-							resolve();
-					});
-				});
+			const [defaults] = Foxtrick.Prefs.clone();
+			const values = new Map();
+			const keysToRemove = new Set(remove);
+			for (const [key, value] of imported) {
+				keysToRemove.delete(key);
+				if (defaults[key] === value)
+					keysToRemove.add(key);
+				else
+					values.set(key, value);
+			}
 
-				if (values.size)
-					await storageCall('set', Object.fromEntries(values));
-				if (keysToRemove.length)
-					await storageCall('remove', keysToRemove);
-
-				for (const [key, value] of imported) {
-					if (defaults[key] === value)
-						delete user[key];
+			const storageCall = (method, argument) => new Promise((resolve, reject) => {
+				chrome.storage.local[method](argument, () => {
+					const error = chrome.runtime.lastError;
+					if (error)
+						reject(new Error(error.message));
 					else
-						user[key] = value;
-				}
-			};
+						resolve();
+				});
+			});
+			if (values.size)
+				await storageCall('set', Object.fromEntries(values));
+			if (keysToRemove.size)
+				await storageCall('remove', [...keysToRemove]);
 
-			queuePrefsUpdate(importPrefs)
+			const [currentDefaults, user] = Foxtrick.Prefs.clone();
+			for (const key of keysToRemove)
+				delete user[key];
+			for (const [key, value] of imported) {
+				if (currentDefaults[key] === value)
+					delete user[key];
+				else
+					user[key] = value;
+			}
+			if (imported.has('htLanguage'))
+				Foxtrick.L10n.init();
+		};
+
+		this.requests.updatePrefs = function(request, sender, sendResponse) {
+			queuePrefsUpdate(() => applyPrefsChanges(request))
 				.then(() => sendResponse({ ok: true }))
 				.catch(error => {
-					Foxtrick.log('preferences: import failed', error);
+					Foxtrick.log('preferences: update failed', error);
 					sendResponse({ error: String(error.message || error) });
 				});
 			return true;
 		};
+
 		this.requests.deleteValue = function({ key }) {
 			Foxtrick.Prefs.deleteValue(key);
 
