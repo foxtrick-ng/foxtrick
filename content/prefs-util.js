@@ -284,11 +284,6 @@ Foxtrick.Prefs.applyChanges = function(changes) {
 		});
 	}
 
-	for (const [key, value] of Object.entries(changes.set || {}))
-		this.setAny(key, value);
-	for (const key of changes.remove || [])
-		this.deleteValue(key);
-	this.setBool('preferences.updated', true);
 	return undefined;
 };
 
@@ -665,6 +660,23 @@ Foxtrick.Prefs.isPrefSetting = function(key) {
  * @return {boolean}
  */
 Foxtrick.Prefs.restore = function() {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.platform === 'Chrome' &&
+	    Foxtrick.context === 'content' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		return new Promise((resolve, reject) => {
+			chrome.runtime.sendMessage({ req: 'clearPrefs' }, response => {
+				const lastError = chrome.runtime.lastError;
+				if (lastError)
+					reject(new Error(lastError.message));
+				else if (response?.ok !== true)
+					reject(new Error(response?.error ?? 'No confirmation from background'));
+				else
+					resolve();
+			});
+		});
+	}
+
 	if (Foxtrick.arch == 'Gecko') {
 		if (Foxtrick.context === 'background') {
 			try {
@@ -718,6 +730,18 @@ Foxtrick.Prefs.restore = function() {
  * @return {boolean}
  */
 Foxtrick.Prefs.disableAllModules = function() {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.platform === 'Chrome' &&
+	    Foxtrick.context === 'content' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		const set = {};
+		for (const key of this.getAllKeysOfBranch('module')) {
+			if (/enabled$/.test(key))
+				set[key] = false;
+		}
+		return this.applyChanges({ set });
+	}
+
 	try {
 		var keys = this.getAllKeysOfBranch('module');
 

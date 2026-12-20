@@ -45,6 +45,21 @@ function notice(msg) {
 	}
 }
 
+function reloadAfterPrefsAction(button, pending) {
+	const reload = () => window.location.reload();
+	if (!pending || typeof pending.then !== 'function') {
+		reload();
+		return;
+	}
+
+	button.disabled = true;
+	pending.then(reload, error => {
+		Foxtrick.log('preferences: save failed', error);
+		button.disabled = false;
+		notice(Foxtrick.L10n.getString('prefs.feedback.saveFailed'));
+	});
+}
+
 function baseURI() {
 	return window.location.href.replace(/#.*$/, '');
 }
@@ -1311,10 +1326,7 @@ function initMainTab() {
 	if (prefStoredRestore) {
 		prefStoredRestore.addEventListener('click', function() {
 			if (Foxtrick.confirmDialog(Foxtrick.L10n.getString('prefs.restoreDefault.ask'))) {
-
-				Foxtrick.Prefs.restore();
-
-				window.location.reload();
+				reloadAfterPrefsAction(prefStoredRestore, Foxtrick.Prefs.restore());
 			}
 		});
 	}
@@ -1328,6 +1340,12 @@ function initMainTab() {
 			var delToken = Foxtrick.L10n.getString('prefs.deleteToken.ask').replace('%s', teamId);
 			if (Foxtrick.confirmDialog(delToken)) {
 				var keys = Foxtrick.Prefs.getAllKeysOfBranch('oauth.' + teamId);
+				const pending = Foxtrick.Prefs.applyChanges({ remove: keys });
+				if (pending) {
+					reloadAfterPrefsAction(prefDeleteToken, pending);
+					return;
+				}
+
 				for (var key of keys) {
 					Foxtrick.Prefs.deleteValue(key);
 				}
@@ -1344,9 +1362,7 @@ function initMainTab() {
 			if (Foxtrick.confirmDialog(Foxtrick.L10n.getString('prefs.disableAllModules.ask'))) {
 
 				Foxtrick.log('preferences: disable all');
-				Foxtrick.Prefs.disableAllModules();
-
-				window.location.reload();
+				reloadAfterPrefsAction(prefStoredDisable, Foxtrick.Prefs.disableAllModules());
 			}
 		});
 	}

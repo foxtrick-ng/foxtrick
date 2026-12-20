@@ -449,6 +449,27 @@ Foxtrick.loader.background.browserLoad = async function() {
 				Foxtrick.L10n.init();
 		};
 		this.requests.clearPrefs = function(request, sender, sendResponse) {
+			if (Foxtrick.Manifest.manifest_version == 3) {
+				queuePrefsUpdate(async () => {
+					await new Promise((resolve, reject) => {
+						chrome.storage.local.clear(() => {
+							let error = chrome.runtime.lastError;
+							if (error)
+								reject(new Error(error.message));
+							else
+								resolve();
+						});
+					});
+					await updateResources();
+				})
+					.then(() => sendResponse({ ok: true }))
+					.catch(error => {
+						Foxtrick.log('preferences: restore failed', error);
+						sendResponse({ error: String(error.message || error) });
+					});
+				return true;
+			}
+
 			try {
 				Foxtrick.Prefs.restore();
 
