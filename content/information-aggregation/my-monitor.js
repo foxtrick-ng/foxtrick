@@ -310,8 +310,23 @@ Foxtrick.modules.MyMonitor = {
 			 */
 			var sortAndReload = function(order) {
 				return function() {
-					Foxtrick.Prefs.setModuleValue('MyMonitor', order);
-					this.ownerDocument.location.reload();
+					let doc = this.ownerDocument;
+					const pending = Foxtrick.Prefs.applyChanges({
+						set: { 'module.MyMonitor.value': order },
+					});
+					if (!pending) {
+						Foxtrick.Prefs.setModuleValue('MyMonitor', order);
+						doc.location.reload();
+						return;
+					}
+
+					return pending.then(
+						() => doc.location.reload(),
+						error => {
+							Foxtrick.log('MyMonitor: sort preference save failed', error);
+							Foxtrick.util.note.add(doc, Foxtrick.L10n.getString('prefs.feedback.saveFailed'));
+						},
+					);
 				};
 			};
 
