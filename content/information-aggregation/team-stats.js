@@ -171,6 +171,7 @@ Foxtrick.modules.TeamStats = {
 			var twoYellowCards = 0;
 			var injured = 0;
 			var injuredWeeks = 0;
+			var hasUnknownInjury = false;
 			var bruised = 0;
 			var totalAgreeability = 0;
 			var totalAggressiveness = 0;
@@ -215,7 +216,11 @@ Foxtrick.modules.TeamStats = {
 
 				if (current.injuredWeeks) {
 					++injured;
-					injuredWeeks += current.injuredWeeks;
+					// README: injuries of unknown length are parsed as Infinity
+					if (current.injuredWeeks === Infinity)
+						hasUnknownInjury = true;
+					else
+						injuredWeeks += current.injuredWeeks;
 				}
 				if (current.bruised)
 					++bruised;
@@ -486,7 +491,11 @@ Foxtrick.modules.TeamStats = {
 						data.textContent = String(injured);
 						data.appendChild(doc.createTextNode(' ('));
 						let weeks = doc.createElement('strong');
-						weeks.textContent = String(injuredWeeks);
+						if (hasUnknownInjury)
+							weeks.textContent = injuredWeeks ? `${injuredWeeks} + \u221e` : '\u221e';
+						else
+							weeks.textContent = String(injuredWeeks);
+
 						data.appendChild(weeks);
 						data.appendChild(doc.createTextNode(')'));
 
@@ -501,6 +510,9 @@ Foxtrick.modules.TeamStats = {
 						/** @type {Record<number, number>} */
 						let leageCounts = {};
 						for (let player of playerList) {
+							if (player.hidden)
+								continue;
+
 							let id = player.currentLeagueId || player.countryId;
 							if (typeof id !== 'undefined') {
 								if (typeof leageCounts[id] === 'undefined')
