@@ -1385,8 +1385,7 @@ function initMainTab() {
 	var prefStoredClearCache = document.getElementById('pref-stored-clear-cache');
 	if (prefStoredClearCache) {
 		prefStoredClearCache.addEventListener('click', function() {
-			Foxtrick.clearCaches();
-			window.location.reload();
+			reloadAfterPrefsAction(prefStoredClearCache, Foxtrick.clearCaches());
 		});
 	}
 }

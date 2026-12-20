@@ -374,9 +374,21 @@ Foxtrick.lazyProp(Foxtrick, 'branch', function() {
  * Clear all caches
  */
 Foxtrick.clearCaches = function() {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		return Promise.all([
+			Foxtrick.session.deleteBranch(''),
+			Foxtrick.storage.deleteBranch(''),
+			Foxtrick.cache.clear(),
+		]);
+	}
+
 	Foxtrick.sessionDeleteBranch('');
 	Foxtrick.localDeleteBranch('');
-	Foxtrick.cache.clear();
+	const pending = Foxtrick.cache.clear();
+	if (pending)
+		void pending.catch(Foxtrick.catch('clearCaches'));
+	return undefined;
 };
 
 /**

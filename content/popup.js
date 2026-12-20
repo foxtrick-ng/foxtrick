@@ -29,6 +29,24 @@ function shutDown() {
 	window.close();
 }
 
+function finishPopupAction(pending) {
+	if (!pending) {
+		shutDown();
+		return;
+	}
+
+	void pending.then(shutDown, error => {
+		Foxtrick.log('popup: action failed', error);
+		let notice = document.getElementById('foxtrick-action-error');
+		if (!notice) {
+			notice = document.createElement('p');
+			notice.id = 'foxtrick-action-error';
+			document.getElementById('main').appendChild(notice);
+		}
+		notice.textContent = Foxtrick.L10n.getString('prefs.feedback.saveFailed');
+	});
+}
+
 function visitLink() {
 	if (chrome.tabs?.create) {
 		let url = this.href;
@@ -57,8 +75,7 @@ function toggleTranslationKeys() {
 }
 
 function clearCache() {
-	Foxtrick.clearCaches();
-	window.close();
+	finishPopupAction(Foxtrick.clearCaches());
 }
 
 function openPrefs() {

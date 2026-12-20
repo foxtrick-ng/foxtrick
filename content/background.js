@@ -639,7 +639,16 @@ Foxtrick.loader.background.browserLoad = async function() {
 		};
 
 		// from load.js
-		this.requests.cacheClear = () => Foxtrick.cache.clear();
+		this.requests.cacheClear = function(request, sender, sendResponse) {
+			const pending = Foxtrick.cache.clear();
+			if (pending && typeof pending.then === 'function') {
+				void pending.then(
+					() => sendResponse({ ok: true }),
+					error => sendResponse({ error: String(error.message || error) }),
+				);
+				return true;
+			}
+		};
 
 		// from misc.js
 		this.requests.cookiesGet = function({ key, name }, sender, sendResponse) {
