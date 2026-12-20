@@ -137,6 +137,13 @@ Foxtrick.loader.background.browserLoad = async function() {
 		/** @type {Record<string, number>} */
 		var plFormByLocale = {};
 
+		let prefsUpdateQueue = Promise.resolve();
+		let queuePrefsUpdate = function(update) {
+			let pending = prefsUpdateQueue.then(update);
+			prefsUpdateQueue = pending.catch(() => {});
+			return pending;
+		};
+
 		let updateResources = async function(reInit) {
 			// init resources
 			await Foxtrick.entry.init(reInit);
@@ -160,7 +167,20 @@ Foxtrick.loader.background.browserLoad = async function() {
 				plFormByLocale[localeCode] = Foxtrick.L10n.plForm;
 			}
 
-			Foxtrick.Prefs.deleteValue('preferences.updated');
+			if (Foxtrick.Manifest.manifest_version == 3) {
+				const [, user] = Foxtrick.Prefs.clone();
+				delete user['preferences.updated'];
+				await new Promise((resolve, reject) => {
+					chrome.storage.local.remove('preferences.updated', () => {
+						let error = chrome.runtime.lastError;
+						if (error)
+							reject(new Error(error.message));
+						else
+							resolve();
+					});
+				});
+			} else
+				Foxtrick.Prefs.deleteValue('preferences.updated');
 		};
 
 		await updateResources();
@@ -192,6 +212,20 @@ Foxtrick.loader.background.browserLoad = async function() {
 		// pageLoad: on HT pages for chrome/safari
 		// scriptLoad: once per tab for Fennec
 		this.requests.pageLoad = function(request, sender, sendResponse) {
+			if (Foxtrick.Manifest.manifest_version == 3) {
+				queuePrefsUpdate(async () => {
+					if (Foxtrick.Prefs.getBool('preferences.updated')) {
+						Foxtrick.log('Preference update detected - updating resource dictionary.');
+						await updateResources(true);
+					}
+					sendResponse(buildResource());
+				}).catch(error => {
+					Foxtrick.log('Preference update failed', error);
+					sendResponse(Foxtrick.jsonError(error));
+				});
+				return true;
+			}
+
 			// access user setting directly here, since getBool uses a copy
 			// which needs updating just here
 			const arch = Foxtrick.arch;
@@ -364,9 +398,10 @@ Foxtrick.loader.background.browserLoad = async function() {
 				});
 				imported.set('preferences.updated', true);
 
-				const [defaults, user] = Foxtrick.Prefs.clone();
+				const [defaults] = Foxtrick.Prefs.clone();
 				const values = new Map();
 				const keysToRemove = [];
+				const [, user] = Foxtrick.Prefs.clone();
 				for (const [key, value] of imported) {
 					if (defaults[key] === value)
 						keysToRemove.push(key);
@@ -397,7 +432,7 @@ Foxtrick.loader.background.browserLoad = async function() {
 				}
 			};
 
-			importPrefs()
+			queuePrefsUpdate(importPrefs)
 				.then(() => sendResponse({ ok: true }))
 				.catch(error => {
 					Foxtrick.log('preferences: import failed', error);
