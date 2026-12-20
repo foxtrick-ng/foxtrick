@@ -473,6 +473,26 @@ function revokePermissions() {
 	if (Foxtrick.platform !== 'Chrome' || !('permissions' in chrome))
 	    return;
 
+	if (Foxtrick.Manifest.manifest_version === 3) {
+		return Promise.all(neededPermissions.map(needed => new Promise((resolve, reject) => {
+			chrome.permissions.remove(needed.types, result => {
+				const lastError = chrome.runtime.lastError;
+				if (lastError) {
+					reject(new Error(lastError.message));
+					return;
+				}
+				for (const module of needed.modules) {
+					var id = getElementIdFromOption(module);
+					var el = document.querySelector(id);
+					if (el)
+						el.setAttribute('permission-granted', 'false');
+					Foxtrick.log('Permission removed:', module, result);
+				}
+				resolve(result);
+			});
+		})));
+	}
+
 	var revokeModulePermission = function(needed) {
 		chrome.permissions.remove(needed.types, function(result) {
 			for (var module of needed.modules) {
@@ -1374,9 +1394,7 @@ function initMainTab() {
 			if (Foxtrick.confirmDialog(Foxtrick.L10n.getString('prefs.revokePermissions.ask'))) {
 
 				Foxtrick.log('preferences: revoke permissions');
-				revokePermissions();
-
-				window.location.reload();
+				reloadAfterPrefsAction(prefRevokePermissions, revokePermissions());
 			}
 		});
 	}
