@@ -29,14 +29,20 @@ function shutDown() {
 	window.close();
 }
 
-function finishPopupAction(pending) {
+function finishPopupAction(pending, control, key) {
 	if (!pending) {
 		shutDown();
 		return;
 	}
 
+	if (control)
+		control.disabled = true;
 	void pending.then(shutDown, error => {
 		Foxtrick.log('popup: action failed', error);
+		if (control) {
+			control.disabled = false;
+			control.checked = Foxtrick.Prefs.getBool(key);
+		}
 		let notice = document.getElementById('foxtrick-action-error');
 		if (!notice) {
 			notice = document.createElement('p');
@@ -45,6 +51,13 @@ function finishPopupAction(pending) {
 		}
 		notice.textContent = Foxtrick.L10n.getString('prefs.feedback.saveFailed');
 	});
+}
+
+function savePrefAndClose(key, value, control) {
+	const pending = Foxtrick.Prefs.applyChanges({ set: { [key]: value } });
+	if (!pending)
+		Foxtrick.Prefs.setBool(key, value);
+	finishPopupAction(pending, control, key);
 }
 
 function visitLink() {
@@ -60,18 +73,15 @@ function visitLink() {
 
 function toggleEnabled() {
 	var checked = document.getElementById('foxtrick-toolbar-deactivate').checked;
-	Foxtrick.Prefs.setBool('disableTemporary', checked);
-	window.close();
+	savePrefAndClose('disableTemporary', checked, this);
 }
 function toggleHighlight() {
 	var checked = document.getElementById('foxtrick-toolbar-highlight').checked;
-	Foxtrick.Prefs.setBool('featureHighlight', checked);
-	window.close();
+	savePrefAndClose('featureHighlight', checked, this);
 }
 function toggleTranslationKeys() {
 	var checked = document.getElementById('foxtrick-toolbar-translationKeys').checked;
-	Foxtrick.Prefs.setBool('translationKeys', checked);
-	window.close();
+	savePrefAndClose('translationKeys', checked, this);
 }
 
 function clearCache() {
