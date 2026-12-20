@@ -6,6 +6,47 @@
 
 'use strict';
 
+/** @returns {boolean} Whether this content page uses the MV3 service worker. */
+function needsMv3Ack() {
+	return Foxtrick.arch === 'Sandboxed' &&
+		Foxtrick.platform === 'Chrome' &&
+		Foxtrick.Manifest.manifest_version === 3 &&
+		Foxtrick.context === 'content';
+}
+
+/**
+ * @param {HTMLButtonElement|HTMLInputElement} button
+ * @param {MouseEvent} event
+ * @param {() => unknown} save
+ * @returns {false|undefined}
+ */
+function saveBeforeHtSubmit(button, event, save) {
+	if (button.dataset.ftSaveAndSubmit === '1') {
+		delete button.dataset.ftSaveAndSubmit;
+		return;
+	}
+
+	event.preventDefault();
+	if (button.dataset.ftSavePending === '1')
+		return false;
+
+	button.dataset.ftSavePending = '1';
+	button.disabled = true;
+	void Promise.resolve().then(save).then(() => {
+		button.disabled = false;
+		delete button.dataset.ftSavePending;
+		button.dataset.ftSaveAndSubmit = '1';
+		button.click();
+	}, error => {
+		button.disabled = false;
+		delete button.dataset.ftSavePending;
+		Foxtrick.log('CopyYouth: could not save before Hattrick submit', error);
+		Foxtrick.util.note.add(button.ownerDocument,
+			Foxtrick.L10n.getString('prefs.feedback.saveFailed'));
+	});
+	return false;
+}
+
 Foxtrick.modules.CopyYouth = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.SHORTCUTS_AND_TWEAKS,
 	PAGES: ['youthTraining', 'youthPlayerDetails', 'youthOverview'],
@@ -163,10 +204,14 @@ Foxtrick.modules.CopyYouth = {
 		let readBtn = Foxtrick.getButton(doc, 'ReadAll');
 		if (readBtn) {
 			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'AutoSendTrainingReportToHY')) {
-				let readBtn = Foxtrick.getButton(doc, 'ReadAll');
-				Foxtrick.onClick(readBtn, function() {
+				Foxtrick.onClick(readBtn, function(ev) {
 					Foxtrick.log('Marked');
-					Foxtrick.sessionSet('YouthClub.sendTrainingReport', true);
+					if (!needsMv3Ack()) {
+						Foxtrick.sessionSet('YouthClub.sendTrainingReport', true);
+						return;
+					}
+					return saveBeforeHtSubmit(this, ev,
+						() => Foxtrick.session.set('YouthClub.sendTrainingReport', true));
 				});
 			}
 			return;
@@ -314,10 +359,12 @@ Foxtrick.modules.CopyYouth = {
 
 				// only when clicking the reject btn
 				if (sendToHY && typeof sendToHY == 'boolean') {
-					(async () => {
+					return (async () => {
 						let isUser = await Foxtrick.api.hy.isHYUser();
-						if (!isUser)
+						if (!isUser) {
+							info.dataset.ftInProgress = '0';
 							return;
+						}
 
 						Foxtrick.log('HY user, sending rejected call to HY');
 						await sendScoutCallToHY();
@@ -351,7 +398,13 @@ Foxtrick.modules.CopyYouth = {
 
 				let reject = Foxtrick.L10n.getString('module.CopyYouth.AutoSendRejectedToHY.desc');
 				rejectButton.title = reject;
-				Foxtrick.onClick(rejectButton, () => copyReport(true));
+				Foxtrick.onClick(rejectButton, function(ev) {
+					if (!needsMv3Ack()) {
+						void copyReport(true);
+						return;
+					}
+					return saveBeforeHtSubmit(this, ev, () => copyReport(true));
+				});
 
 				// DEBUG: fake link, used to simulate sending data to HY
 				// without actually rejecting the player
@@ -373,7 +426,12 @@ Foxtrick.modules.CopyYouth = {
 			}
 
 			// setting the cookie in case of pull
-			Foxtrick.onClick(acceptButton, () => Foxtrick.cookies.set('for_hty', { pull: true }));
+			Foxtrick.onClick(acceptButton, function(ev) {
+				if (!needsMv3Ack())
+					return Foxtrick.cookies.set('for_hty', { pull: true });
+				return saveBeforeHtSubmit(this, ev, () =>
+					Foxtrick.cookies.set('for_hty', { pull: true }));
+			});
 
 			// DEBUG
 			// let fakeAccept = doc.createElement('a');
@@ -453,9 +511,14 @@ Foxtrick.modules.CopyYouth = {
 		if (!changeBtn || training.length != 2)
 			return;
 
-		Foxtrick.onClick(changeBtn, (ev) => {
-			Foxtrick.session.set('YouthClub.sendTrainingChange', true)
-				.catch(Foxtrick.catch(module));
+		Foxtrick.onClick(changeBtn, function(ev) {
+			if (!needsMv3Ack()) {
+				Foxtrick.session.set('YouthClub.sendTrainingChange', true)
+					.catch(Foxtrick.catch(module));
+				return;
+			}
+			return saveBeforeHtSubmit(this, ev,
+				() => Foxtrick.session.set('YouthClub.sendTrainingChange', true));
 		});
 
 		(async () => {
