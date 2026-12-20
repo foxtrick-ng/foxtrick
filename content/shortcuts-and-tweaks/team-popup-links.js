@@ -179,7 +179,7 @@ Foxtrick.modules['TeamPopupLinks'] = {
 		const module = this;
 		const MODULE_NAME = module.MODULE_NAME;
 
-		const TEAM_RE = /Club\/(Default\.aspx)?\?TeamID=/i;
+		const TEAM_RE = /Club\/(Default\.aspx)?\?TeamID=\d/i;
 		const MANAGER_RE = /Club\/Manager\/(Default\.aspx)?\?UserID=/i;
 		const FORUM_RE = /Forum\/(Default\.aspx)?\?/i;
 		const TEAM_ID_TAG = /\[teamid\]/i;
