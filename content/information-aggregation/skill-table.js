@@ -1714,21 +1714,42 @@ Foxtrick.modules.SkillTable = {
 						// eslint-disable-next-line no-invalid-this
 						let doc = this.ownerDocument;
 						let fullType = getFullType(doc);
+						const set = {};
 
 						for (let opt of ['FrozenColumns', 'FullNames']) {
 							let check = /** @type {HTMLInputElement} */
 								(doc.getElementById(`ft-skilltable-${opt}Check`));
-
-							Foxtrick.Prefs.setModuleEnableState(`SkillTable.${opt}`, check.checked);
+							set[`module.SkillTable.${opt}.enabled`] = check.checked;
 						}
 
 						let tableDiv = doc.getElementById(TABLE_DIV_ID);
 						let inputs = tableDiv.getElementsByTagName('input');
+						let type = fullTypeToString(fullType);
 						Foxtrick.forEach(function(input) {
-							setColumnEnabled(fullType, input.id, input.checked);
+							set[`module.SkillTable.${type}.${input.id}`] = input.checked;
 						}, inputs);
 
-						doc.location.reload();
+						const pending = Foxtrick.Prefs.applyChanges({ set });
+						if (!pending) {
+							for (let opt of ['FrozenColumns', 'FullNames']) {
+								let check = /** @type {HTMLInputElement} */
+									(doc.getElementById(`ft-skilltable-${opt}Check`));
+								Foxtrick.Prefs.setModuleEnableState(`SkillTable.${opt}`, check.checked);
+							}
+							Foxtrick.forEach(function(input) {
+								setColumnEnabled(fullType, input.id, input.checked);
+							}, inputs);
+							doc.location.reload();
+							return;
+						}
+
+						return pending.then(
+							() => doc.location.reload(),
+							error => {
+								Foxtrick.log('SkillTable: preference save failed', error);
+								Foxtrick.util.note.add(doc, Foxtrick.L10n.getString('prefs.feedback.saveFailed'));
+							},
+						);
 					});
 					actionDiv.appendChild(save);
 
