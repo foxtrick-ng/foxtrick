@@ -69,7 +69,8 @@ Foxtrick.modules['LinksMatch'] = {
 		var customLinkSet = this.MODULE_NAME;
 
 		if (isPlayed) {
-			hasNewSidebar = true;
+			// the new match page has no report sidebar: fall back to the regular one
+			hasNewSidebar = !!doc.querySelector('.reportHighlights');
 			if (isYouth) {
 				types = ['playedyouthmatchlink'];
 				customLinkSet += '.youth.played';
