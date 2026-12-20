@@ -339,6 +339,24 @@ span.flag img {
 	vertical-align: middle;
 }
 
+/* custom link form in the narrow left menu */
+.subMenuBox #ft-edit-links {
+	padding: 5px;
+}
+.subMenuBox #ft-new-link-table {
+	table-layout: fixed;
+	width: 100%;
+}
+.subMenuBox #ft-edit-links input,
+.subMenuBox #ft-edit-links select {
+	box-sizing: border-box;
+	max-width: 100%;
+}
+/* hide the native file name label: there is no room for it */
+.subMenuBox #ft-edit-links input[type="file"] {
+	color: transparent;
+}
+
 .ft-last-login-diff {
 	margin-left: 10px;
 }

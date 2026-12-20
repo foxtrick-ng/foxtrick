@@ -22,9 +22,8 @@ if (!Foxtrick.util.links)
  * @param {HTMLElement} ownBoxBody
  * @param {string}      customLinkSet
  * @param {LinkArgs}    info
- * @param {boolean}     hasNewSidebar
  */
-Foxtrick.util.links.add = function(ownBoxBody, customLinkSet, info, hasNewSidebar) {
+Foxtrick.util.links.add = function(ownBoxBody, customLinkSet, info) {
 	try {
 		var doc = ownBoxBody.ownerDocument;
 
@@ -67,22 +66,17 @@ Foxtrick.util.links.add = function(ownBoxBody, customLinkSet, info, hasNewSideba
 
 		Foxtrick.stopObserver(doc);
 
-		const l10nBoxHeader = Foxtrick.L10n.getString('links.boxheader');
 		const l10nCustomLinkTitle = Foxtrick.L10n.getString('links.custom.addpersonallink');
 		const l10nRemoveTitle = Foxtrick.L10n.getString('links.custom.remove');
 
-		let sidebarCls = hasNewSidebar ? 'div.ft-newSidebarBox' : 'div.sidebarBox';
-		let headerTag = hasNewSidebar ? 'h4' : 'h2';
-		let allDivs = doc.querySelectorAll(sidebarCls);
-		Foxtrick.any(function(sidebar) {
-			let header = sidebar.querySelector(headerTag);
-			if (header.textContent != l10nBoxHeader)
-				return false;
+		// the box may be in any column: start from our own content
+		let box = ownBoxBody.closest('#ft-links-box');
+		let header = box && box.querySelector('h2, h4');
+		if (header) {
 			let parentNode = /**@type {HTMLElement}*/(header.parentNode);
 			parentNode.setAttribute('aria-label', parentNode.title = l10nCustomLinkTitle);
 			Foxtrick.onClick(parentNode, headerClick);
-			return true;
-		}, allDivs);
+		}
 
 		let allLinks = ownBoxBody.querySelectorAll('a');
 		let containers = Foxtrick.map(function(link) {
@@ -741,7 +735,7 @@ Foxtrick.util.links.run = function(doc, module) {
 
 		// append custom links last
 		let customLinkSet = o.customLinkSet || module.MODULE_NAME;
-		Foxtrick.util.links.add(box, customLinkSet, info, o.hasNewSidebar);
+		Foxtrick.util.links.add(box, customLinkSet, info);
 
 	}).catch(Foxtrick.catch('links.run.custom'));
 
