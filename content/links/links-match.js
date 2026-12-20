@@ -13,6 +13,7 @@ Foxtrick.modules['LinksMatch'] = {
 		'playedyouthmatchlink',
 		'nextmatchlink',
 		'matchlink',
+		'youthmatchlistlink',
 	],
 	/**
 	 * return HTML for FT prefs
@@ -85,8 +86,9 @@ Foxtrick.modules['LinksMatch'] = {
 			customLinkSet += '.coming';
 		}
 		else {
-			// upcoming youth matches don't have this functionality for now
-			return;
+			// no dedicated link type for upcoming youth matches: use the match list links
+			types = ['youthmatchlistlink'];
+			customLinkSet += '.youth.coming';
 		}
 
 		return {
