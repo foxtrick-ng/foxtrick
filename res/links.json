@@ -19,6 +19,10 @@
 		"playedyouthmatchlink": {
 			"url": "http://www.htstats.com/matchinfoy-[matchid]&setlang=[lang]"
 		},
+		"allow": [
+			"NOTEXISTS",
+			"htomatch"
+		],
 		"title": "htstats (played match)",
 		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htstats_all.ico"
 	},
@@ -29,6 +33,10 @@
 		"playedyouthmatchlink": {
 			"url": "https://www.fantamondi.it/HTMS/index.php?page=matchanalyze&youth=on&matchid=[matchid]&lang=[lang]"
 		},
+		"allow": [
+			"NOTEXISTS",
+			"htomatch"
+		],
 		"title": "htms match analyzer",
 		"img": "https://foxtrick-ng.github.io/foxtrick/linkicons/htms_matchanalyzer.ico"
 	},
