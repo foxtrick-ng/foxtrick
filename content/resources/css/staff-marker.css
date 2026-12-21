@@ -96,6 +96,17 @@ a.ft-staff-ht, a.ft-staff-ht:hover, option.ft-staff-ht {
 	display: inline;
 }
 
+/* forum post header: gap between coach flags and the nick, like HT's space before its own flag */
+.cfHeader a.ft-flag.ft-staff-nt,
+.cfHeader a.ft-flag.ft-staff-u20 {
+	margin-inline-end: 2px;
+}
+/* wider gap after the last flag, before the nick */
+.cfHeader a.ft-flag.ft-staff-nt:not(:has(+ a.ft-flag)),
+.cfHeader a.ft-flag.ft-staff-u20:not(:has(+ a.ft-flag)) {
+	margin-inline-end: 4px;
+}
+
 #ctl00_ctl00_CPContent_CPMain_ucForumSneakpeek_updSneakpeek .frontPageList {
 	margin-left: -18px;
 }
