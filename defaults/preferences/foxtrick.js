@@ -16,6 +16,8 @@ pref("extensions.foxtrick.prefs.module.ForumLeaveButton.enabled", false);
 pref("extensions.foxtrick.prefs.module.AttVsDef.enabled", true);
 pref("extensions.foxtrick.prefs.module.AttVsDef.value", 0);
 pref("extensions.foxtrick.prefs.module.BookmarkAdjust.enabled", true);
+pref("extensions.foxtrick.prefs.module.BoxExpander.enabled", false);
+pref("extensions.foxtrick.prefs.module.BoxExpander.RememberState.enabled", true);
 pref("extensions.foxtrick.prefs.module.ConfirmActions.Bid.enabled", true);
 pref("extensions.foxtrick.prefs.module.ConfirmActions.enabled", true);
 pref("extensions.foxtrick.prefs.module.ConfirmActions.NtChange.enabled", true);
