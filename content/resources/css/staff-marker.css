@@ -14,6 +14,11 @@ a.ft-staff-style {
 	font-weight:700;
 	text-decoration:none;
 }
+/* fit the 15px line of forum post headers */
+.cfHeader a.ft-staff-style {
+	min-height: 0;
+	padding: 0 1px;
+}
 .ft-staff-icon.ft-staff-supported {
 	background-image: url("chrome://foxtrick/content/resources/img/staff/supported.png");
 }

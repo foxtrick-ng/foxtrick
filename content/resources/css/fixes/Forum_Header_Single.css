@@ -1,51 +1,52 @@
-#aspnetForm[action*="Read.aspx"] .cfHeader a.flag.inner img
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) .cfHeader a.flag.inner img
 { margin: 0 0px 2px 0; }
-#aspnetForm[action*="Read.aspx"]  .cfHeader a.bookmarkMessage img
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"])  .cfHeader a.bookmarkMessage img
 {margin: 0 0px -2px 0;}
-#aspnetForm[action*="Read.aspx"] .cfHeader {
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) .cfHeader {
     padding-right: 0px;
 }
 
-#aspnetForm[action*="Read.aspx"]  div.cfHeader.doubleLine b:after,
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"])  div.cfHeader.doubleLine b:after,
 div.cfHeader.ftdoubleLine b:after
 {content:" ";}
 
-#aspnetForm[action*="Read.aspx"] div.cfHeader.doubleLine
-{height:14px;}
+/* html raises specificity above the 2lh rule of Forum_Header_Smallsize_Single.css */
+html #aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.cfHeader.doubleLine
+{height:15px; height:1lh;}
 
 div.cfHeader.ftdoubleLine
-{height:30px;}
+{height:30px; height:2lh;}
 
-#aspnetForm[action*="Read.aspx"] div.cfHeader.doubleLine br {
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.cfHeader.doubleLine br {
 	display: none;
 	padding: 5px;
 }
 
-#aspnetForm[action*="Read.aspx"] div.cfHeader.doubleLine p {display:inline;}
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.cfHeader.doubleLine p {display:inline;}
 
 
 /* broken dsign workaround*/
-#aspnetForm[action*="Read.aspx"] div.cfHeader>div.float_right.right {
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.cfHeader>div.float_right.right {
 	padding: 0px 2px 1px;
 }
 
 
 /* broken design workaround*/
-#aspnetForm[action*="Read.aspx"] div.mainConf div.cfInnerWrapper,
-#aspnetForm[action*="Read.aspx"] div.mainConf div.cfInnerWrapperGreen ,
-#aspnetForm[action*="Read.aspx"] div.mainConf div.cfInnerWrapperRed
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.mainConf div.cfInnerWrapper,
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.mainConf div.cfInnerWrapperGreen ,
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.mainConf div.cfInnerWrapperRed
 {margin-top:18px;}
 
-#aspnetForm[action*="Read.aspx"] div.cfHeader>div.float_right.right
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.cfHeader>div.float_right.right
 {background: inherit;/* #849D84;*/}
 
-#aspnetForm[action*="Read.aspx"] div.mainConf div.cfMessage,
-#aspnetForm[action*="Read.aspx"] div.mainConf div.cfUser,
-#aspnetForm[action*="Read.aspx"] div.mainConf div.cfMessageNoAvatar
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.mainConf div.cfMessage,
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.mainConf div.cfUser,
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.mainConf div.cfMessageNoAvatar
 {padding-top:0px;}
 
-#aspnetForm[action*="Read.aspx"] div.mainConf div.cfUser  div.faceCard
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.mainConf div.cfUser  div.faceCard
 { margin-bottom:-5px;}
 
-#aspnetForm[action*="Read.aspx"] div.mainConf div.cfUser div.cfUserInfo
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) div.mainConf div.cfUser div.cfUserInfo
 { padding-top:5px;}
