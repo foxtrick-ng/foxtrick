@@ -230,7 +230,8 @@ div.playerDiv .sectorShirt.ft-smallFaceCard img[src^="/Img/Avatar/hair/"] {
 	margin-right: 3px;
 }
 #playersBenchHome > div, #playersBenchAway > div {
-	margin-bottom: 24px !important;
+	margin-top: 17px !important;
+	margin-bottom: 0 !important;
 }
 #playersBenchHome, #playersBenchAway {
 	padding: 0 !important;
