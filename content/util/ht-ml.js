@@ -806,6 +806,12 @@ Foxtrick.util.htMl._getMarkupRec = function(arg, def, opts) {
 		return '';
 	}
 
+	if (el && nodeName === 'select') {
+		// only the chosen option(s), as displayed on the page
+		let select = /** @type {HTMLSelectElement} */ (el);
+		return ' ' + [...select.selectedOptions].map(opt => opt.label.trim()).join(', ');
+	}
+
 	if (el && nodeName === 'pre') {
 		// special treatment for pre
 		node = maskPre(el);
@@ -887,6 +893,49 @@ Foxtrick.util.htMl._getMarkupRec = function(arg, def, opts) {
 };
 
 /**
+ * Clone range contents as displayed on the page.
+ * Clones have no computed style and only keep the default choice of select elements,
+ * so hidden elements are removed and the current choice is copied from the originals.
+ *
+ * @param  {Range}            range
+ * @return {DocumentFragment}
+ */
+Foxtrick.util.htMl._cloneRange = function(range) {
+	let fragment = range.cloneContents();
+	let root = range.commonAncestorContainer;
+	if (!(root instanceof Element))
+		return fragment;
+
+	// both lists are in document order
+	let originals = [...root.querySelectorAll('*')].filter(el => range.intersectsNode(el));
+	let clones = [...fragment.querySelectorAll('*')];
+	if (originals.length !== clones.length)
+		return fragment;
+
+	let win = root.ownerDocument.defaultView;
+	originals.forEach((el, i) => {
+		let clone = clones[i];
+		if (el.matches('select')) {
+			let select = /** @type {HTMLSelectElement} */ (el);
+			let selectClone = /** @type {HTMLSelectElement} */ (clone);
+			if (select.multiple) {
+				[...selectClone.options].forEach((opt, j) => {
+					opt.selected = select.options[j].selected;
+				});
+			}
+			else {
+				selectClone.selectedIndex = select.selectedIndex;
+			}
+		}
+
+		// don't skip hidden spoilers
+		if (win.getComputedStyle(el).display === 'none' && !Foxtrick.hasClass(el, 'spoiler'))
+			clone.remove();
+	});
+	return fragment;
+};
+
+/**
  * Get markup from selected node(s) in node's window
  * or a given node if no selection exists.
  *
@@ -901,7 +950,7 @@ Foxtrick.util.htMl.getHtMl = function(node, options) {
 	if (!selection.isCollapsed && selection.rangeCount > 0) {
 		for (let i = 0; i < selection.rangeCount; ++i) {
 			// in chrome computedStyle gets lost in cloneContents as it seems.
-			let rangeNode = selection.getRangeAt(i).cloneContents();
+			let rangeNode = Foxtrick.util.htMl._cloneRange(selection.getRangeAt(i));
 			markup += Foxtrick.util.htMl.getMarkupFromNode(rangeNode, options);
 			if (i !== selection.rangeCount - 1)
 				markup += '\n';
