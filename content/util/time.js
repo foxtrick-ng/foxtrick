@@ -828,6 +828,19 @@ Foxtrick.util.time.buildDate = function(date = new Date(), options) {
 };
 
 /**
+ * Get date (without time) with the day of the week in the Hattrick language
+ *
+ * e.g. Friday, 25.12.2026
+ * @param  {Date}   date
+ * @return {string}
+ */
+Foxtrick.util.time.buildWeekdayDate = function(date) {
+	const locale = Foxtrick.Prefs.getString('htLanguage');
+	const weekday = date.toLocaleDateString([locale, 'en'], { weekday: 'long' });
+	return `${weekday}, ${this.buildDate(date, { showTime: false })}`;
+};
+
+/**
  * Get an ISO string without milisecs or timezone
  *
  * e.g. 20120727T000900, not adjusted to UTC
