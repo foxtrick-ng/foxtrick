@@ -894,8 +894,8 @@ Foxtrick.util.htMl._getMarkupRec = function(arg, def, opts) {
 
 /**
  * Clone range contents as displayed on the page.
- * Clones only keep the default choice of select elements,
- * so the current choice is copied from the originals.
+ * Clones have no computed style and only keep the default choice of select elements,
+ * so hidden elements are removed and the current choice is copied from the originals.
  *
  * @param  {Range}            range
  * @return {DocumentFragment}
@@ -912,6 +912,7 @@ Foxtrick.util.htMl._cloneRange = function(range) {
 	if (originals.length !== clones.length)
 		return fragment;
 
+	let win = root.ownerDocument.defaultView;
 	originals.forEach((el, i) => {
 		let clone = clones[i];
 		if (el.matches('select')) {
@@ -926,6 +927,10 @@ Foxtrick.util.htMl._cloneRange = function(range) {
 				selectClone.selectedIndex = select.selectedIndex;
 			}
 		}
+
+		// don't skip hidden spoilers
+		if (win.getComputedStyle(el).display === 'none' && !Foxtrick.hasClass(el, 'spoiler'))
+			clone.remove();
 	});
 	return fragment;
 };
