@@ -356,7 +356,7 @@ Foxtrick.modules['ForumTemplates'] = {
 			return; // ie mailbox overview
 
 		var templatesDiv = Foxtrick.createFeaturedElement(doc, this, 'div');
-		templatesDiv.setAttribute('class', 'folderItem');
+		templatesDiv.setAttribute('class', 'folderItem ft-forum-templates');
 		templatesDiv.setAttribute('style', 'padding-top:5px;');
 		templatesDiv.id = templatesDivId;
 

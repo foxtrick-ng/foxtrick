@@ -1,3 +1,9 @@
+/* start below the editor toolbar even when its floated groups wrap */
+.ft-forum-templates,
+#foxtrick_forumtemplates_controls_div {
+	clear: both;
+}
+
 .ft-forum-template-container {
 	display: inline-block;
 	box-sizing: border-box;
