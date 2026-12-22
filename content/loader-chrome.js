@@ -76,7 +76,7 @@ Foxtrick.loader.chrome.docLoadStart = function() {
 				LOADER.reloadIfOutdated();
 		});
 
-		// an option was changed in the toolbar popup
+		// an option was changed or the cache was cleared in the toolbar popup
 		Foxtrick.SB.ext.onRequest.addListener((request, _, sendResponse) => {
 			if (request.req !== 'reloadPage')
 				return;

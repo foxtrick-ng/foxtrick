@@ -73,11 +73,11 @@ function visitLink() {
 
 /**
  * Ask the page in the active tab to reload so that the changed option
- * takes effect, then close the popup.
+ * or the cleared cache takes effect, then close the popup.
  *
  * The page does not reload if there is unsent text on it (see loader-chrome.js).
- * Call it only after the new value has been saved, so that the reloaded page
- * already gets it.
+ * Call it only after the new value has been saved or the cache has been cleared,
+ * so that the reloaded page does not use the old data.
  */
 function reloadPageAndClose() {
 	chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
@@ -107,7 +107,7 @@ function toggleTranslationKeys() {
 }
 
 function clearCache() {
-	finishPopupAction(Foxtrick.clearCaches());
+	finishPopupAction(Foxtrick.clearCaches(), undefined, undefined, reloadPageAndClose);
 }
 
 function openPrefs() {
