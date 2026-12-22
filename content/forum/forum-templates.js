@@ -48,18 +48,36 @@ Foxtrick.modules['ForumTemplates'] = {
 		var templatesPrefList = PAGE.templatesPrefList;
 		// var newMsgWindow = PAGE.newMsgWindow;
 
+		/**
+		 * Save the whole template list in the given order.
+		 *
+		 * Prefs.setString unescapes backslash sequences (\n, \", \\ ...),
+		 * so backslashes are doubled to keep template texts unchanged.
+		 *
+		 * @param {string[]} templates
+		 */
+		var saveTemplates = function(templates) {
+			var escaped = Foxtrick.map(function(template) {
+				return template.replace(/\\/g, '\\\\');
+			}, templates);
+			Foxtrick.Prefs.populateList(templatesPrefList, escaped);
+		};
+
 		var addNewTemplate = function() {
 			var msg_window = doc.getElementById('mainBody').getElementsByTagName('textarea')[0];
 			var text = Foxtrick.stripHTML(msg_window.value);
 			var inputTitle = doc.getElementById('ForumTemplatesInputTitleId');
 
 			var title = Foxtrick.stripHTML(inputTitle.value);
+			var template = '[title=' + title + ']' + text;
+			var templates = Foxtrick.Prefs.getList(templatesPrefList);
 
 			if (title.search(/\[|\]/) != -1)
 				Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.templateTitle.error'));
-			else if (Foxtrick.Prefs.addPrefToList(templatesPrefList, '[title=' + title + ']' +
-			         text)) {
-				appendTemplate('[title=' + title + ']' + text);
+			else if (!Foxtrick.has(templates, template)) {
+				templates.push(template);
+				saveTemplates(templates);
+				appendTemplate(template);
 			}
 			else
 				Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.make.error'));
@@ -144,7 +162,10 @@ Foxtrick.modules['ForumTemplates'] = {
 		};
 		var removeTemplate = function(ev) {
 			if (Foxtrick.confirmDialog(Foxtrick.L10n.getString('ForumTemplates.delete.ask'))) {
-				Foxtrick.Prefs.delListPref(templatesPrefList, ev.target.msg);
+				var templates = Foxtrick.Prefs.getList(templatesPrefList);
+				saveTemplates(Foxtrick.filter(function(template) {
+					return template != ev.target.msg;
+				}, templates));
 				ev.target.parentNode.parentNode.removeChild(ev.target.parentNode);
 			}
 		};
