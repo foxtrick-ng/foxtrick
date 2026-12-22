@@ -25,15 +25,26 @@
 	opacity: 0.6;
 }
 
-.ft-forum-template-remover {
+.ft-forum-template-container .ft-forum-template-remover {
 	display: inline-block;
-	margin-inline-end: 2px;
+	margin-top: 0;
+	margin-inline-start: 4px;
+	vertical-align: middle;
+}
+
+.ft-forum-template-renamer {
+	display: inline-block;
+	width: 12px;
+	margin-inline-end: 5px;
+	font-size: 12px;
+	line-height: 16px;
+	text-align: center;
 	vertical-align: middle;
 }
 
 a.ft-forum-template-name {
 	display: inline-block;
-	width: 110px;
+	width: 90px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

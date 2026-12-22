@@ -87,54 +87,67 @@ Foxtrick.modules['ForumTemplates'] = {
 		};
 
 		var addNewTitle = function() {
+			var msg_window = doc.getElementById('mainBody').getElementsByTagName('textarea')[0];
+			var text = Foxtrick.stripHTML(msg_window.value);
+			if (text == '') {
+				Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.make.error'));
+				return;
+			}
+			showTitleInput(text.substr(0, 20), addNewTemplate);
+		};
+
+		/**
+		 * Show the template title row above the message window.
+		 *
+		 * The row is rebuilt each time, so OK always runs the given action.
+		 *
+		 * @param {string}   value initial title
+		 * @param {function} onOk
+		 */
+		var showTitleInput = function(value, onOk) {
 			try {
 				var msg_window = doc.getElementById('mainBody').getElementsByTagName('textarea')[0];
-				var text = Foxtrick.stripHTML(msg_window.value);
-				if (text == '') {
-					Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.make.error'));
-					return;
-				}
 				var inputTitleDiv = doc.getElementById('ForumTemplatesinputTitleDivId');
-				var inputTitle = doc.getElementById('ForumTemplatesInputTitleId');
-				if (!inputTitleDiv) {
-					inputTitleDiv = doc.createElement('div');
-					inputTitleDiv.setAttribute('id', 'ForumTemplatesinputTitleDivId');
-					inputTitleDiv.setAttribute('style', 'padding-top:5px;');
+				if (inputTitleDiv)
+					inputTitleDiv.parentNode.removeChild(inputTitleDiv);
 
-					var TitleDesc = doc.createTextNode(Foxtrick.L10n
-					                                   .getString('ForumTemplates.templateTitle'));
-					inputTitleDiv.appendChild(TitleDesc);
+				inputTitleDiv = doc.createElement('div');
+				inputTitleDiv.setAttribute('id', 'ForumTemplatesinputTitleDivId');
+				inputTitleDiv.setAttribute('style', 'padding-top:5px;');
 
-					inputTitle = doc.createElement('input');
-					inputTitle.setAttribute('id', 'ForumTemplatesInputTitleId');
-					inputTitle.setAttribute('value', '');// text.substr(0,20));
-					inputTitle.setAttribute('type', 'text');
-					inputTitle.setAttribute('maxlength', '200');
-					inputTitle.setAttribute('size', '20');
-					inputTitle.setAttribute('tabIndex', '3');
-					inputTitle.setAttribute('style', 'margin-left:5px;margin-right:5px;');
-					inputTitleDiv.appendChild(inputTitle);
-					inputTitle.focus();
+				var TitleDesc = doc.createTextNode(Foxtrick.L10n
+				                                   .getString('ForumTemplates.templateTitle'));
+				inputTitleDiv.appendChild(TitleDesc);
 
-					var button_ok = doc.createElement('input');
-					button_ok.setAttribute('value', Foxtrick.L10n.getString('button.ok'));
-					button_ok.setAttribute('id', 'ForumTemplatesOKId');
-					button_ok.setAttribute('type', 'button');
-					Foxtrick.onClick(button_ok, addNewTemplate);
-					button_ok.setAttribute('tabindex', '5');
-					inputTitleDiv.appendChild(button_ok);
+				var inputTitle = doc.createElement('input');
+				inputTitle.setAttribute('id', 'ForumTemplatesInputTitleId');
+				inputTitle.setAttribute('value', '');
+				inputTitle.setAttribute('type', 'text');
+				inputTitle.setAttribute('maxlength', '200');
+				inputTitle.setAttribute('size', '20');
+				inputTitle.setAttribute('tabIndex', '3');
+				inputTitle.setAttribute('style', 'margin-left:5px;margin-right:5px;');
+				inputTitleDiv.appendChild(inputTitle);
 
-					var button_cancel = doc.createElement('input');
-					button_cancel.setAttribute('value', Foxtrick.L10n.getString('button.cancel'));
-					button_cancel.setAttribute('id', 'ForumTemplatesCancelId');
-					button_cancel.setAttribute('type', 'button');
-					Foxtrick.onClick(button_cancel, CancelTitle);
-					//button_cancel.setAttribute('tabindex', '');
-					inputTitleDiv.appendChild(button_cancel);
+				var button_ok = doc.createElement('input');
+				button_ok.setAttribute('value', Foxtrick.L10n.getString('button.ok'));
+				button_ok.setAttribute('id', 'ForumTemplatesOKId');
+				button_ok.setAttribute('type', 'button');
+				Foxtrick.onClick(button_ok, onOk);
+				button_ok.setAttribute('tabindex', '5');
+				inputTitleDiv.appendChild(button_ok);
 
-					msg_window.parentNode.insertBefore(inputTitleDiv, msg_window);
-				}
-				inputTitle.setAttribute('value', text.substr(0, 20));
+				var button_cancel = doc.createElement('input');
+				button_cancel.setAttribute('value', Foxtrick.L10n.getString('button.cancel'));
+				button_cancel.setAttribute('id', 'ForumTemplatesCancelId');
+				button_cancel.setAttribute('type', 'button');
+				Foxtrick.onClick(button_cancel, CancelTitle);
+				//button_cancel.setAttribute('tabindex', '');
+				inputTitleDiv.appendChild(button_cancel);
+
+				msg_window.parentNode.insertBefore(inputTitleDiv, msg_window);
+				inputTitle.value = value;
+				inputTitle.focus();
 			}
 			catch (e) {
 				Foxtrick.log(e);
@@ -168,6 +181,40 @@ Foxtrick.modules['ForumTemplates'] = {
 				}, templates));
 				ev.target.parentNode.parentNode.removeChild(ev.target.parentNode);
 			}
+		};
+		var renameTemplate = function(ev) {
+			var container = ev.target.parentNode;
+			var oldTemplate = container.msg;
+			var text = oldTemplate.replace(/\[title=[^\]]+\]/, '');
+			var oldTitle = oldTemplate.match(/\[title=([^\]]+)\]/);
+			oldTitle = oldTitle ? oldTitle[1] : '';
+
+			showTitleInput(oldTitle, function() {
+				var inputTitle = doc.getElementById('ForumTemplatesInputTitleId');
+				var title = Foxtrick.stripHTML(inputTitle.value);
+				var template = '[title=' + title + ']' + text;
+				var templates = Foxtrick.Prefs.getList(templatesPrefList);
+				var index = templates.indexOf(oldTemplate);
+
+				if (title.search(/\[|\]/) != -1) {
+					Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.templateTitle.error'));
+					return;
+				}
+
+				if (title && template != oldTemplate && index != -1) {
+					if (Foxtrick.has(templates, template)) {
+						Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.make.error'));
+						return;
+					}
+					templates[index] = template;
+					saveTemplates(templates);
+
+					var renamed = appendTemplate(template, container.parentNode);
+					container.parentNode.insertBefore(renamed, container);
+					container.parentNode.removeChild(container);
+				}
+				CancelTitle();
+			});
 		};
 		var fillMsgWindow = function(ev) {
 			var msg_window = doc.getElementById('mainBody').getElementsByTagName('textarea')[0];
@@ -275,17 +322,26 @@ Foxtrick.modules['ForumTemplates'] = {
 			handle.className = 'ft-forum-template-handle';
 			container.appendChild(handle);
 			where.appendChild(container);
-			var remover = doc.createElement('span');
-			remover.className = 'ft-forum-template-remover ft_actionicon foxtrickRemove';
-			remover.msg = fulltext;
-			Foxtrick.onClick(remover, removeTemplate);
-			container.appendChild(remover);
+			var renamer = doc.createElement('span');
+			renamer.className = 'ft-forum-template-renamer ft_actionicon';
+			renamer.textContent = '\u270E';
+			renamer.title = Foxtrick.L10n.getString('ForumTemplates.rename');
+			Foxtrick.onClick(renamer, renameTemplate);
+			container.appendChild(renamer);
 			var name = doc.createElement('a');
 			name.className = 'ft-link ft-forum-template-name';
 			name.msg = text;
 			name.title = name.textContent = title;
 			Foxtrick.onClick(name, fillMsgWindow);
 			container.appendChild(name);
+			var remover = doc.createElement('span');
+			remover.className = 'ft-forum-template-remover ft_actionicon foxtrickRemove';
+			remover.msg = fulltext;
+			remover.title = Foxtrick.L10n.getString('ForumTemplates.delete');
+			Foxtrick.onClick(remover, removeTemplate);
+			container.appendChild(remover);
+
+			return container;
 		};
 
 		var sControlsID = 'foxtrick_forumtemplates_controls_div';
