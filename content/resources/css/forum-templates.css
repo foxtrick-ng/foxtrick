@@ -1,16 +1,55 @@
 .ft-forum-template-container {
 	display: inline-block;
-	width: 125px;
+	box-sizing: border-box;
+	width: 150px;
+	margin-block-end: 4px;
+	margin-inline-end: 4px;
+	padding: 3px 6px;
+	border: 1px solid rgba(0, 0, 0, 0.3);
+	border-radius: 3px;
+	background-color: rgba(0, 0, 0, 0.06);
 	overflow: hidden;
+	white-space: nowrap;
+	vertical-align: top;
+	cursor: move;
+}
+
+.ft-forum-template-handle {
+	display: inline-block;
+	width: 8px;
+	height: 14px;
+	margin-inline-end: 4px;
+	vertical-align: middle;
+	background-image: radial-gradient(currentColor 1px, transparent 1.5px);
+	background-size: 4px 4px;
+	opacity: 0.6;
 }
 
 .ft-forum-template-remover {
 	display: inline-block;
-	margin-right: 2px;
+	margin-inline-end: 2px;
+	vertical-align: middle;
 }
 
-.ft-forum-template-name {
+a.ft-forum-template-name {
 	display: inline-block;
-	width: 100px;
+	width: 110px;
 	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: middle;
+	text-decoration: none;
+}
+
+a.ft-forum-template-name:hover {
+	text-decoration: underline;
+}
+
+.ft-forum-template-dragged {
+	opacity: 0.4;
+}
+
+.ft-forum-template-drop {
+	border-color: currentColor;
+	background-color: rgba(0, 0, 0, 0.15);
 }

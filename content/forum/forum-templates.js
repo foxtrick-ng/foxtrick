@@ -173,6 +173,79 @@ Foxtrick.modules['ForumTemplates'] = {
 			var msg_window = doc.getElementById('mainBody').getElementsByTagName('textarea')[0];
 			Foxtrick.insertAtCursor(msg_window, ev.target.msg);
 		};
+		/** @type {HTMLElement} */
+		var dragged = null;
+		var DRAG_TYPE = 'application/x-foxtrick-template';
+
+		var dragStart = function(ev) {
+			dragged = this;
+			Foxtrick.addClass(dragged, 'ft-forum-template-dragged');
+			ev.dataTransfer.effectAllowed = 'move';
+
+			// Firefox starts dragging only with some data set;
+			// a custom type keeps the template text out of the textarea
+			ev.dataTransfer.setData(DRAG_TYPE, '');
+		};
+		var isDropTarget = function(target) {
+			return dragged && target != dragged && target.parentNode == dragged.parentNode;
+		};
+		var dragOver = function(ev) {
+			if (!isDropTarget(this))
+				return;
+
+			ev.dataTransfer.dropEffect = 'move';
+			Foxtrick.addClass(this, 'ft-forum-template-drop');
+			return false;
+		};
+		var dragLeave = function() {
+			Foxtrick.removeClass(this, 'ft-forum-template-drop');
+		};
+		var drop = function() {
+			if (!isDropTarget(this))
+				return;
+
+			var parent = this.parentNode;
+			var containers = [...parent.querySelectorAll('.ft-forum-template-container')];
+			if (containers.indexOf(dragged) < containers.indexOf(this))
+				parent.insertBefore(dragged, this.nextSibling);
+			else
+				parent.insertBefore(dragged, this);
+
+			saveOrder(parent);
+			return false;
+		};
+		var saveOrder = function(parent) {
+			var containers = [...parent.querySelectorAll('.ft-forum-template-container')];
+			saveTemplates(Foxtrick.map(function(container) {
+				return container.msg;
+			}, containers));
+		};
+		// dropping on the free space of the templates block moves the template to the end
+		var dragOverEnd = function(ev) {
+			if (!dragged || ev.target != this || dragged.parentNode != this)
+				return;
+
+			ev.dataTransfer.dropEffect = 'move';
+			return false;
+		};
+		var dropAtEnd = function(ev) {
+			if (!dragged || ev.target != this || dragged.parentNode != this)
+				return;
+
+			this.appendChild(dragged);
+			saveOrder(this);
+			return false;
+		};
+		var dragEnd = function() {
+			for (let el of doc.querySelectorAll('.ft-forum-template-drop'))
+				Foxtrick.removeClass(el, 'ft-forum-template-drop');
+
+			if (dragged)
+				Foxtrick.removeClass(dragged, 'ft-forum-template-dragged');
+
+			dragged = null;
+		};
+
 		var appendTemplate = function(text, where) {
 			if (arguments.length < 2) {
 				var where = doc.getElementById(templatesDivId);
@@ -191,6 +264,16 @@ Foxtrick.modules['ForumTemplates'] = {
 
 			var container = doc.createElement('span');
 			container.className = 'ft-forum-template-container';
+			container.msg = fulltext;
+			container.draggable = true;
+			Foxtrick.listen(container, 'dragstart', dragStart);
+			Foxtrick.listen(container, 'dragover', dragOver);
+			Foxtrick.listen(container, 'dragleave', dragLeave);
+			Foxtrick.listen(container, 'drop', drop);
+			Foxtrick.listen(container, 'dragend', dragEnd);
+			var handle = doc.createElement('span');
+			handle.className = 'ft-forum-template-handle';
+			container.appendChild(handle);
 			where.appendChild(container);
 			var remover = doc.createElement('span');
 			remover.className = 'ft-forum-template-remover ft_actionicon foxtrickRemove';
@@ -222,6 +305,8 @@ Foxtrick.modules['ForumTemplates'] = {
 		templatesDiv.id = templatesDivId;
 
 		msgWindow.parentNode.insertBefore(templatesDiv, msgWindow);
+		Foxtrick.listen(templatesDiv, 'dragover', dragOverEnd);
+		Foxtrick.listen(templatesDiv, 'drop', dropAtEnd);
 
 		var templates = Foxtrick.Prefs.getList(templatesPrefList);
 
