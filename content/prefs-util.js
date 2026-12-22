@@ -260,6 +260,33 @@ Foxtrick.Prefs.setAny = function(key, value) {
 		throw new TypeError('Type error: value is ' + type);
 };
 
+/**
+ * Apply preference changes and wait for MV3 storage confirmation.
+ *
+ * @param {{set?: Record<string, *>, remove?: string[]}} changes
+ * @returns {Promise<void>|undefined}
+ */
+Foxtrick.Prefs.applyChanges = function(changes) {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.platform === 'Chrome' &&
+	    Foxtrick.context === 'content' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		return new Promise((resolve, reject) => {
+			chrome.runtime.sendMessage({ req: 'updatePrefs', ...changes }, response => {
+				const lastError = chrome.runtime.lastError;
+				if (lastError)
+					reject(new Error(lastError.message));
+				else if (response?.ok !== true)
+					reject(new Error(response?.error ?? 'No confirmation from background'));
+				else
+					resolve();
+			});
+		});
+	}
+
+	return undefined;
+};
+
 // ----------------------- list functions ----------------------------
 
 // List are sets of numbered settings which contain titles
@@ -633,6 +660,23 @@ Foxtrick.Prefs.isPrefSetting = function(key) {
  * @return {boolean}
  */
 Foxtrick.Prefs.restore = function() {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.platform === 'Chrome' &&
+	    Foxtrick.context === 'content' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		return new Promise((resolve, reject) => {
+			chrome.runtime.sendMessage({ req: 'clearPrefs' }, response => {
+				const lastError = chrome.runtime.lastError;
+				if (lastError)
+					reject(new Error(lastError.message));
+				else if (response?.ok !== true)
+					reject(new Error(response?.error ?? 'No confirmation from background'));
+				else
+					resolve();
+			});
+		});
+	}
+
 	if (Foxtrick.arch == 'Gecko') {
 		if (Foxtrick.context === 'background') {
 			try {
@@ -686,6 +730,18 @@ Foxtrick.Prefs.restore = function() {
  * @return {boolean}
  */
 Foxtrick.Prefs.disableAllModules = function() {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.platform === 'Chrome' &&
+	    Foxtrick.context === 'content' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		const set = {};
+		for (const key of this.getAllKeysOfBranch('module')) {
+			if (/enabled$/.test(key))
+				set[key] = false;
+		}
+		return this.applyChanges({ set });
+	}
+
 	try {
 		var keys = this.getAllKeysOfBranch('module');
 
@@ -827,8 +883,21 @@ Foxtrick.Prefs.parsePrefs = function(string, eachCb) {
  * Prefs must be organized one per line.
  *
  * @param {string} string
+ * @returns {Promise<void>|undefined} Worker confirmation for MV3 pages; otherwise loads synchronously.
  */
 Foxtrick.Prefs.load = function(string) {
+	if (Foxtrick.arch === 'Sandboxed' &&
+	    Foxtrick.platform === 'Chrome' &&
+	    Foxtrick.context === 'content' &&
+	    Foxtrick.Manifest.manifest_version === 3) {
+		const changes = { set: {} };
+		this.parsePrefs(string, (key, value) => {
+			if (key !== 'oldVersion')
+				changes.set[key] = value;
+		});
+		return this.applyChanges(changes);
+	}
+
 	this.parsePrefs(string, function(key, value) {
 		// skip old version
 		if (key === 'oldVersion')
@@ -839,6 +908,7 @@ Foxtrick.Prefs.load = function(string) {
 	});
 
 	this.setBool('preferences.updated', true);
+	return undefined;
 };
 
 /**

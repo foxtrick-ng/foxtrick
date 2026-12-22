@@ -565,7 +565,8 @@ Foxtrick.cache = (function() {
 			clear: function() {
 				CACHE_OBJECTS.clear();
 				if (Foxtrick.Manifest.manifest_version == 3)
-					Foxtrick.session.deleteBranch(SESSION_KEY_PREFIX);
+					return Foxtrick.session.deleteBranch(SESSION_KEY_PREFIX);
+				return undefined;
 			},
 		};
 
@@ -574,7 +575,24 @@ Foxtrick.cache = (function() {
 	// TODO add distinct types behind type guard (arch context)
 	return {
 		clear: function() {
+			if (Foxtrick.arch === 'Sandboxed' &&
+			    Foxtrick.platform === 'Chrome' &&
+			    Foxtrick.Manifest.manifest_version === 3 &&
+			    Foxtrick.context === 'content') {
+				return new Promise((resolve, reject) => {
+					chrome.runtime.sendMessage({ req: 'cacheClear' }, response => {
+						const lastError = chrome.runtime.lastError;
+						if (lastError)
+							reject(new Error(lastError.message));
+						else if (response?.ok !== true)
+							reject(new Error(response?.error ?? 'No confirmation from background'));
+						else
+							resolve();
+					});
+				});
+			}
 			Foxtrick.SB.ext.sendRequest({ req: 'cacheClear' });
+			return undefined;
 		},
 	};
 

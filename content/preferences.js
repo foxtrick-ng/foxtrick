@@ -45,6 +45,21 @@ function notice(msg) {
 	}
 }
 
+function reloadAfterPrefsAction(button, pending) {
+	const reload = () => window.location.reload();
+	if (!pending || typeof pending.then !== 'function') {
+		reload();
+		return;
+	}
+
+	button.disabled = true;
+	pending.then(reload, error => {
+		Foxtrick.log('preferences: save failed', error);
+		button.disabled = false;
+		notice(Foxtrick.L10n.getString('prefs.feedback.saveFailed'));
+	});
+}
+
 function baseURI() {
 	return window.location.href.replace(/#.*$/, '');
 }
@@ -457,6 +472,26 @@ function revokePermissions() {
 
 	if (Foxtrick.platform !== 'Chrome' || !('permissions' in chrome))
 	    return;
+
+	if (Foxtrick.Manifest.manifest_version === 3) {
+		return Promise.all(neededPermissions.map(needed => new Promise((resolve, reject) => {
+			chrome.permissions.remove(needed.types, result => {
+				const lastError = chrome.runtime.lastError;
+				if (lastError) {
+					reject(new Error(lastError.message));
+					return;
+				}
+				for (const module of needed.modules) {
+					var id = getElementIdFromOption(module);
+					var el = document.querySelector(id);
+					if (el)
+						el.setAttribute('permission-granted', 'false');
+					Foxtrick.log('Permission removed:', module, result);
+				}
+				resolve(result);
+			});
+		})));
+	}
 
 	var revokeModulePermission = function(needed) {
 		chrome.permissions.remove(needed.types, function(result) {
@@ -1280,16 +1315,29 @@ function initMainTab() {
 	}
 
 	// load preferences
-	var prefLoadDo = document.getElementById('pref-load-do');
-	if (prefLoadDo) {
+	const prefLoadDo = document.getElementById('pref-load-do');
+	if (prefLoadDo instanceof HTMLButtonElement) {
 		prefLoadDo.addEventListener('click', function() {
-			var prefLoadText = document.getElementById('pref-load-text');
-			if (prefLoadText) {
-				Foxtrick.Prefs.load(prefLoadText.value);
+			const prefLoadText = document.getElementById('pref-load-text');
+			if (!(prefLoadText instanceof HTMLTextAreaElement))
+				return;
+
+			const finishImport = () => {
 				prefLoadText.value = '';
+				window.location.reload();
+			};
+			const pendingImport = Foxtrick.Prefs.load(prefLoadText.value);
+			if (!pendingImport) {
+				finishImport();
+				return;
 			}
 
-			window.location.reload();
+			prefLoadDo.disabled = true;
+			pendingImport.then(finishImport, error => {
+				Foxtrick.log('preferences: import failed', error);
+				prefLoadDo.disabled = false;
+				notice(Foxtrick.L10n.getString('prefs.feedback.loadFailed'));
+			});
 		});
 	}
 
@@ -1298,10 +1346,7 @@ function initMainTab() {
 	if (prefStoredRestore) {
 		prefStoredRestore.addEventListener('click', function() {
 			if (Foxtrick.confirmDialog(Foxtrick.L10n.getString('prefs.restoreDefault.ask'))) {
-
-				Foxtrick.Prefs.restore();
-
-				window.location.reload();
+				reloadAfterPrefsAction(prefStoredRestore, Foxtrick.Prefs.restore());
 			}
 		});
 	}
@@ -1315,6 +1360,12 @@ function initMainTab() {
 			var delToken = Foxtrick.L10n.getString('prefs.deleteToken.ask').replace('%s', teamId);
 			if (Foxtrick.confirmDialog(delToken)) {
 				var keys = Foxtrick.Prefs.getAllKeysOfBranch('oauth.' + teamId);
+				const pending = Foxtrick.Prefs.applyChanges({ remove: keys });
+				if (pending) {
+					reloadAfterPrefsAction(prefDeleteToken, pending);
+					return;
+				}
+
 				for (var key of keys) {
 					Foxtrick.Prefs.deleteValue(key);
 				}
@@ -1331,9 +1382,7 @@ function initMainTab() {
 			if (Foxtrick.confirmDialog(Foxtrick.L10n.getString('prefs.disableAllModules.ask'))) {
 
 				Foxtrick.log('preferences: disable all');
-				Foxtrick.Prefs.disableAllModules();
-
-				window.location.reload();
+				reloadAfterPrefsAction(prefStoredDisable, Foxtrick.Prefs.disableAllModules());
 			}
 		});
 	}
@@ -1345,9 +1394,7 @@ function initMainTab() {
 			if (Foxtrick.confirmDialog(Foxtrick.L10n.getString('prefs.revokePermissions.ask'))) {
 
 				Foxtrick.log('preferences: revoke permissions');
-				revokePermissions();
-
-				window.location.reload();
+				reloadAfterPrefsAction(prefRevokePermissions, revokePermissions());
 			}
 		});
 	}
@@ -1356,8 +1403,7 @@ function initMainTab() {
 	var prefStoredClearCache = document.getElementById('pref-stored-clear-cache');
 	if (prefStoredClearCache) {
 		prefStoredClearCache.addEventListener('click', function() {
-			Foxtrick.clearCaches();
-			window.location.reload();
+			reloadAfterPrefsAction(prefStoredClearCache, Foxtrick.clearCaches());
 		});
 	}
 }

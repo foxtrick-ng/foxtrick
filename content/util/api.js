@@ -235,8 +235,11 @@ Foxtrick.util.api = {
 			try {
 				const doc = this.ownerDocument;
 				// clear all caches to be consistent with other 'clear cache' links
-				Foxtrick.clearCaches();
-				doc.location.reload();
+				const pending = Foxtrick.clearCaches();
+				if (pending)
+					void pending.then(() => doc.location.reload(), error => Foxtrick.log(error));
+				else
+					doc.location.reload();
 			} catch (e) { Foxtrick.log(e); }
 		});
 	},
@@ -247,8 +250,16 @@ Foxtrick.util.api = {
 	clearCache: function() {
 		try {
 			let doc = this.ownerDocument;
-			Foxtrick.sessionDeleteBranch('xmlCache');
-			doc.location.reload();
+			if (Foxtrick.arch === 'Sandboxed' &&
+			    Foxtrick.platform === 'Chrome' &&
+			    Foxtrick.Manifest.manifest_version === 3 &&
+			    Foxtrick.context === 'content') {
+				void Foxtrick.session.deleteBranch('xmlCache')
+					.then(() => doc.location.reload(), error => Foxtrick.log(error));
+			} else {
+				Foxtrick.sessionDeleteBranch('xmlCache');
+				doc.location.reload();
+			}
 		}
 		catch (e) { Foxtrick.log(e); }
 	},

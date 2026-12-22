@@ -154,7 +154,9 @@ Foxtrick.modules.Core = {
 
 			if (oldWeek != week && (!oldWeek || oldWeek > week || week == LAST_WEEK)) {
 				// season changes (like series) more or less happen before LAST_WEEK starts
-				Foxtrick.clearCaches();
+				let pending = Foxtrick.clearCaches();
+				if (pending)
+					void pending.catch(Foxtrick.catch('clearCaches'));
 			}
 
 			Foxtrick.Prefs.setInt('oldWeek', week);

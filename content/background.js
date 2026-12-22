@@ -137,6 +137,13 @@ Foxtrick.loader.background.browserLoad = async function() {
 		/** @type {Record<string, number>} */
 		var plFormByLocale = {};
 
+		let prefsUpdateQueue = Promise.resolve();
+		let queuePrefsUpdate = function(update) {
+			let pending = prefsUpdateQueue.then(update);
+			prefsUpdateQueue = pending.catch(() => {});
+			return pending;
+		};
+
 		let updateResources = async function(reInit) {
 			// init resources
 			await Foxtrick.entry.init(reInit);
@@ -160,7 +167,20 @@ Foxtrick.loader.background.browserLoad = async function() {
 				plFormByLocale[localeCode] = Foxtrick.L10n.plForm;
 			}
 
-			Foxtrick.Prefs.deleteValue('preferences.updated');
+			if (Foxtrick.Manifest.manifest_version == 3) {
+				const [, user] = Foxtrick.Prefs.clone();
+				delete user['preferences.updated'];
+				await new Promise((resolve, reject) => {
+					chrome.storage.local.remove('preferences.updated', () => {
+						let error = chrome.runtime.lastError;
+						if (error)
+							reject(new Error(error.message));
+						else
+							resolve();
+					});
+				});
+			} else
+				Foxtrick.Prefs.deleteValue('preferences.updated');
 		};
 
 		await updateResources();
@@ -192,6 +212,20 @@ Foxtrick.loader.background.browserLoad = async function() {
 		// pageLoad: on HT pages for chrome/safari
 		// scriptLoad: once per tab for Fennec
 		this.requests.pageLoad = function(request, sender, sendResponse) {
+			if (Foxtrick.Manifest.manifest_version == 3) {
+				queuePrefsUpdate(async () => {
+					if (Foxtrick.Prefs.getBool('preferences.updated')) {
+						Foxtrick.log('Preference update detected - updating resource dictionary.');
+						await updateResources(true);
+					}
+					sendResponse(buildResource());
+				}).catch(error => {
+					Foxtrick.log('Preference update failed', error);
+					sendResponse(Foxtrick.jsonError(error));
+				});
+				return true;
+			}
+
 			// access user setting directly here, since getBool uses a copy
 			// which needs updating just here
 			const arch = Foxtrick.arch;
@@ -336,6 +370,78 @@ Foxtrick.loader.background.browserLoad = async function() {
 			if (key == 'htLanguage')
 				Foxtrick.L10n.init();
 		};
+		const applyPrefsChanges = async ({ set = {}, remove = [] }) => {
+			if (!set || typeof set !== 'object' || Array.isArray(set))
+				throw new TypeError('Preference changes must be an object');
+			if (!Array.isArray(remove) || remove.some(key => typeof key !== 'string' || !key))
+				throw new TypeError('Preference removals must be an array of keys');
+
+			const imported = new Map();
+			for (const [key, value] of Object.entries(set)) {
+				if (!key || !['string', 'number', 'boolean'].includes(typeof value))
+					throw new TypeError(`Invalid preference change: ${key}`);
+				switch (typeof value) {
+					case 'string':
+						imported.set(key, Foxtrick.Prefs.__cleanString(value));
+						break;
+					case 'number':
+						imported.set(key, Foxtrick.Prefs.__cleanInt(value));
+						break;
+					case 'boolean':
+						imported.set(key, Foxtrick.Prefs.__cleanBool(value));
+						break;
+				}
+			}
+			imported.set('preferences.updated', true);
+
+			const [defaults] = Foxtrick.Prefs.clone();
+			const values = new Map();
+			const keysToRemove = new Set(remove);
+			for (const [key, value] of imported) {
+				keysToRemove.delete(key);
+				if (defaults[key] === value)
+					keysToRemove.add(key);
+				else
+					values.set(key, value);
+			}
+
+			const storageCall = (method, argument) => new Promise((resolve, reject) => {
+				chrome.storage.local[method](argument, () => {
+					const error = chrome.runtime.lastError;
+					if (error)
+						reject(new Error(error.message));
+					else
+						resolve();
+				});
+			});
+			if (values.size)
+				await storageCall('set', Object.fromEntries(values));
+			if (keysToRemove.size)
+				await storageCall('remove', [...keysToRemove]);
+
+			const [currentDefaults, user] = Foxtrick.Prefs.clone();
+			for (const key of keysToRemove)
+				delete user[key];
+			for (const [key, value] of imported) {
+				if (currentDefaults[key] === value)
+					delete user[key];
+				else
+					user[key] = value;
+			}
+			if (imported.has('htLanguage'))
+				Foxtrick.L10n.init();
+		};
+
+		this.requests.updatePrefs = function(request, sender, sendResponse) {
+			queuePrefsUpdate(() => applyPrefsChanges(request))
+				.then(() => sendResponse({ ok: true }))
+				.catch(error => {
+					Foxtrick.log('preferences: update failed', error);
+					sendResponse({ error: String(error.message || error) });
+				});
+			return true;
+		};
+
 		this.requests.deleteValue = function({ key }) {
 			Foxtrick.Prefs.deleteValue(key);
 
@@ -343,6 +449,27 @@ Foxtrick.loader.background.browserLoad = async function() {
 				Foxtrick.L10n.init();
 		};
 		this.requests.clearPrefs = function(request, sender, sendResponse) {
+			if (Foxtrick.Manifest.manifest_version == 3) {
+				queuePrefsUpdate(async () => {
+					await new Promise((resolve, reject) => {
+						chrome.storage.local.clear(() => {
+							let error = chrome.runtime.lastError;
+							if (error)
+								reject(new Error(error.message));
+							else
+								resolve();
+						});
+					});
+					await updateResources();
+				})
+					.then(() => sendResponse({ ok: true }))
+					.catch(error => {
+						Foxtrick.log('preferences: restore failed', error);
+						sendResponse({ error: String(error.message || error) });
+					});
+				return true;
+			}
+
 			try {
 				Foxtrick.Prefs.restore();
 
@@ -512,7 +639,16 @@ Foxtrick.loader.background.browserLoad = async function() {
 		};
 
 		// from load.js
-		this.requests.cacheClear = () => Foxtrick.cache.clear();
+		this.requests.cacheClear = function(request, sender, sendResponse) {
+			const pending = Foxtrick.cache.clear();
+			if (pending && typeof pending.then === 'function') {
+				void pending.then(
+					() => sendResponse({ ok: true }),
+					error => sendResponse({ error: String(error.message || error) }),
+				);
+				return true;
+			}
+		};
 
 		// from misc.js
 		this.requests.cookiesGet = function({ key, name }, sender, sendResponse) {

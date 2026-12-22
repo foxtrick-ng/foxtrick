@@ -57,7 +57,6 @@ Foxtrick.modules['RapidId'] = {
 			if (Foxtrick.any(isNaN, idList) || value == '') {
 				return;
 			}
-			setSelected(type);
 
 			let opt = Foxtrick.nth(n => n.value == type, options);
 			if (!opt) {
@@ -66,14 +65,32 @@ Foxtrick.modules['RapidId'] = {
 			}
 
 			var urlTmpl = doc.location.protocol + '//' + doc.location.host + '/' + opt.url;
-			// open in current tab if only one ID, in new tabs if more than one
-			Foxtrick.map(function(id) {
-				var url = urlTmpl.replace('%n', id);
-				if (idList.length == 1)
-					doc.location.assign(url);
-				else
-					Foxtrick.newTab(url);
-			}, idList);
+			const openIds = function() {
+				// open in current tab if only one ID, in new tabs if more than one
+				Foxtrick.map(function(id) {
+					var url = urlTmpl.replace('%n', id);
+					if (idList.length == 1)
+						doc.location.assign(url);
+					else
+						Foxtrick.newTab(url);
+				}, idList);
+			};
+			const pending = Foxtrick.Prefs.applyChanges({
+				set: { 'module.RapidId.selected': type },
+			});
+			if (!pending) {
+				setSelected(type);
+				openIds();
+				return;
+			}
+
+			return pending.then(
+				openIds,
+				error => {
+					Foxtrick.log('RapidId: selected type save failed', error);
+					Foxtrick.util.note.add(doc, Foxtrick.L10n.getString('prefs.feedback.saveFailed'));
+				},
+			);
 		};
 		var selectionChange = function(event) {
 			// to change the id of input so that auto-complete works correctly
