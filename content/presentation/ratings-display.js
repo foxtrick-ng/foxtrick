@@ -7,7 +7,7 @@
 
 Foxtrick.modules.RatingsDisplay = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.PRESENTATION,
-	PAGES: ['statsSeries', 'match'],
+	PAGES: ['statsSeries', 'statsCountry', 'match'],
 
 	RADIO_OPTIONS: ['DenominationsRange', 'HatStats', 'HTSums'],
 	NICE: 1, // after ratings modules: ratings, att-vs-def, htms-prediction
@@ -239,7 +239,7 @@ Foxtrick.modules.RatingsDisplay = {
 
 		if (Foxtrick.isPage(doc, 'match'))
 			doMatchReport();
-		else if (Foxtrick.isPage(doc, 'statsSeries'))
+		else if (Foxtrick.isPage(doc, ['statsSeries', 'statsCountry']))
 			doSeriesStats();
 	},
 };
