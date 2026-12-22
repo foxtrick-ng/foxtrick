@@ -75,19 +75,28 @@ Foxtrick.modules.YouthPromotions = {
 
 		/**
 		 * @param  {Player} player
-		 * @return {string}
+		 * @return {Node}
 		 */
-		const getDateText = (player) => {
+		const getAge = player => doc.createTextNode(player.ageText || '');
+
+		/**
+		 * @param  {Player} player
+		 * @return {Node}
+		 */
+		const getPromotionDate = (player) => {
 			let date = Foxtrick.util.time.addDaysToDate(today, player.canBePromotedIn);
-			return Foxtrick.util.time.buildDate(date, { showTime: false });
+			let span = doc.createElement('span');
+			span.textContent = Foxtrick.util.time.buildDate(date, { showTime: false });
+			span.title = Foxtrick.util.time.buildWeekdayDate(date);
+			return span;
 		};
 
 		const container = Foxtrick.createFeaturedElement(doc, module, 'div');
 
 		/**
-		 * @param {string}                   header
-		 * @param {Player[]}                 players
-		 * @param {function(Player): string} getInfo
+		 * @param {string}                 header
+		 * @param {Player[]}               players
+		 * @param {function(Player): Node} getInfo
 		 */
 		const addGroup = (header, players, getInfo) => {
 			if (!players.length)
@@ -104,18 +113,19 @@ Foxtrick.modules.YouthPromotions = {
 				// XML links open in a new tab by default
 				link.removeAttribute('target');
 				item.appendChild(link);
-				item.appendChild(doc.createTextNode(` ${getInfo(player)}`));
+				item.appendChild(doc.createTextNode(' '));
+				item.appendChild(getInfo(player));
 				list.appendChild(item);
 			}
 			container.appendChild(list);
 		};
 
-		addGroup(Foxtrick.L10n.getString('YouthPromotions.ready'), ready, p => p.ageText || '');
+		addGroup(Foxtrick.L10n.getString('YouthPromotions.ready'), ready, getAge);
 
 		const upcomingHeader = Foxtrick.L10n.getString('YouthPromotions.withinDays');
 		for (let [i, players] of upcoming.entries()) {
 			let header = upcomingHeader.replace('%1', String(module.LIMITS[i]));
-			addGroup(header, players, getDateText);
+			addGroup(header, players, getPromotionDate);
 		}
 
 		const title = Foxtrick.L10n.getString('YouthPromotions.boxheader');
