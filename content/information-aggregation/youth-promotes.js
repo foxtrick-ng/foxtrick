@@ -34,14 +34,15 @@ Foxtrick.modules.YouthPromotes = {
 			return {status: 'today'};
 
 		const promotionDate = Foxtrick.util.time.buildDate(promoDate);
-		const daysToPromote = Math.ceil((promoHT.getTime() - htNow.getTime()) / MSECS_IN_DAY);
-		const ageDaysToPromote = Math.round((promoHT.getTime() - htNow.getTime()) / MSECS_IN_DAY);
+		const promotionWeekday = Foxtrick.util.time.buildWeekdayDate(promoDate);
+		// round because a day is 23 or 25 hours long when the clocks change
+		const daysToPromote = Math.round((promoHT.getTime() - htNow.getTime()) / MSECS_IN_DAY);
 
 		const age = Foxtrick.Pages.Player.getAge(doc);
 		if (!age)
 			return null;
 
-		let totalDays = age.years * DAYS_IN_SEASON + age.days + ageDaysToPromote;
+		let totalDays = age.years * DAYS_IN_SEASON + age.days + daysToPromote;
 		let years = Foxtrick.Math.div(totalDays, DAYS_IN_SEASON);
 		totalDays %= DAYS_IN_SEASON;
 		let days = totalDays;
@@ -50,6 +51,7 @@ Foxtrick.modules.YouthPromotes = {
 			status: 'future',
 			daysToPromote: daysToPromote,
 			promotionDate: promotionDate,
+			promotionWeekday: promotionWeekday,
 			promotionAge: {years: years, days: days},
 		};
 	},
@@ -74,7 +76,12 @@ Foxtrick.modules.YouthPromotes = {
 			let message = Foxtrick.L10n.getString('YouthPromotes.future', promotionInfo.daysToPromote);
 			message = message.replace(/%1/, promotionInfo.daysToPromote.toString())
 				.replace(/%2/, promotionInfo.promotionDate);
-			promotionCounter.textContent = message;
+
+			// separate element because featureHighlight uses the title of the parent
+			let sentence = doc.createElement('span');
+			sentence.textContent = message;
+			sentence.title = promotionInfo.promotionWeekday;
+			promotionCounter.appendChild(sentence);
 
 			let years = promotionInfo.promotionAge.years;
 			let yearsL10n = Foxtrick.L10n.getString('datetimestrings.years', years);
@@ -128,5 +135,6 @@ Foxtrick.modules.YouthPromotes = {
  * @property {'today'|'future'} status
  * @property {number} [daysToPromote]
  * @property {string} [promotionDate]
+ * @property {string} [promotionWeekday]
  * @property {{years:number, days:number}} [promotionAge]
  */
