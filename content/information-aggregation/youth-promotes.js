@@ -34,14 +34,14 @@ Foxtrick.modules.YouthPromotes = {
 			return {status: 'today'};
 
 		const promotionDate = Foxtrick.util.time.buildDate(promoDate);
-		const daysToPromote = Math.ceil((promoHT.getTime() - htNow.getTime()) / MSECS_IN_DAY);
-		const ageDaysToPromote = Math.round((promoHT.getTime() - htNow.getTime()) / MSECS_IN_DAY);
+		// round because a day is 23 or 25 hours long when the clocks change
+		const daysToPromote = Math.round((promoHT.getTime() - htNow.getTime()) / MSECS_IN_DAY);
 
 		const age = Foxtrick.Pages.Player.getAge(doc);
 		if (!age)
 			return null;
 
-		let totalDays = age.years * DAYS_IN_SEASON + age.days + ageDaysToPromote;
+		let totalDays = age.years * DAYS_IN_SEASON + age.days + daysToPromote;
 		let years = Foxtrick.Math.div(totalDays, DAYS_IN_SEASON);
 		totalDays %= DAYS_IN_SEASON;
 		let days = totalDays;
