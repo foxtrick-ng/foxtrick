@@ -15,6 +15,7 @@ Foxtrick.modules.YouthPromotes = {
 	 * @returns {?YouthPromotionInfo}
 	 */
 	getPromotionInfo: function(doc) {
+		const module = this;
 		const DAYS_IN_SEASON = Foxtrick.util.time.DAYS_IN_SEASON;
 		const MSECS_IN_DAY = Foxtrick.util.time.MSECS_IN_DAY;
 
@@ -34,6 +35,7 @@ Foxtrick.modules.YouthPromotes = {
 			return {status: 'today'};
 
 		const promotionDate = Foxtrick.util.time.buildDate(promoDate);
+		const promotionWeekday = module.getWeekdayText(promoDate);
 		// round because a day is 23 or 25 hours long when the clocks change
 		const daysToPromote = Math.round((promoHT.getTime() - htNow.getTime()) / MSECS_IN_DAY);
 
@@ -50,8 +52,20 @@ Foxtrick.modules.YouthPromotes = {
 			status: 'future',
 			daysToPromote: daysToPromote,
 			promotionDate: promotionDate,
+			promotionWeekday: promotionWeekday,
 			promotionAge: {years: years, days: days},
 		};
+	},
+
+	/**
+	 * Get date with the day of the week in the Hattrick language
+	 * @param  {Date}   date
+	 * @return {string}
+	 */
+	getWeekdayText: function(date) {
+		const locale = Foxtrick.Prefs.getString('htLanguage');
+		const weekday = date.toLocaleDateString([locale, 'en'], { weekday: 'long' });
+		return `${weekday}, ${Foxtrick.util.time.buildDate(date, { showTime: false })}`;
 	},
 
 	/** @param {document} doc */
@@ -74,7 +88,12 @@ Foxtrick.modules.YouthPromotes = {
 			let message = Foxtrick.L10n.getString('YouthPromotes.future', promotionInfo.daysToPromote);
 			message = message.replace(/%1/, promotionInfo.daysToPromote.toString())
 				.replace(/%2/, promotionInfo.promotionDate);
-			promotionCounter.textContent = message;
+
+			// separate element because featureHighlight uses the title of the parent
+			let sentence = doc.createElement('span');
+			sentence.textContent = message;
+			sentence.title = promotionInfo.promotionWeekday;
+			promotionCounter.appendChild(sentence);
 
 			let years = promotionInfo.promotionAge.years;
 			let yearsL10n = Foxtrick.L10n.getString('datetimestrings.years', years);
@@ -128,5 +147,6 @@ Foxtrick.modules.YouthPromotes = {
  * @property {'today'|'future'} status
  * @property {number} [daysToPromote]
  * @property {string} [promotionDate]
+ * @property {string} [promotionWeekday]
  * @property {{years:number, days:number}} [promotionAge]
  */
