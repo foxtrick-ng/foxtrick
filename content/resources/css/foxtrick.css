@@ -78,7 +78,7 @@ html[dir="rtl"] .date { padding-right: initial; }
 	margin: 0.2em 0.2em 0.8em 0.2em;
 }
 
-.ft-dialog-title {
+#foxtrick-modal-dialog .ft-dialog-title {
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
