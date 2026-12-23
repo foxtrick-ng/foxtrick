@@ -116,16 +116,18 @@ Foxtrick.modules.ShowLineupSet = {
 		 * @param {string}                     className
 		 */
 		var markTeams = function(link, teamWrappers, teamsNeedle, className) {
-			let [first, second] = teamWrappers;
-			for (let teamNeedle of teamsNeedle) {
-				let pos = link.title.trim().indexOf(teamNeedle);
-				if (pos == -1) {
-					// Foxtrick.log(`WARNING: team '${teamNeedle}' not found in '${link.title}'`);
-					continue;
-				}
+			// title is 'Home Team - Away Team', possibly with non-breaking spaces
+			let normalize = str => str.trim().replace(/\s+/g, ' ');
 
-				let target = pos == 0 ? first : second;
-				Foxtrick.addClass(target, className);
+			let [first, second] = teamWrappers;
+			let title = normalize(link.title);
+			for (let teamNeedle of teamsNeedle) {
+				// match full names only: one name may be a part of another
+				let team = normalize(teamNeedle);
+				if (title.startsWith(`${team} - `))
+					Foxtrick.addClass(first, className);
+				else if (title.endsWith(` - ${team}`))
+					Foxtrick.addClass(second, className);
 			}
 		};
 
