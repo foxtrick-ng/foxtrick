@@ -98,7 +98,7 @@ Foxtrick.modules['NewMail'] = {
 			&& newForumCount > oldForumCount
 			&& (!isForumInTickerAlert || !wasLoggedIn)) {
 
-			let forumL10n = Foxtrick.L10n.getString('notify.newMail', newForumCount);
+			let forumL10n = Foxtrick.L10n.getString('notify.newForumMessage', newForumCount);
 			let forumMsg = forumL10n.replace(/%s/, newForumCount);
 
 			Foxtrick.util.notify.create(forumMsg, FORUM_URL, FORUM_OPTS)
