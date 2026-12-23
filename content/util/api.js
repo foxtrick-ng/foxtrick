@@ -551,6 +551,8 @@ Foxtrick.util.api = {
 					Foxtrick.log('Fetching XML data from', Foxtrick.util.api.stripToken(url));
 					Foxtrick.util.load.xml(url, (x, status) => {
 						if (status == HTTP_OK) {
+							Foxtrick.util.api.checkResponse(x, args);
+
 							/** @type {XMLSerializer} */
 							// @ts-ignore
 							let serializer = new win.XMLSerializer();
@@ -685,6 +687,37 @@ Foxtrick.util.api = {
 	setAccessTokenSecret: function(secret) {
 		let teamId = Foxtrick.util.id.getOwnTeamId();
 		Foxtrick.Prefs.setString('oauth.' + teamId + '.accessTokenSecret', secret);
+	},
+
+	/**
+	 * Log CHPP errors and files returned in a different version than requested.
+	 *
+	 * CHPP silently falls back to the default version if the requested one is not available.
+	 *
+	 * @param {XMLDocument} xml
+	 * @param {CHPPParams}  args
+	 */
+	checkResponse: function(xml, args) {
+		/** @param {string} tagName */
+		let getText = (tagName) => {
+			let [node] = xml.getElementsByTagName(tagName);
+			return node ? node.textContent : null;
+		};
+
+		let errorCode = getText('ErrorCode');
+		if (errorCode !== null) {
+			// NOTE: never log the Request node: it contains OAuth tokens
+			Foxtrick.log('ApiProxy: CHPP error', errorCode, 'GUID:', getText('ErrorGUID'),
+			             'args:', args);
+			return;
+		}
+
+		let { file, version } = Object.fromEntries(args);
+		let returned = getText('Version');
+		if (version && returned && Number(version) !== Number(returned)) {
+			let msg = `CHPP version mismatch: ${file} ${version} requested, ${returned} returned`;
+			Foxtrick.log(new Error(msg));
+		}
 	},
 
 	/**
