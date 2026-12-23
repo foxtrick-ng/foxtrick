@@ -265,6 +265,21 @@ Foxtrick.util.api = {
 	},
 
 	/**
+	 * Test whether CHPP returned an error that may go away by itself,
+	 * e. g. maintenance, as opposed to an unknown ID.
+	 *
+	 * @param  {XMLDocument} xml
+	 * @return {boolean}
+	 */
+	isTemporaryError: function(xml) {
+		// -1: no information, 90-93: maintenance, 99: undefined error
+		const TEMPORARY_ERRORS = [-1, 90, 91, 92, 93, 99];
+
+		let [codeNode] = xml.getElementsByTagName('ErrorCode');
+		return !!codeNode && TEMPORARY_ERRORS.includes(parseInt(codeNode.textContent, 10));
+	},
+
+	/**
 	 * Add helper functions node(), text() and num()
 	 * for easier data access.
 	 * @param  {XMLDocument} xmlDoc
@@ -541,10 +556,14 @@ Foxtrick.util.api = {
 							let serializer = new win.XMLSerializer();
 							let xml = JSON.stringify(serializer.serializeToString(x));
 
+							// CHPP errors arrive with HTTP 200 too:
+							// don't keep temporary ones for the whole session
+							let isTemporary = Foxtrick.util.api.isTemporaryError(x);
+
 							/** @type {CHPPCacheObject} */
 							let obj = {
 								xmlString: xml,
-								cache: cacheLifetime,
+								cache: isTemporary ? HT_DATE + ERROR_TIMEOUT_MSEC : cacheLifetime,
 							};
 							Foxtrick.sessionSet(cacheArgs, obj);
 							processQueue(x, status);
