@@ -430,6 +430,7 @@ Foxtrick.Pages.TransferSearchResults.getPlayerList = function(doc) {
 				p.id = Number(Foxtrick.getUrlParam(nameLink.href, 'playerId'));
 				p.nameLink = Foxtrick.cloneElement(nameLink, true);
 				p.nameLink.target = '_blank';
+				Foxtrick.Pages.Players.addShortName(p.nameLink);
 				addLinks(p, playerNode, nameLink.href);
 			}
 
