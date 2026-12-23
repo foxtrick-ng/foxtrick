@@ -75,9 +75,11 @@ Foxtrick.modules.ConfirmActions = {
 			'ctl00_ctl00_CPContent_CPSidebar_ucNTCoachOptions_repNTActions_ctl01_lnkNTAction';
 
 		let submitLink = doc.getElementById(ntId) || doc.getElementById(u21Id);
-		if (!submitLink)
+		if (!submitLink || submitLink.dataset.ftConfirm)
 			return;
 
+		// change() runs this again: attach a single confirm per link
+		submitLink.dataset.ftConfirm = '1';
 		submitLink = Foxtrick.makeFeaturedElement(submitLink, module);
 
 		// add a confirm to webpage's javascript link
