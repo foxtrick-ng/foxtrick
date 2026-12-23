@@ -7,7 +7,7 @@
 
 Foxtrick.modules.RatingsDisplay = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.PRESENTATION,
-	PAGES: ['statsSeries', 'match'],
+	PAGES: ['statsSeries', 'statsCountry', 'match'],
 
 	RADIO_OPTIONS: ['DenominationsRange', 'HatStats', 'HTSums'],
 	NICE: 1, // after ratings modules: ratings, att-vs-def, htms-prediction
@@ -147,10 +147,6 @@ Foxtrick.modules.RatingsDisplay = {
 				Foxtrick.makeFeaturedElement(tbody, module);
 				Foxtrick.addClass(tbody, 'strong');
 
-				let sep = tbody.insertRow(-1).insertCell(-1);
-				sep.textContent = '\u00a0';
-				sep.setAttribute('style', 'visibility:hidden;');
-
 				let row = tbody.insertRow(-1);
 				row.insertCell(-1).setAttribute('style', 'visibility:hidden;');
 				row.insertCell(-1).textContent = Foxtrick.L10n.getString('rating.average');
@@ -214,10 +210,6 @@ Foxtrick.modules.RatingsDisplay = {
 				Foxtrick.makeFeaturedElement(tbody, module);
 				Foxtrick.addClass(tbody, 'strong');
 
-				let sep = tbody.insertRow(-1).insertCell(-1);
-				sep.textContent = '\u00a0';
-				sep.setAttribute('style', 'visibility:hidden;');
-
 				let row = tbody.insertRow(-1);
 				row.insertCell(-1).setAttribute('style', 'visibility:hidden;');
 				row.insertCell(-1).textContent = Foxtrick.L10n.getString('rating.average');
@@ -239,7 +231,7 @@ Foxtrick.modules.RatingsDisplay = {
 
 		if (Foxtrick.isPage(doc, 'match'))
 			doMatchReport();
-		else if (Foxtrick.isPage(doc, 'statsSeries'))
+		else if (Foxtrick.isPage(doc, ['statsSeries', 'statsCountry']))
 			doSeriesStats();
 	},
 };
