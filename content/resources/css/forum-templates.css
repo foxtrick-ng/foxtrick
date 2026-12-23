@@ -1,16 +1,72 @@
+/* start below the editor toolbar even when its floated groups wrap */
+.ft-forum-templates,
+#foxtrick_forumtemplates_controls_div {
+	clear: both;
+}
+
 .ft-forum-template-container {
 	display: inline-block;
-	width: 125px;
+	box-sizing: border-box;
+	width: 150px;
+	margin-block-end: 4px;
+	margin-inline-end: 4px;
+	padding: 3px 6px;
+	border: 1px solid rgba(0, 0, 0, 0.3);
+	border-radius: 3px;
+	background-color: rgba(0, 0, 0, 0.06);
 	overflow: hidden;
+	white-space: nowrap;
+	vertical-align: top;
+	cursor: move;
 }
 
-.ft-forum-template-remover {
+.ft-forum-template-handle {
 	display: inline-block;
-	margin-right: 2px;
+	width: 8px;
+	height: 14px;
+	margin-inline-end: 4px;
+	vertical-align: middle;
+	background-image: radial-gradient(currentColor 1px, transparent 1.5px);
+	background-size: 4px 4px;
+	opacity: 0.6;
 }
 
-.ft-forum-template-name {
+.ft-forum-template-container .ft-forum-template-remover {
 	display: inline-block;
-	width: 100px;
+	margin-top: 0;
+	margin-inline-start: 4px;
+	vertical-align: middle;
+}
+
+.ft-forum-template-renamer {
+	display: inline-block;
+	width: 12px;
+	margin-inline-end: 5px;
+	font-size: 12px;
+	line-height: 16px;
+	text-align: center;
+	vertical-align: middle;
+}
+
+a.ft-forum-template-name {
+	display: inline-block;
+	width: 90px;
 	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: middle;
+	text-decoration: none;
+}
+
+a.ft-forum-template-name:hover {
+	text-decoration: underline;
+}
+
+.ft-forum-template-dragged {
+	opacity: 0.4;
+}
+
+.ft-forum-template-drop {
+	border-color: currentColor;
+	background-color: rgba(0, 0, 0, 0.15);
 }
