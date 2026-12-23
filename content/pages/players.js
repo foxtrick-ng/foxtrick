@@ -400,6 +400,43 @@ Foxtrick.Pages.Players.getPlayerNodes = function(doc, include) {
 /* eslint-enable max-len */
 
 /**
+ * Get a short player name with first names reduced to initials.
+ *
+ * @param  {string} first
+ * @param  {string} last
+ * @return {string}
+ */
+Foxtrick.Pages.Players.getShortName = function(first, last) {
+	// TODO improve
+	// first name stripping
+	let initials =
+		first.replace(/(-[^(])([^-\s]+)/g, '$1.') // replaces first
+		     .replace(/(\s[^(])([^-\s]+)/g, '$1.') // replace further first names
+		     .replace(/(\(.)([^-)]+)/g, '$1.') // non-latin in brackets
+		     .replace(/(^[^(])([^-\s]+)/g, '$1.'); // replace names with '-'
+
+	return `${initials} ${last}`;
+};
+
+/**
+ * Add full and short names to a player link that only has the full name as text.
+ *
+ * First and last names are not separated here:
+ * only the first word is shortened to keep multi-word last names intact.
+ *
+ * @param {HTMLAnchorElement} nameLink
+ */
+Foxtrick.Pages.Players.addShortName = function(nameLink) {
+	let fullName = nameLink.textContent.trim();
+	let [, first, last] = fullName.match(/^(\S+)\s+(.+)$/) || [];
+
+	nameLink.dataset.fullName = fullName;
+	nameLink.dataset.shortName = last ? this.getShortName(first, last) : fullName;
+	if (!nameLink.title)
+		nameLink.title = fullName;
+};
+
+/**
  * Get player list.
  *
  * CHPP needs a callback and options.
@@ -825,6 +862,7 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 				if (node('PlayerName')) {
 					// NT
 					nameLink.textContent = text('PlayerName');
+					Foxtrick.Pages.Players.addShortName(nameLink);
 				}
 				else {
 					let first = text('FirstName');
@@ -839,16 +877,7 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 					nameLink.dataset.fullNameAndNick = nameLink.title;
 					nameLink.dataset.nickName = nick;
 
-					// TODO improve
-					// first name stripping
-					let shortName =
-						first.replace(/(-[^(])([^-\s]+)/g, '$1.') // replaces first
-						     .replace(/(\s[^(])([^-\s]+)/g, '$1.') // replace further first names
-						     .replace(/(\(.)([^-)]+)/g, '$1.') // non-latin in brackets
-						     .replace(/(^[^(])([^-\s]+)/g, '$1.') + // replace names with '-'
-						' ' + last;
-
-					nameLink.dataset.shortName = shortName;
+					nameLink.dataset.shortName = Foxtrick.Pages.Players.getShortName(first, last);
 				}
 				player.nameLink = nameLink;
 
