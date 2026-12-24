@@ -170,7 +170,6 @@ Foxtrick.htPages = {
 	'statsTransfersBuyers'      : '/World/Stats/StatsTransfersBuyers.aspx',
 	'statsTeams'                : '/World/Stats/StatsTeams.aspx',
 	'statsPlayers'              : '/World/Stats/StatsPlayers.aspx',
-	'statsSquad'                : '/World/Stats/StatsSquad.aspx',
 	'statsRegions'              : '/World/Stats/StatsRegions.aspx',
 	'statsNationalTeams'        : '/World/Stats/StatsNationalTeams.aspx',
 	'statsConfs'                : '/World/Stats/StatsConfs.aspx',
