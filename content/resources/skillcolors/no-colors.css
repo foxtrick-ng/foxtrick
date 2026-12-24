@@ -5,3 +5,7 @@ a[href*="#skill"], a[href*="#FanMood"], a[href*="#FanMatch"], a[href*="#FanSeaso
 
 a:hover[href*="#skill"], a:hover[href*="#FanMood"], a:hover[href*="#FanMatch"], a:hover[href*="#FanSeason"], a:hover[href*="#SkillShort"], a:hover[href*="#gentleness"], a:hover[href*="#aggressiveness"], a:hover[href*="#honesty"], a:hover[href*="#teamskills"], a:hover[href*="#sponsors"], a:hover[href*="#morale"], a:hover[href*="#confidence"]
 {background: #fff; color: #000; text-decoration: none;}
+
+/* match commentary, overrides skill-color.css */
+.ht-matchevent-skill[data-value]
+{background-color:transparent; color:inherit;}
