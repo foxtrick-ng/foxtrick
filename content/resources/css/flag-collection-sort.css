@@ -27,3 +27,16 @@
 	font-weight: bold;
 	margin: 0.75em 0 0.25em;
 }
+
+/*
+ * frame around a flag group (intro, flags and counter):
+ * starts at the box header line (h2 has a -8px margin),
+ * border + padding keep the contents aligned with the rest of the page
+ */
+.ft-flag-group {
+	margin-block: 0 10px;
+	margin-inline: -8px 0;
+	border: 1px solid #000;
+	padding-block: 5px;
+	padding-inline: 7px 0;
+}

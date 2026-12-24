@@ -99,9 +99,38 @@ Foxtrick.modules.FlagCollectionSort = {
 		else
 			box.prepend(label);
 
+		module._frameGroups(doc, box);
+
 		module._updateLabels(select);
 
 		module._sort(doc, box, select).catch(Foxtrick.catch('FlagCollectionSort'));
+	},
+
+	/**
+	 * Wrap each flag group (intro, flags and flag counter) in a framed container.
+	 *
+	 * The container is not marked as featured: its contents are Hattrick's.
+	 *
+	 * @param {document}    doc
+	 * @param {HTMLElement} box
+	 */
+	_frameGroups: function(doc, box) {
+		for (let { intro } of Foxtrick.Pages.FlagCollection.getFlagGroups(box)) {
+			let last = intro.nextElementSibling;
+			while (last && !last.matches('p, .flagCount'))
+				last = last.nextElementSibling;
+
+			// no counter: the end of the group is unknown
+			if (!last || !last.matches('.flagCount'))
+				continue;
+
+			let frame = doc.createElement('div');
+			Foxtrick.addClass(frame, 'ft-flag-group');
+			intro.before(frame);
+
+			while (frame.lastChild !== last)
+				frame.append(frame.nextSibling);
+		}
 	},
 
 	/**
