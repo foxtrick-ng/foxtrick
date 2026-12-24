@@ -14,6 +14,8 @@ Foxtrick.modules.FriendlyPool = {
 
 	/** @param {document} doc */
 	run: function(doc) {
+		const module = this;
+
 		var countrySelect = /** @type {HTMLSelectElement} */ (
 			Foxtrick.getMBElement(doc, 'ddlPoolSettingRequestLeague') ||
 			Foxtrick.getMBElement(doc, 'ddlPoolCountries')
@@ -83,7 +85,45 @@ Foxtrick.modules.FriendlyPool = {
 				}
 			}
 
+			if (countrySelect.querySelector('.ft-home, .ft-away'))
+				module._addLegend(doc, countrySelect);
+
 		});
 
+	},
+
+	/**
+	 * Explain the country colors above the country list
+	 *
+	 * @param {document}          doc
+	 * @param {HTMLSelectElement} countrySelect
+	 */
+	_addLegend: function(doc, countrySelect) {
+		const module = this;
+
+		// same classes as used for the options
+		const ITEMS = [
+			['ft-home', 'matches.playedHome'],
+			['ft-away', 'matches.playedAway'],
+			['ft-home ft-away', 'matches.playedHomeAway'],
+		];
+
+		let legend = Foxtrick.createFeaturedElement(doc, module, 'div');
+		Foxtrick.addClass(legend, 'ft-friendly-pool-legend');
+
+		for (let [colorClass, l10nKey] of ITEMS) {
+			let item = doc.createElement('div');
+
+			let color = doc.createElement('span');
+			color.className = `ft-friendly-pool-color ${colorClass}`;
+			item.appendChild(color);
+
+			let text = Foxtrick.L10n.getString(l10nKey);
+			item.appendChild(doc.createTextNode(text));
+
+			legend.appendChild(item);
+		}
+
+		countrySelect.parentNode.insertBefore(legend, countrySelect);
 	},
 };
