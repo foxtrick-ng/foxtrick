@@ -14,6 +14,7 @@ Foxtrick.modules.FlagCollectionSort = {
 
 	GROUPING_PREF: 'FlagCollectionSort.groupBy',
 	SORT_PREF: 'FlagCollectionSort.sortBy',
+	MISSING_PREF: 'FlagCollectionSort.missingOnly',
 	STORAGE_KEY: 'FlagCollectionSort.worldData',
 
 	/** grouping modes, also l10n key suffixes; default keeps HT's layout of flag groups */
@@ -49,9 +50,22 @@ Foxtrick.modules.FlagCollectionSort = {
 		if (!Foxtrick.Pages.FlagCollection.getFlagGroups(box).length)
 			return;
 
+		// checkbox and sort list, side by side (see CSS)
+		let controls = doc.createElement('div');
+		Foxtrick.addClass(controls, 'ft-flag-sort-label');
+
+		let missingLabel = Foxtrick.createFeaturedElement(doc, module, 'label');
+		Foxtrick.addClass(missingLabel, 'ft-flag-missing-label');
+		let missing = doc.createElement('input');
+		missing.type = 'checkbox';
+		missing.checked = Foxtrick.Prefs.getBool(module.MISSING_PREF);
+		missingLabel.append(missing, Foxtrick.L10n.getString('FlagCollectionSort.missingOnly'));
+		controls.appendChild(missingLabel);
+
 		// the label text above the list (see CSS), the list inside the label
 		let label = Foxtrick.createFeaturedElement(doc, module, 'label');
-		Foxtrick.addClass(label, 'ft-flag-sort-label');
+		Foxtrick.addClass(label, 'ft-flag-list-label');
+		controls.appendChild(label);
 		label.textContent = Foxtrick.L10n.getString('FlagCollectionSort.sortBy');
 
 		let select = Foxtrick.createFeaturedElement(doc, module, 'select');
@@ -89,21 +103,26 @@ Foxtrick.modules.FlagCollectionSort = {
 			Foxtrick.Prefs.setString(module.GROUPING_PREF, newGrouping);
 			Foxtrick.Prefs.setString(module.SORT_PREF, newSort);
 			module._updateLabels(select);
-			return module._sort(doc, box, select);
+			return module._sort(doc, box, select, missing);
+		});
+
+		Foxtrick.listen(missing, 'change', () => {
+			Foxtrick.Prefs.setBool(module.MISSING_PREF, missing.checked);
+			return module._sort(doc, box, select, missing);
 		});
 
 		// floated to the right side of the box header (see CSS)
 		let header = box.querySelector('h2');
 		if (header)
-			header.before(label);
+			header.before(controls);
 		else
-			box.prepend(label);
+			box.prepend(controls);
 
 		module._frameGroups(doc, box);
 
 		module._updateLabels(select);
 
-		module._sort(doc, box, select).catch(Foxtrick.catch('FlagCollectionSort'));
+		module._sort(doc, box, select, missing).catch(Foxtrick.catch('FlagCollectionSort'));
 	},
 
 	/**
@@ -166,9 +185,10 @@ Foxtrick.modules.FlagCollectionSort = {
 	 * @param  {document}          doc
 	 * @param  {HTMLElement}       box
 	 * @param  {HTMLSelectElement} select
+	 * @param  {HTMLInputElement}  missing checkbox: show missing flags only
 	 * @return {Promise<void>}
 	 */
-	_sort: function(doc, box, select) {
+	_sort: function(doc, box, select, missing) {
 		const module = this;
 
 		let value = select.value;
@@ -179,7 +199,7 @@ Foxtrick.modules.FlagCollectionSort = {
 		let isTeams = sort !== 'name';
 		let isContinent = grouping === 'continent';
 		if (!isTeams && !isContinent) {
-			module._apply(doc, box, grouping, sort, {});
+			module._apply(doc, box, grouping, sort, {}, missing.checked);
 			return Promise.resolve();
 		}
 
@@ -190,7 +210,7 @@ Foxtrick.modules.FlagCollectionSort = {
 
 			Foxtrick.stopObserver(doc);
 			try {
-				module._apply(doc, box, grouping, sort, leagues);
+				module._apply(doc, box, grouping, sort, leagues, missing.checked);
 			}
 			finally {
 				Foxtrick.startObserver(doc);
@@ -314,8 +334,10 @@ Foxtrick.modules.FlagCollectionSort = {
 	 * @param {string}                         grouping one of GROUPINGS
 	 * @param {string}                         sort     one of SORTS
 	 * @param {Record<number, FlagLeagueInfo>} leagues
+	 * @param {boolean}                        missingOnly hide collected flags
 	 */
-	_apply: function(doc, box, grouping, sort, leagues) {
+	// eslint-disable-next-line max-params
+	_apply: function(doc, box, grouping, sort, leagues, missingOnly) {
 		const module = this;
 		const FlagCollection = Foxtrick.Pages.FlagCollection;
 
@@ -339,6 +361,8 @@ Foxtrick.modules.FlagCollectionSort = {
 			});
 
 			for (let item of items) {
+				item.flag.classList.toggle('ft-flag-hidden', missingOnly && item.collected);
+
 				if (!item.img)
 					continue;
 
@@ -351,14 +375,51 @@ Foxtrick.modules.FlagCollectionSort = {
 				}
 			}
 
+			module._updateCounter(group, items, missingOnly);
+
+			// hidden flags are left after the visible ones
+			if (missingOnly)
+				items = items.filter(i => !i.collected);
+
 			if (grouping === 'continent') {
-				module._applyContinents(doc, group, items, leagues, compare);
+				module._applyContinents(doc, group, items, leagues, compare, missingOnly);
 				continue;
 			}
 
 			let sorted = [...items].sort(compare);
 			FlagCollection.reorderGroup(group, sorted.map(i => i.flag));
 		}
+	},
+
+	/**
+	 * Show the number of missing flags instead of collected ones in HT's counter
+	 * of a flag group ('85 of 156 flags.') or restore HT's text.
+	 *
+	 * The text is left alone if it does not contain the number of collected flags.
+	 *
+	 * @param {FlagGroup}  group
+	 * @param {FlagItem[]} items       all flags of the group
+	 * @param {boolean}    missingOnly
+	 */
+	_updateCounter: function(group, items, missingOnly) {
+		let frame = group.intro.closest('.ft-flag-group');
+		/** @type {HTMLElement} */
+		let counter = frame && frame.querySelector('.flagCount strong');
+		if (!counter || counter.childElementCount)
+			return;
+
+		if (!counter.dataset.htText)
+			counter.dataset.htText = counter.textContent;
+
+		let text = counter.dataset.htText;
+		if (missingOnly) {
+			let collected = items.filter(i => i.collected).length;
+			let missing = items.length - collected;
+			text = text.replace(new RegExp(`(?<!\\d)${collected}(?!\\d)`), String(missing));
+		}
+
+		if (counter.textContent !== text)
+			counter.textContent = text;
 	},
 
 	/**
@@ -388,8 +449,10 @@ Foxtrick.modules.FlagCollectionSort = {
 	 * @param {FlagItem[]}                             items
 	 * @param {Record<number, FlagLeagueInfo>}         leagues
 	 * @param {(a: FlagItem, b: FlagItem) => number}   compare order within a continent
+	 * @param {boolean}                                missingOnly count missing flags instead of collected
 	 */
-	_applyContinents: function(doc, group, items, leagues, compare) {
+	// eslint-disable-next-line max-params
+	_applyContinents: function(doc, group, items, leagues, compare, missingOnly) {
 		const module = this;
 
 		let allLeagues = Object.values(leagues);
@@ -397,10 +460,10 @@ Foxtrick.modules.FlagCollectionSort = {
 		/** @type {{ label: string, items: FlagItem[] }[]} */
 		let sections = module.CONTINENTS.map(([continent, key]) => {
 			let name = Foxtrick.L10n.getString('FlagCollectionSort.continent.' + key);
-			let total = allLeagues.filter(l => l.continent === continent).length;
 			let flags = items.filter(i => i.continent === continent).sort(compare);
-			let collected = flags.filter(i => i.collected).length;
-			return { label: `${name} (${collected}/${total})`, items: flags };
+			let total = allLeagues.filter(l => l.continent === continent).length;
+			let count = flags.filter(i => i.collected !== missingOnly).length;
+			return { label: `${name} (${count}/${total})`, items: flags };
 		});
 
 		let unknown = items.filter(i => i.continent === null).sort(compare);

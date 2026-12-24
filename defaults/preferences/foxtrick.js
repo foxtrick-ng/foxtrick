@@ -117,6 +117,7 @@ pref("extensions.foxtrick.prefs.module.FixcssProblems.RemoveForumSneakPeak.enabl
 pref("extensions.foxtrick.prefs.module.FixcssProblems.RTL_Fixes.enabled", false);
 pref("extensions.foxtrick.prefs.module.FlagCollectionSort.enabled", true);
 pref("extensions.foxtrick.prefs.FlagCollectionSort.groupBy", "default");
+pref("extensions.foxtrick.prefs.FlagCollectionSort.missingOnly", false);
 pref("extensions.foxtrick.prefs.FlagCollectionSort.sortBy", "name");
 pref("extensions.foxtrick.prefs.module.FormatPostingText.enabled", true);
 pref("extensions.foxtrick.prefs.module.FormatPostingText.NestedQuotesAsSpoilers.enabled", true);
