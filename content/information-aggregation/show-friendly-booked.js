@@ -76,52 +76,31 @@ Foxtrick.modules.ShowFriendlyBooked = {
 			}
 		};
 
-		// add the stuffs
-		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'OnDemand')) {
-			// show on demand
-			let link = Foxtrick.createFeaturedElement(doc, module, 'a');
-			link.id = 'ft-show-friendlies';
-			link.className = 'float_left ft-link';
-			link.textContent = Foxtrick.L10n.getString(`${module.MODULE_NAME}.ShowFriendlies`);
+		// header icon: yellow = active, grey = done (until page reload)
+		let title = Foxtrick.L10n.getString(`${module.MODULE_NAME}.ShowFriendlies`);
+		let button = Foxtrick.util.copyButton.add(doc, title);
+		if (!button)
+			return;
 
-			Foxtrick.onClick(link, function() {
-				// eslint-disable-next-line no-invalid-this
-				this.remove();
-				try {
-					show();
-				}
-				catch (e) {
-					Foxtrick.catch(module)(e);
-				}
-			});
+		Foxtrick.makeFeaturedElement(button, module);
+		button.classList.add('ft-show-friendlies');
 
-			if (Foxtrick.util.layout.isSupporter(doc)) {
-				let updPnlLiveLeagueTable = Foxtrick.Pages.Series.getLiveTable(doc);
-				let headerBr = updPnlLiveLeagueTable.querySelector('br');
-				try {
-					if (headerBr)
-						Foxtrick.insertBefore(link, headerBr);
-					else
-						// no <br> in header, probably HGL during season break
-						Foxtrick.prependChild(link, updPnlLiveLeagueTable.firstElementChild.firstElementChild);
-				} catch {
-					Foxtrick.log(this.MODULE_NAME+': Error inserting link into series table')
-				}
+		let run = function() {
+			if (button.classList.contains('ft-show-friendlies-done'))
+				return;
+
+			button.classList.add('ft-show-friendlies-done');
+			try {
+				show();
 			}
-			else {
-				let table = Foxtrick.Pages.Series.getTable(doc);
-				let parent = table.parentNode;
-				Foxtrick.insertBefore(link, parent);
-
-				// style.clear needed before the table
-				let clear = doc.createElement('div');
-				clear.className = 'clear';
-				Foxtrick.insertBefore(clear, parent);
+			catch (e) {
+				Foxtrick.catch(module)(e);
 			}
-		}
-		else {
-			// show automatically
-			show();
-		}
+		};
+
+		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'OnDemand'))
+			Foxtrick.onClick(button, run);
+		else
+			run();
 	},
 };
