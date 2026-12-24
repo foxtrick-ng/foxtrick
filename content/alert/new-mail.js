@@ -35,30 +35,48 @@ Foxtrick.modules['NewMail'] = {
 			buttons: [{ title: OPEN }],
 		};
 
-		var oldMailCount = mailCount || 0;
+		// unread counts per menu section: { messages, inbox }
+		var oldMailCount = mailCount || {};
 		var oldForumCount = forumCount || 0;
-
-		// mail count within My Hattrick link
-		var newMailCount = 0;
 
 		let menu = doc.getElementById('menu');
 		let myHt = menu.querySelector('a[href^="/MyHattrick/"]');
 		if (!myHt)
 			return;
 
-		if (myHt.getElementsByTagName('span').length) {
-			let mailCountSpan = myHt.getElementsByTagName('span')[0];
-			newMailCount = parseInt(mailCountSpan.textContent.match(/\d+/)[0], 10) || 0;
-		}
+		/**
+		 * Get the unread count of a menu section
+		 *
+		 * @param  {string} path link path
+		 * @return {number}
+		 */
+		const getUnreadCount = (path) => {
+			let badge = menu.querySelector(`a[href^="${path}"] .unread-badge`);
+			let count = badge && badge.textContent.match(/\d+/);
+			return count ? parseInt(count[0], 10) : 0;
+		};
 
-		Foxtrick.sessionSet('mailCount', newMailCount);
+		// the badge of the My Club link is the sum of all sections, including
+		// team-specific ones (e.g. challenges), so count the mail sections only
+		const MESSAGES_PATH = '/MyHattrick/Office/Messages.aspx';
+		let messages = getUnreadCount(MESSAGES_PATH);
+		let inbox = getUnreadCount('/MyHattrick/Inbox/');
+		let newMailCount = messages + inbox;
+
+		let hasNewMessages = messages > (oldMailCount.messages || 0);
+		let hasNewInbox = inbox > (oldMailCount.inbox || 0);
+
+		Foxtrick.sessionSet('mailCount', { messages, inbox });
 		if (Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyMail')
-			&& newMailCount > oldMailCount) {
+			&& (hasNewMessages || hasNewInbox)) {
 
 			let mailL10n = Foxtrick.L10n.getString('notify.newMail', newMailCount);
 			let mailMsg = mailL10n.replace(/%s/, newMailCount);
 
-			Foxtrick.util.notify.create(mailMsg, MAIL_URL, MAIL_OPTS)
+			// open the section with the new item
+			let mailUrl = hasNewInbox ? MAIL_URL : doc.location.origin + MESSAGES_PATH;
+
+			Foxtrick.util.notify.create(mailMsg, mailUrl, MAIL_OPTS)
 				.catch(e => e.message != Foxtrick.TIMEOUT_ERROR ? Promise.reject(e) : e)
 				.catch(Foxtrick.catch(MODULE));
 
