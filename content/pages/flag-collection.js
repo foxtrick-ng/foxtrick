@@ -71,6 +71,18 @@ Foxtrick.Pages.FlagCollection.getLeagueId = function(flag) {
 };
 
 /**
+ * Test whether a flag has been collected.
+ *
+ * HT lists missing flags too, with greyed out images: /Img/flags/<leagueId>_inactive.png
+ *
+ * @param  {HTMLAnchorElement} flag
+ * @return {boolean}
+ */
+Foxtrick.Pages.FlagCollection.isCollected = function(flag) {
+	return !flag.querySelector('img[src*="_inactive."]');
+};
+
+/**
  * Move flags of a group right after its intro in the given order.
  *
  * The text node following each flag (whitespace separator) is moved along with it.

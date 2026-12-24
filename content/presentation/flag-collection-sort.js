@@ -334,7 +334,8 @@ Foxtrick.modules.FlagCollectionSort = {
 				let info = leagues[FlagCollection.getLeagueId(flag)];
 				let teams = info && info.teams != null ? info.teams : null;
 				let continent = info && info.continent || null;
-				return { flag, img, name, teams, continent };
+				let collected = FlagCollection.isCollected(flag);
+				return { flag, img, name, teams, continent, collected };
 			});
 
 			for (let item of items) {
@@ -397,8 +398,9 @@ Foxtrick.modules.FlagCollectionSort = {
 		let sections = module.CONTINENTS.map(([continent, key]) => {
 			let name = Foxtrick.L10n.getString('FlagCollectionSort.continent.' + key);
 			let total = allLeagues.filter(l => l.continent === continent).length;
-			let collected = items.filter(i => i.continent === continent).sort(compare);
-			return { label: `${name} (${collected.length}/${total})`, items: collected };
+			let flags = items.filter(i => i.continent === continent).sort(compare);
+			let collected = flags.filter(i => i.collected).length;
+			return { label: `${name} (${collected}/${total})`, items: flags };
 		});
 
 		let unknown = items.filter(i => i.continent === null).sort(compare);
@@ -448,4 +450,5 @@ Foxtrick.modules.FlagCollectionSort = {
  * @prop {string}            name
  * @prop {number}            teams     null if unknown
  * @prop {string}            continent null if unknown
+ * @prop {boolean}           collected
  */
