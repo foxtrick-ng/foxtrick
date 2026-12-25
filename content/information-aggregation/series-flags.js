@@ -26,6 +26,7 @@ Foxtrick.modules.SeriesFlags = {
 		 * @prop {number} leagueId
 		 * @prop {number} seriesId
 		 * @prop {string} seriesName
+		 * @prop {string} [teamName] manager links only
 		 * @typedef FlagMap
 		 * @prop {Record<number, FlagData>} userId
 		 * @prop {Record<number, FlagData>} teamId
@@ -48,12 +49,17 @@ Foxtrick.modules.SeriesFlags = {
 				var buildFromData = function(data) {
 					var flag = Foxtrick.createFeaturedElement(doc, module, 'span');
 
-					let { leagueId, seriesId, seriesName } = data;
+					let { leagueId, seriesId, seriesName, teamName } = data;
 
 					if (leagueId) {
 						flag.className = 'ft-series-flag';
 						let country = Foxtrick.util.id.createFlagFromLeagueId(doc, leagueId);
 						flag.appendChild(country);
+
+						if (teamName) {
+							let img = country.querySelector('img');
+							img.title = `${teamName} (${img.alt})`;
+						}
 
 						if (!Foxtrick.Prefs.isModuleOptionEnabled(module, 'CountryOnly') &&
 						    seriesId !== 0) {
@@ -61,6 +67,9 @@ Foxtrick.modules.SeriesFlags = {
 							series.className = 'inner smallText';
 							series.textContent = seriesName;
 							series.href = `/World/Series/?LeagueLevelUnitID=${seriesId}`;
+							if (teamName)
+								series.title = teamName;
+
 							flag.appendChild(series);
 						}
 					}
@@ -77,7 +86,7 @@ Foxtrick.modules.SeriesFlags = {
 				// otherwise we retrieve XML
 				if (typeof section[id] == 'undefined') {
 					/** @type {CHPPParams} */
-					let args = [['file', 'teamdetails']];
+					let args = [['file', 'teamdetails'], ['version', '4.0']];
 					args.push(arg);
 
 					/** @type {CHPPOpts} */
@@ -98,13 +107,20 @@ Foxtrick.modules.SeriesFlags = {
 							seriesId: 0,
 						};
 
-						if (xml.node('LeagueID')) // has a team
-							data.leagueId = xml.num('LeagueID');
+						// all teams of the manager are returned, even when requested by teamId
+						let teams = [...xml.getElementsByTagName('Team')];
+						let team = type === 'teamId' ?
+							teams.find(t => xml.num('TeamID', t) === id) :
+							teams.find(t => xml.bool('IsPrimaryClub', t)) || teams[0];
 
-						// there are can be several LeagueLevelUnitID.
-						// if LeagueLevelUnit is available it's the first
-						// TODO TEST
-						let llu = xml.node('LeagueLevelUnit');
+						if (team) // has a team
+							data.leagueId = xml.num('LeagueID', team);
+
+						// team links already show the name
+						if (team && type === 'userId')
+							data.teamName = xml.text('TeamName', team);
+
+						let llu = team && xml.node('LeagueLevelUnit', team);
 						let lluId = llu && xml.node('LeagueLevelUnitID', llu);
 						if (lluId) {
 							data.seriesId = xml.num('LeagueLevelUnitID', llu);
