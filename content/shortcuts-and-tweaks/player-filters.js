@@ -522,7 +522,7 @@ Foxtrick.modules['PlayerFilters'] = {
 			let allElems = Foxtrick.Pages.Players.getPlayerNodes(doc, opts);
 
 			// these are attached information divs
-			var hideFace = ['category', 'playerInfo', 'borderSeparator', 'separator', 'youthnotes'];
+			var hideFace = ['playerInfo', 'borderSeparator', 'separator', 'youthnotes'];
 			var hideOther = ['borderSeparator', 'separator', 'youthnotes'];
 
 			// recording how many players are shown
@@ -569,25 +569,13 @@ Foxtrick.modules['PlayerFilters'] = {
 					face.remove();
 
 				var hide = false;
-				var hideCategory = true;
-				var lastCategory = null;
 				var lastFace = null;
 				Foxtrick.forEach(function(elem) {
 					var hasHiddenCls = Foxtrick.any(function(cls) {
 						return Foxtrick.hasClass(elem, cls);
 					}, hideOther);
 
-					if (Foxtrick.hasClass(elem, 'category')) {
-						if (lastCategory) {
-							if (hideCategory)
-								Foxtrick.addClass(lastCategory, 'hidden');
-							else
-								Foxtrick.removeClass(lastCategory, 'hidden');
-						}
-						lastCategory = elem;
-						hideCategory = true;
-					}
-					else if (Foxtrick.hasClass(elem, 'faceCard')) {
+					if (Foxtrick.hasClass(elem, 'faceCard')) {
 						lastFace = elem;
 					}
 					else if (hasHiddenCls) {
@@ -602,7 +590,6 @@ Foxtrick.modules['PlayerFilters'] = {
 						if (isVisible(elem, player)) {
 							Foxtrick.removeClass(elem, 'hidden');
 							hide = false;
-							hideCategory = false;
 						}
 						else {
 							Foxtrick.addClass(elem, 'hidden');
@@ -619,13 +606,24 @@ Foxtrick.modules['PlayerFilters'] = {
 							++count;
 					}
 				}, allElems);
+			}
 
-				if (lastCategory) {
-					if (hideCategory)
-						Foxtrick.addClass(lastCategory, 'hidden');
-					else
-						Foxtrick.removeClass(lastCategory, 'hidden');
+			// hide HT group headings (e.g. when sorted by category) without visible players,
+			// as well as line breaks that end such groups
+			for (let heading of pList.querySelectorAll(':scope > .category')) {
+				let breaks = [];
+				let isEmpty = true;
+				let next = heading.nextElementSibling;
+				while (next && !next.matches('.category')) {
+					if (next.matches('br'))
+						breaks.push(next);
+					else if (next.matches('[data-ft-player-node]:not(.hidden)'))
+						isEmpty = false;
+
+					next = next.nextElementSibling;
 				}
+				for (let el of [heading, ...breaks])
+					el.classList.toggle('hidden', isEmpty);
 			}
 
 			// update player count
