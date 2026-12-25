@@ -77,7 +77,7 @@ Foxtrick.modules.SeriesFlags = {
 				// otherwise we retrieve XML
 				if (typeof section[id] == 'undefined') {
 					/** @type {CHPPParams} */
-					let args = [['file', 'teamdetails']];
+					let args = [['file', 'teamdetails'], ['version', '4.0']];
 					args.push(arg);
 
 					/** @type {CHPPOpts} */
@@ -98,13 +98,16 @@ Foxtrick.modules.SeriesFlags = {
 							seriesId: 0,
 						};
 
-						if (xml.node('LeagueID')) // has a team
-							data.leagueId = xml.num('LeagueID');
+						// all teams of the manager are returned, even when requested by teamId
+						let teams = [...xml.getElementsByTagName('Team')];
+						let team = type === 'teamId' ?
+							teams.find(t => xml.num('TeamID', t) === id) :
+							teams.find(t => xml.bool('IsPrimaryClub', t)) || teams[0];
 
-						// there are can be several LeagueLevelUnitID.
-						// if LeagueLevelUnit is available it's the first
-						// TODO TEST
-						let llu = xml.node('LeagueLevelUnit');
+						if (team) // has a team
+							data.leagueId = xml.num('LeagueID', team);
+
+						let llu = team && xml.node('LeagueLevelUnit', team);
 						let lluId = llu && xml.node('LeagueLevelUnitID', llu);
 						if (lluId) {
 							data.seriesId = xml.num('LeagueLevelUnitID', llu);
