@@ -6,6 +6,14 @@
 	font-weight: bold;
 }
 
+#ft-transfer-search-filter-table .ft-filter-rename {
+	width: 12px;
+	font-size: 12px;
+	line-height: 16px;
+	text-align: center;
+	cursor: pointer;
+}
+
 #ft-transfer-search-filter-table .ft-filter-save {
 	display: none;
 	width: 12px;

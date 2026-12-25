@@ -357,16 +357,59 @@ Foxtrick.modules.TransferSearchFilters = {
 				}
 			};
 
+			/** @type {Listener<HTMLElement,MouseEvent>} */
+			var renameFilter = function(ev) {
+				try {
+					let list = Foxtrick.Prefs.getList('transferfilterlist');
+					let index = list.indexOf(name);
+					let xml = Foxtrick.Prefs.getString(fName);
+					if (index == -1 || !xml)
+						return;
+
+					// ask again while the name belongs to another filter
+					let newName = name;
+					do {
+						newName = ev.view.prompt(NAME_PROMPT, newName);
+						if (!newName || newName === name)
+							return;
+					} while (list.includes(newName));
+
+					Foxtrick.Prefs.deleteValue(fName);
+					Foxtrick.Prefs.setString(`transferfilter.${newName}`, xml);
+					list[index] = newName;
+					Foxtrick.Prefs.populateList('transferfilterlist', list);
+
+					// rebuild the row in place
+					addFilter(table, newName);
+					tr.replaceWith(table.lastElementChild);
+
+					if (activeFilter === name)
+						setActiveFilter(newName);
+				}
+				catch (e) {
+					Foxtrick.log(e);
+				}
+			};
+
 			var tr = doc.createElement('tr');
 			tr.id = `filter_${name}`;
 			table.appendChild(tr);
 
+			var tdRename = doc.createElement('td');
 			var tdName = doc.createElement('td');
 			var tdSave = doc.createElement('td');
 			var tdRemove = doc.createElement('td');
+			tr.appendChild(tdRename);
 			tr.appendChild(tdName);
 			tr.appendChild(tdSave);
 			tr.appendChild(tdRemove);
+
+			var renamer = doc.createElement('div');
+			renamer.className = 'ft-filter-rename';
+			renamer.textContent = '\u270E';
+			renamer.title = NAME_PROMPT;
+			Foxtrick.onClick(renamer, renameFilter);
+			tdRename.appendChild(renamer);
 
 			var saver = doc.createElement('div');
 			saver.className = 'ft-filter-save';
@@ -383,6 +426,7 @@ Foxtrick.modules.TransferSearchFilters = {
 
 			var remover = doc.createElement('div');
 			remover.className = 'foxtrickRemove';
+			remover.title = Foxtrick.L10n.getString('button.remove');
 			remover.dataset.msg = name;
 			Foxtrick.onClick(remover, deleteFilter);
 			tdRemove.appendChild(remover);
