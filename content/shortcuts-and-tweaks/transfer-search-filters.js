@@ -393,7 +393,7 @@ Foxtrick.modules.TransferSearchFilters = {
 		var addNewFilter = async function(ev) {
 			try {
 				var filtername = ev.view.prompt(NAME_PROMPT);
-				if (filtername === '')
+				if (!filtername) // empty or cancelled
 					return;
 
 				var formString = await serializeForm();
