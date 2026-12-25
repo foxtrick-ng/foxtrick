@@ -14,6 +14,22 @@ Foxtrick.modules.SkillTable = {
 	CSS: Foxtrick.InternalPath + 'resources/css/skilltable.css',
 
 	/**
+	 * Players in the current skill table, may include players not listed on the page
+	 * @type {Player[]}
+	 */
+	TABLE_PLAYERS: [],
+
+	/**
+	 * Get the players the current skill table was generated from.
+	 * Can be called from other modules.
+	 *
+	 * @return {Player[]}
+	 */
+	getTablePlayers: function() {
+		return this.TABLE_PLAYERS;
+	},
+
+	/**
 	 * Update player link browseIds and table UI
 	 * based on visible rows and their order.
 	 * Can be called from other modules.
@@ -204,6 +220,7 @@ Foxtrick.modules.SkillTable = {
 					let fullList = oldiesList.concat(grownSquad);
 
 					Foxtrick.preventChange(doc, generateTable)(fullList);
+					Foxtrick.modules['PlayerFilters'].reapply(doc);
 
 				}, { currentSquad: true });
 			});
@@ -211,6 +228,8 @@ Foxtrick.modules.SkillTable = {
 
 		/** @param {Player[]} players */
 		generateTable = function(players) {
+			module.TABLE_PLAYERS = players;
+
 			/** @type {HTMLElement} */
 			var tableDiv;
 
