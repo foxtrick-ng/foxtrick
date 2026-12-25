@@ -16,6 +16,8 @@ Foxtrick.modules['PlayerFilters'] = {
 	 * @param {document} doc
 	 */
 	run: function(doc) {
+		const module = this;
+
 		if (doc.getElementById(this.FILTER_SELECT_ID))
 			return;
 
@@ -56,6 +58,73 @@ Foxtrick.modules['PlayerFilters'] = {
 		var playerList = Foxtrick.modules.Core.getPlayerList();
 		if (!playerList)
 			return;
+
+		/**
+		 * player category by player ID, 0 = no category
+		 * @type {Map<number, number>}
+		 */
+		var categories = new Map();
+
+		/**
+		 * categories unchecked by the user
+		 * @type {Set<number>}
+		 */
+		var hiddenCategories = new Set();
+
+		/**
+		 * Add the category filter if any player has a category.
+		 *
+		 * Categories are available in CHPP only,
+		 * the request is the same as in SkillTable and shares its session cache.
+		 */
+		var addCategoryFilter = function() {
+			Foxtrick.Pages.Players.getPlayerList(doc, Foxtrick.preventChange(doc, (players) => {
+				if (!players || !Foxtrick.Pages.Players.isPropertyInList(players, 'category'))
+					return;
+
+				for (let player of players)
+					categories.set(player.id, player.category || 0);
+
+				let categoriesDiv = Foxtrick.createFeaturedElement(doc, module, 'div');
+				categoriesDiv.id = 'ft-filter-categories';
+				categoriesDiv.className = 'hidden';
+
+				// players without a category go last
+				let order = id => id || Infinity;
+				let ids = [...new Set(categories.values())].sort((a, b) => order(a) - order(b));
+				for (let id of ids) {
+					let label = doc.createElement('label');
+					let check = doc.createElement('input');
+					check.type = 'checkbox';
+					check.checked = true;
+					Foxtrick.listen(check, 'change', () => {
+						if (check.checked)
+							hiddenCategories.delete(id);
+						else
+							hiddenCategories.add(id);
+
+						// eslint-disable-next-line no-use-before-define
+						changeListener();
+					});
+					label.appendChild(check);
+
+					let text = Foxtrick.L10n.getString('categories.none');
+					if (id) {
+						let category = Foxtrick.L10n.getCategoryById(id);
+						text = category ? Foxtrick.L10n.getString('categories.' + category) : String(id);
+					}
+					label.appendChild(doc.createTextNode(text));
+					categoriesDiv.appendChild(label);
+				}
+				container.appendChild(categoriesDiv);
+
+				let option = doc.createElement('option');
+				option.value = 'category';
+				option.textContent = Foxtrick.L10n.getString('PlayerCategory');
+				let optionAttr = filterSelect.querySelector('option[value="attribute-all"]');
+				filterSelect.insertBefore(option, optionAttr);
+			}));
+		};
 
 		var addFilters = function() {
 			try {
@@ -287,6 +356,9 @@ Foxtrick.modules['PlayerFilters'] = {
 				}, attributeOptions);
 
 				filterSelect.setAttribute('scanned', 'true');
+
+				if (Foxtrick.Pages.Players.isOwn(doc) && Foxtrick.Pages.Players.isRegular(doc))
+					addCategoryFilter();
 			}
 			catch (e) { Foxtrick.log('Player filter click:', e); }
 		};
@@ -380,6 +452,10 @@ Foxtrick.modules['PlayerFilters'] = {
 				Foxtrick.addClass(filterSelectOptionsDiv, 'hidden');
 			}
 
+			let categoriesDiv = doc.getElementById('ft-filter-categories');
+			if (categoriesDiv)
+				categoriesDiv.classList.toggle('hidden', filter != 'category');
+
 			var COMPARE = {
 				over: function(a, b) {
 					return a > b;
@@ -410,6 +486,9 @@ Foxtrick.modules['PlayerFilters'] = {
 			 * @return {boolean}
 			 */
 			var isVisible = function(elem, player) {
+				if (filter == 'category')
+					return !!player && !hiddenCategories.has(categories.get(player.id) || 0);
+
 				if (filter == 'all' || attribute == 'all')
 					return true;
 
