@@ -184,6 +184,7 @@ pref("extensions.foxtrick.prefs.module.HighlightOwnerless.enabled", true);
 pref("extensions.foxtrick.prefs.module.HighlightCupwins.enabled", true);
 pref("extensions.foxtrick.prefs.module.HighlightCupwins.HighlightCupsets.enabled", true);
 pref("extensions.foxtrick.prefs.module.HistoryStats.enabled", true);
+pref("extensions.foxtrick.prefs.module.HistoryStats.ShowAll.enabled", false);
 pref("extensions.foxtrick.prefs.module.HTDateFormat.enabled", true);
 pref("extensions.foxtrick.prefs.module.HTDateFormat.FirstDayOfWeekOffset.enabled", false);
 pref("extensions.foxtrick.prefs.module.HTDateFormat.FirstDayOfWeekOffset_text", "0");
