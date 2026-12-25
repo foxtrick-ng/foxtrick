@@ -26,6 +26,7 @@ Foxtrick.modules.SeriesFlags = {
 		 * @prop {number} leagueId
 		 * @prop {number} seriesId
 		 * @prop {string} seriesName
+		 * @prop {string} [teamName] manager links only
 		 * @typedef FlagMap
 		 * @prop {Record<number, FlagData>} userId
 		 * @prop {Record<number, FlagData>} teamId
@@ -48,12 +49,17 @@ Foxtrick.modules.SeriesFlags = {
 				var buildFromData = function(data) {
 					var flag = Foxtrick.createFeaturedElement(doc, module, 'span');
 
-					let { leagueId, seriesId, seriesName } = data;
+					let { leagueId, seriesId, seriesName, teamName } = data;
 
 					if (leagueId) {
 						flag.className = 'ft-series-flag';
 						let country = Foxtrick.util.id.createFlagFromLeagueId(doc, leagueId);
 						flag.appendChild(country);
+
+						if (teamName) {
+							let img = country.querySelector('img');
+							img.title = `${teamName} (${img.alt})`;
+						}
 
 						if (!Foxtrick.Prefs.isModuleOptionEnabled(module, 'CountryOnly') &&
 						    seriesId !== 0) {
@@ -61,6 +67,9 @@ Foxtrick.modules.SeriesFlags = {
 							series.className = 'inner smallText';
 							series.textContent = seriesName;
 							series.href = `/World/Series/?LeagueLevelUnitID=${seriesId}`;
+							if (teamName)
+								series.title = teamName;
+
 							flag.appendChild(series);
 						}
 					}
@@ -106,6 +115,10 @@ Foxtrick.modules.SeriesFlags = {
 
 						if (team) // has a team
 							data.leagueId = xml.num('LeagueID', team);
+
+						// team links already show the name
+						if (team && type === 'userId')
+							data.teamName = xml.text('TeamName', team);
 
 						let llu = team && xml.node('LeagueLevelUnit', team);
 						let lluId = llu && xml.node('LeagueLevelUnitID', llu);
