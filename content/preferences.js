@@ -240,11 +240,20 @@ function parseFragment(fragment) {
 }
 
 /**
+ * URI of the currently displayed content
+ *
+ * @type {string}
+ */
+var shownURI = null;
+
+/**
  * Reflow content according to hash fragment
  *
  * @param {string} uri
  */
 function locateFragment(uri) {
+	shownURI = uri;
+
 	// show functions
 	var showTab = function(tab) {
 		// if (Foxtrick.Prefs.isModuleEnabled('MobileEnhancements')) {
@@ -945,6 +954,13 @@ function initListeners() {
 			var url = Foxtrick.goToUrl(ev.target.href);
 			ev.target.href = url;
 		}
+	});
+
+	// browser back/forward
+	window.addEventListener('hashchange', function() {
+		// clicks and search have already updated the view
+		if (window.location.href !== shownURI)
+			locateFragment(window.location.href);
 	});
 }
 
@@ -2093,8 +2109,6 @@ async function init() {
 		initListeners();
 		initTextAndValues();
 
-		locateFragment(window.location.href);
-
 		testPermissions();
 
 		var spinner = document.getElementById('spinner');
@@ -2108,6 +2122,8 @@ async function init() {
 		if (content)
 			content.classList.remove('hidden');
 
+		// content must be visible for scrolling to work
+		locateFragment(window.location.href);
 
 		// if (Foxtrick.Prefs.isModuleEnabled('MobileEnhancements')) {
 		// 	// mobile

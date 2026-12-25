@@ -1,3 +1,9 @@
+/* keep scroll targets below the fixed #header-container */
+html
+{
+	scroll-padding-top: 140px;
+}
+
 body
 {
 	min-height: 580px;
@@ -460,11 +466,11 @@ html[dir="rtl"] #note
 	width: 200px;
 	background: inherit;
 	margin-top: 3px;
-	max-height: calc(100vh - 130px);
+	max-height: calc(100vh - 135px);
 	overflow-y: auto;
 }
 @supports (height: 1dvh) {
-	#navigation { max-height: calc(100dvh - 130px); }
+	#navigation { max-height: calc(100dvh - 135px); }
 }
 
 #content {
@@ -472,7 +478,7 @@ html[dir="rtl"] #note
 	/* display: flex; */
 	clear: both;
 	box-sizing: border-box;
-	margin-top: 122px;
+	margin-top: 127px;
 	background: inherit;
 }
 
@@ -637,6 +643,10 @@ html[dir="rtl"] .right {
 }
 
 @media only screen and (max-width: 1023px) {
+	html {
+		scroll-padding-top: 153px;
+	}
+
 	h1 {
 		font-size: 1.5em;
 	}
