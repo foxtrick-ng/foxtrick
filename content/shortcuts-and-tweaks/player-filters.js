@@ -416,7 +416,7 @@ Foxtrick.modules['PlayerFilters'] = {
 
 			/** @type {HTMLInputElement} */
 			var filterOptionsText = doc.querySelector('#filterSelectOptionsText');
-			var compValue = filterOptionsText.value;
+			var compValue = filterOptionsText.value.trim();
 
 			/** @type {HTMLSelectElement} */
 			var filterOptions = doc.querySelector('#filterSelectOptions');
@@ -430,6 +430,10 @@ Foxtrick.modules['PlayerFilters'] = {
 			 */
 			var isVisible = function(elem, player) {
 				if (filter == 'all' || attribute == 'all')
+					return true;
+
+				// no value to compare with yet
+				if (attribute && compValue === '')
 					return true;
 
 				if (elem.getAttribute(filter) === 'true')
