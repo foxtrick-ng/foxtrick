@@ -238,21 +238,6 @@ td.ft-lineup-cell { vertical-align: middle }
 /* showlineupset */
 .bold{ font-weight:700; }
 
-/* TeamStats filter */
-.ft-select-container {
-	width: auto;
-	float: inline-end;
-	padding-top: 5px;
-}
-.ft-select-container:has(#foxtrick-filter-select.sorting) { padding-top: 20px; }
-.ft-select-container > select { display: block; margin: 0; clear: both; float: inline-end }
-#foxtrick-filter-select option[value="attribute-all"] {background-color:#ccc;}
-#ft-filter-categories { clear: both; max-width: 300px; padding-bottom: 5px; text-align: end; }
-#ft-filter-categories label { display: inline-block; margin-inline-start: 8px; white-space: nowrap; }
-#ft-filter-categories input { margin: 0; margin-inline-end: 3px; vertical-align: middle; }
-/* checkboxes may take several rows, start the content below them */
-.ft-select-container:has(> #ft-filter-categories:not(.hidden)) ~ div { clear: both; }
-
 /* same style as HT's a.flag img */
 span.flag img {
 	width: 20px;

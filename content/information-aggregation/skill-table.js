@@ -220,7 +220,6 @@ Foxtrick.modules.SkillTable = {
 					let fullList = oldiesList.concat(grownSquad);
 
 					Foxtrick.preventChange(doc, generateTable)(fullList);
-					Foxtrick.modules['PlayerFilters'].reapply(doc);
 
 				}, { currentSquad: true });
 			});
@@ -1396,6 +1395,9 @@ Foxtrick.modules.SkillTable = {
 				}
 
 				setViewMode();
+
+				// the table may be generated after filters have been set
+				Foxtrick.modules['PlayerFilters'].reapply(doc);
 			}
 			catch (e) {
 				Foxtrick.log(e);

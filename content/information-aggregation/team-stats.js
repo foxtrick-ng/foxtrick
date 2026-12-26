@@ -250,7 +250,7 @@ Foxtrick.modules.TeamStats = {
 
 			/**
 			 * @param {HTMLTableRowElement} row summary row
-			 * @param {string} filter value of the option under foxtrick-filter-select
+			 * @param {string} filter filter name, see PlayerFilters.setFilter
 			 * @param {string} title row title
 			 * @param {Element} labelCell
 			 * @param {Element} dataCell
@@ -270,17 +270,7 @@ Foxtrick.modules.TeamStats = {
 					var doc = this.ownerDocument;
 					var win = doc.defaultView;
 
-					/** @type {HTMLSelectElement} */
-					var filterSelect = doc.querySelector('#foxtrick-filter-select');
-
-					// init filters
-					filterSelect.dispatchEvent(new Event('change'));
-
-					// set filter
-					filterSelect.value = filter;
-
-					// call filter
-					filterSelect.dispatchEvent(new Event('change'));
+					Foxtrick.modules['PlayerFilters'].setFilter(doc, filter);
 
 					win.scroll(0, 0);
 					let main = doc.getElementById('mainBody');
@@ -295,7 +285,7 @@ Foxtrick.modules.TeamStats = {
 			 * @param  {string} category category name
 			 * @param  {string|Element} label labelCell contents
 			 * @param  {string|number|Element} data dataCell contents
-			 * @param  {string} [filter] value of the option under foxtrick-filter-select
+			 * @param  {string} [filter] filter name, see PlayerFilters.setFilter
 			 * @param  {string} [title] row title
 			 * @return {HTMLTableRowElement} summary row
 			 */
@@ -441,7 +431,7 @@ Foxtrick.modules.TeamStats = {
 						img.src = '/Img/Icons/dollar.gif';
 						img.alt = Foxtrick.L10n.getString('TransferListed');
 						img.className = 'transferListed';
-						addRow('Status', img, transferListed, 'transfer-listed',
+						addRow('Status', img, transferListed, 'transferListed',
 						       Foxtrick.L10n.getString('TeamStats.TransferListed'));
 					}
 					if (yellowCards > 0) {

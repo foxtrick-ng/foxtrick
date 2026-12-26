@@ -1,34 +1,63 @@
 /**
  * player-filters.js
- * Add a select box for filtering players
- * @author OBarros, spambot, convinced, ryanli
+ * Add a bar for sorting and filtering players
+ * @author OBarros, spambot, convinced, ryanli, LA-maczek
  */
 
 'use strict';
 
+/**
+ * @typedef PlayerFilterRange
+ * @prop {string}  from
+ * @prop {string}  to
+ * @prop {boolean} except whether the range is excluded instead
+ */
+/**
+ * @typedef PlayerFilterState
+ * @prop {boolean}  open  whether the filter panel is open
+ * @prop {boolean}  faces whether faces are shown instead of players
+ * @prop {number[]} categories
+ * @prop {number[]} specialties
+ * @prop {Record<string, boolean>} status
+ * @prop {Record<string, PlayerFilterRange>} ranges
+ */
+
 Foxtrick.modules['PlayerFilters'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.SHORTCUTS_AND_TWEAKS,
 	PAGES: ['allPlayers', 'youthPlayers'],
+	CSS: Foxtrick.InternalPath + 'resources/css/player-filters.css',
 
-	FILTER_SELECT_ID: 'foxtrick-filter-select',
+	BAR_ID: 'ft-player-filters',
 
 	/**
-	 * Apply the selected filter again, e. g. after the skill table has been regenerated.
+	 * Filter bar API by document
+	 * @type {WeakMap<document, {reapply: () => void, setFilter: (name: string) => void}>}
+	 */
+	BARS: new WeakMap(),
+
+	/**
+	 * Apply active filters again, e. g. after the skill table has been generated.
 	 * Can be called from other modules.
 	 *
 	 * @param {document} doc
 	 */
 	reapply: function(doc) {
-		/** @type {HTMLSelectElement} */
-		let filterSelect = doc.querySelector(`#${this.FILTER_SELECT_ID}`);
-		if (!filterSelect || filterSelect.getAttribute('scanned') !== 'true')
-			return;
+		let bar = this.BARS.get(doc);
+		if (bar)
+			bar.reapply();
+	},
 
-		// 'face' only affects the player list and would clone the faces again
-		if (filterSelect.value == 'all' || filterSelect.value == 'face')
-			return;
-
-		filterSelect.dispatchEvent(new Event('change'));
+	/**
+	 * Activate a yes/no filter or a specialty filter, keeping other filters.
+	 * Can be called from other modules.
+	 *
+	 * @param {document} doc
+	 * @param {string}   name 'cards', 'injured', 'transferListed' or 'specialty-<English name>'
+	 */
+	setFilter: function(doc, name) {
+		let bar = this.BARS.get(doc);
+		if (bar)
+			bar.setFilter(name);
 	},
 
 	/**
@@ -36,601 +65,392 @@ Foxtrick.modules['PlayerFilters'] = {
 	 */
 	run: function(doc) {
 		const module = this;
+		const Players = Foxtrick.Pages.Players;
 
-		if (doc.getElementById(this.FILTER_SELECT_ID))
+		const STORAGE_KEY = 'ft-player-filters';
+		const STORAGE_MAX_AGE = 60 * 1000; // enough for a page reload
+		const INPUT_DELAY = 250;
+
+		/* eslint-disable no-magic-numbers */
+		const NO_SPECIALTY = 0;
+		// 7 = Fool, not used by HT
+		const SPECIALTIES = [1, 2, 3, 4, 5, 6, 8, NO_SPECIALTY];
+		/* eslint-enable no-magic-numbers */
+
+		if (doc.getElementById(module.BAR_ID))
 			return;
 
-		var sortSelect = Foxtrick.getMBElement(doc, 'ucSorting_ddlSortBy');
-		if (Foxtrick.Pages.Players.isYouth(doc))
+		/** @type {HTMLSelectElement} */
+		let sortSelect = Foxtrick.getMBElement(doc, 'ucSorting_ddlSortBy');
+		if (Players.isYouth(doc))
 			sortSelect = Foxtrick.getMBElement(doc, 'ddlSortBy');
 
 		if (!sortSelect)
 			return;
 
-		var insertBefore = sortSelect.nextSibling;
-
-		var filterSelect = Foxtrick.createFeaturedElement(doc, this, 'select');
-		filterSelect.id = this.FILTER_SELECT_ID;
-
-		// this is used to clear filters, and we use this to select all
-		// players
-		var optionAll = doc.createElement('option');
-		optionAll.value = 'all';
-		optionAll.textContent = '-- ' + Foxtrick.L10n.getString('Filters.label') + ' --';
-		// Don't overlap HT 'Show table' button
-		if (!Foxtrick.Pages.All.isLegacy(doc))
-			filterSelect.classList.add('sorting');
-		filterSelect.appendChild(optionAll);
-
-		var optionAdd = doc.createElement('option');
-		optionAdd.value = 'addFilters';
-		optionAdd.textContent = Foxtrick.L10n.getString('Filters.addFilterOptions');
-		filterSelect.appendChild(optionAdd);
-
-		var container = doc.createElement('div');
-		container.className = 'ft-select-container';
-		container.appendChild(sortSelect);
-		container.appendChild(filterSelect);
-
-		insertBefore.parentNode.insertBefore(container, insertBefore);
-
-		var playerList = Foxtrick.modules.Core.getPlayerList();
+		let playerList = Foxtrick.modules.Core.getPlayerList();
 		if (!playerList)
 			return;
+
+		/** @type {(key: string) => string} */
+		const l10n = key => Foxtrick.L10n.getString(key);
+
+		/** @return {PlayerFilterState} */
+		const getDefaultState = () => ({
+			open: false,
+			faces: false,
+			categories: [],
+			specialties: [],
+			status: {},
+			ranges: {},
+		});
+
+		let state = getDefaultState();
 
 		/**
 		 * player category by player ID, 0 = no category
 		 * @type {Map<number, number>}
 		 */
-		var categories = new Map();
+		let categories = new Map();
 
 		/**
-		 * categories unchecked by the user
-		 * @type {Set<number>}
+		 * bot status by team ID, filled on demand
+		 * @type {Map<number, boolean>}
 		 */
-		var hiddenCategories = new Set();
+		let bots = new Map();
+		let isFetchingBots = false;
+
+		let lastMatch = Math.max(0, ...playerList.map(p => Number(p.lastMatchDate) || 0));
 
 		/**
-		 * Add the category filter if any player has a category.
-		 *
-		 * Categories are available in CHPP only,
-		 * the request is the same as in SkillTable and shares its session cache.
+		 * @typedef PlayerStatusFilter
+		 * @prop {string}  name
+		 * @prop {string}  l10n
+		 * @prop {boolean} available
+		 * @prop {boolean} [lazy] whether data needs to be fetched first
+		 * @prop {(player: Player) => boolean} test
 		 */
-		var addCategoryFilter = function() {
-			Foxtrick.Pages.Players.getPlayerList(doc, Foxtrick.preventChange(doc, (players) => {
-				if (!players || !Foxtrick.Pages.Players.isPropertyInList(players, 'category'))
-					return;
+		/** @type {PlayerStatusFilter[]} */
+		let statusFilters = [
+			{
+				name: 'cards',
+				l10n: 'TeamStats.Cards',
+				available: true,
+				test: p => !!(p.redCard || p.yellowCard),
+			},
+			{
+				name: 'injured',
+				l10n: 'TeamStats.Injured',
+				available: true,
+				test: p => !!p.injured,
+			},
+			{
+				name: 'transferListed',
+				l10n: 'TeamStats.TransferListed',
+				available: Players.isSenior(doc),
+				test: p => !!p.transferListed,
+			},
+			{
+				name: 'playedLatest',
+				l10n: 'TeamStats.PlayedLatest',
+				available: lastMatch > 0,
+				test: p => Number(p.lastMatchDate) === lastMatch,
+			},
+			{
+				name: 'homegrown',
+				l10n: 'TeamStats.HomeGrownPlayers',
+				available: Players.isRegular(doc),
+				test: p => !!p.motherClubBonus,
+			},
+			{
+				name: 'active',
+				l10n: 'TeamStats.ActivePlayers',
+				available: Players.isOldies(doc) && Foxtrick.util.api.authorized(),
+				lazy: true,
+				test: p => bots.get(p.currentClubId) === false,
+			},
+		].filter(f => f.available);
 
-				for (let player of players)
-					categories.set(player.id, player.category || 0);
-
-				let categoriesDiv = Foxtrick.createFeaturedElement(doc, module, 'div');
-				categoriesDiv.id = 'ft-filter-categories';
-				categoriesDiv.className = 'hidden';
-
-				// players without a category go last
-				let order = id => id || Infinity;
-				let ids = [...new Set(categories.values())].sort((a, b) => order(a) - order(b));
-				for (let id of ids) {
-					let label = doc.createElement('label');
-					let check = doc.createElement('input');
-					check.type = 'checkbox';
-					check.checked = true;
-					Foxtrick.listen(check, 'change', () => {
-						if (check.checked)
-							hiddenCategories.delete(id);
-						else
-							hiddenCategories.add(id);
-
-						// eslint-disable-next-line no-use-before-define
-						changeListener();
-					});
-					label.appendChild(check);
-
-					let text = Foxtrick.L10n.getString('categories.none');
-					if (id) {
-						let category = Foxtrick.L10n.getCategoryById(id);
-						text = category ? Foxtrick.L10n.getString('categories.' + category) : String(id);
-					}
-					label.appendChild(doc.createTextNode(text));
-					categoriesDiv.appendChild(label);
-				}
-				container.appendChild(categoriesDiv);
-
-				let option = doc.createElement('option');
-				option.value = 'category';
-				option.textContent = Foxtrick.L10n.getString('PlayerCategory');
-				let optionAttr = filterSelect.querySelector('option[value="attribute-all"]');
-				filterSelect.insertBefore(option, optionAttr);
-			}));
-		};
-
-		var addFilters = function() {
-			try {
-				if (filterSelect.getAttribute('scanned') === 'true') {
-					// we only scan the players for once and mark it as scanned
-					return;
-				}
-
-				var filterSelectOptionsDiv = doc.createElement('div');
-				filterSelectOptionsDiv.id = 'filterSelectOptionsDiv';
-				filterSelectOptionsDiv.className = 'hidden';
-				container.appendChild(filterSelectOptionsDiv);
-
-				var filterSelectOptions = doc.createElement('select');
-				filterSelectOptions.id = 'filterSelectOptions';
-				filterSelectOptions.tabIndex = 3;
-
-				var options = ['equal', 'notEqual', 'over', 'under'];
-				Foxtrick.forEach(function(opt) {
-					var option = doc.createElement('option');
-					option.value = opt;
-					option.textContent = Foxtrick.L10n.getString('Filters.' + opt);
-					filterSelectOptions.appendChild(option);
-				}, options);
-				filterSelectOptionsDiv.appendChild(filterSelectOptions);
-
-				var input = doc.createElement('input');
-				input.id = 'filterSelectOptionsText';
-				input.type = 'text';
-				input.maxLength = 20;
-				input.size = 5;
-				input.tabIndex = 4;
-				input.setAttribute('style', 'margin-eft:5px;margin-right:5px;');
-				filterSelectOptionsDiv.appendChild(input);
-
-				var btnOK = doc.createElement('input');
-				btnOK.value = Foxtrick.L10n.getString('button.ok');
-				btnOK.id = 'filterSelectOptionsOk';
-				btnOK.type = 'button';
-				// eslint-disable-next-line no-use-before-define
-				Foxtrick.onClick(btnOK, changeListener);
-				btnOK.tabIndex = 5;
-				filterSelectOptionsDiv.appendChild(btnOK);
-
-				// disable enter to submit HT form
-				// redirect to FT button instead
-				Foxtrick.listen(input, 'keypress', function(ev) {
-					// eslint-disable-next-line no-invalid-this
-					var doc = this.ownerDocument;
-					// eslint-disable-next-line no-magic-numbers
-					if (ev.keyCode == 13) {
-						ev.preventDefault();
-						doc.getElementById('filterSelectOptionsOk').click();
-					}
-				});
-
-				// rename filter to all
-				filterSelect.getElementsByTagName('option')[0].textContent =
-					Foxtrick.L10n.getString('Filters.noFilter');
-
-				// remove 'addFilterOptions'
-				filterSelect.removeChild(filterSelect.getElementsByTagName('option')[1]);
-
-
-				let mDates = playerList.map(p => p.lastMatchDate).filter(Boolean);
-				var lastMatch = new Date(Math.max(0, ...mDates.map(d => d.valueOf())));
-
-				var specialties = {};
-				var specialtyCount = 0;
-
-				var playerDivs = Foxtrick.Pages.Players.getPlayerNodes(doc);
-				Foxtrick.forEach(function(div) {
-					div.dataset.ftPlayerNode = 'true';
-					var id = Foxtrick.Pages.Players.getPlayerId(div);
-					var player = Foxtrick.Pages.Players.getPlayerFromListById(playerList, id);
-
-					if (player.redCard || player.yellowCard)
-						div.setAttribute('cards', 'true');
-
-					if (player.transferListed)
-						div.setAttribute('transfer-listed', 'true');
-					else
-						div.setAttribute('not-transfer-listed', 'true');
-
-					if (player.injured)
-						div.setAttribute('injured', 'true');
-
-					if (player.specialty) {
-						if (typeof specialties[player.specialty] === 'undefined')
-							specialties[player.specialty] = specialtyCount++;
-
-						var spec = Foxtrick.L10n.getEnglishSpecialty(player.specialty);
-						div.setAttribute('specialty-' + spec, 'true');
-					}
-					if (Foxtrick.Pages.Players.isPropertyInList(playerList, 'lastMatchDate')) {
-						if (lastMatch && player.lastMatchDate &&
-						    lastMatch.getTime() === player.lastMatchDate.getTime())
-							div.setAttribute('played-latest', 'true');
-						else
-							div.setAttribute('not-played-latest', 'true');
-					}
-					if (player.motherClubBonus)
-						div.setAttribute('homegrown-player', 'true');
-					else
-						div.setAttribute('purchased-player', 'true');
-				}, playerDivs);
-
-				/**
-				 * @typedef PlayerFilter
-				 * @prop {string[]} props
-				 * @prop {string} name
-				 * @prop {string} [l10n]
-				 * @prop {string} [title]
-				 */
-
-				/** @type {PlayerFilter[]} */
-				var filters = [
-					{ props: ['redCard', 'yellowCard'], name: 'cards', l10n: 'Cards' },
-					{ props: ['injured', 'bruised'], name: 'injured', l10n: 'Injured' },
+		let rangeGroups = [
+			{
+				l10n: 'TeamStats.General',
+				filters: [
+					{ l10n: 'Age', property: 'ageYears', pages: ['allPlayers', 'youthPlayers'] },
+					{ l10n: 'TSI.abbr', property: 'tsi', pages: ['allPlayers'] },
+					{ l10n: 'Form', property: 'form', pages: ['allPlayers'] },
+					{ l10n: 'Stamina', property: 'stamina', pages: ['allPlayers'] },
+					{ l10n: 'Experience', property: 'experience', pages: ['allPlayers'] },
+					{ l10n: 'Leadership', property: 'leadership', pages: ['allPlayers'] },
+					{ l10n: 'Loyalty', property: 'loyalty', pages: ['players', 'oldPlayers'] },
 					{
-						props: ['transferListed'],
-						name: 'transfer-listed',
-						l10n: 'TransferListed',
-					},
-					{
-						props: ['transferListed'],
-						name: 'not-transfer-listed',
-						l10n: 'NotTransferListed',
-					},
-					{ props: ['lastMatch'], name: 'played-latest', l10n: 'PlayedLatest' },
-					{ props: ['lastMatch'], name: 'not-played-latest', l10n: 'NotPlayedLatest' },
-				];
-
-				if (Foxtrick.Pages.Players.isRegular(doc)) {
-					filters.push({
-						props: ['motherClubBonus'],
-						name: 'homegrown-player',
-						l10n: 'HomeGrownPlayers',
-					});
-					filters.push({
-						props: ['motherClubBonus'],
-						name: 'purchased-player',
-						l10n: 'PurchasedPlayers',
-					});
-				}
-
-				if (Foxtrick.Pages.Players.isOldies(doc) && Foxtrick.util.api.authorized()) {
-					filters.push({
-						props: ['id'], name: 'active', l10n: 'ActivePlayers',
-					});
-				}
-
-				for (var specialty in specialties) {
-					var spec = Foxtrick.L10n.getEnglishSpecialty(specialty);
-					filters.push({
-						props: ['specialty'], name: 'specialty-' + spec, title: specialty,
-					});
-				}
-
-				var faceCards = doc.querySelectorAll('.faceCard, .faceCardNoBottomInfo');
-				if (faceCards.length > 0) {
-					filters.push({
-						props: ['id'], name: 'face', l10n: 'Pictures',
-					});
-				}
-
-				Foxtrick.forEach(function(filter) {
-					var active = Foxtrick.any(function(prop) {
-						return Foxtrick.Pages.Players.isPropertyInList(playerList, prop);
-					}, filter.props);
-
-					if (!active)
-						return;
-
-					var option = doc.createElement('option');
-					option.value = filter.name;
-					if (filter.l10n)
-						option.textContent = Foxtrick.L10n.getString('TeamStats.' + filter.l10n);
-					else
-						option.textContent = filter.title;
-
-					filterSelect.appendChild(option);
-				}, filters);
-
-				// adding attribute filters (senior pages)
-				var attributeOptions = [
-					{ name: 'TSI', property: 'tsi', pages: ['allPlayers'] },
-					{ name: 'Age', property: 'ageYears', pages: ['allPlayers', 'youthPlayers'] },
-					{ name: 'Leadership', property: 'leadership', pages: ['allPlayers'] },
-					{ name: 'Experience', property: 'experience', pages: ['allPlayers'] },
-					{ name: 'Form', property: 'form', pages: ['allPlayers'] },
-					{ name: 'Stamina', property: 'stamina', pages: ['allPlayers'] },
-					{ name: 'Loyalty', property: 'loyalty', pages: ['players', 'oldPlayers'] },
-					{ name: 'Keeper', property: 'keeper', pages: ['ownPlayers'] },
-					{ name: 'Defending', property: 'defending', pages: ['ownPlayers'] },
-					{ name: 'Playmaking', property: 'playmaking', pages: ['ownPlayers'] },
-					{ name: 'Winger', property: 'winger', pages: ['ownPlayers'] },
-					{ name: 'Passing', property: 'passing', pages: ['ownPlayers'] },
-					{ name: 'Scoring', property: 'scoring', pages: ['ownPlayers'] },
-					{ name: 'Set_pieces', property: 'setPieces', pages: ['ownPlayers'] },
-
-					// { name: 'HTMS_Ability', property: 'htmsAbility', pages: ['players'] },
-					// { name: 'HTMS_Potential', property: 'htmsPotential' , pages: ['players'] },
-					// { name: 'Agreeability', property: 'agreeability', pages: ['players'] },
-					// { name: 'Aggressiveness', property: 'aggressiveness', pages: ['players'] },
-					// { name: 'Honesty', property: 'honesty', pages: ['players'] },
-
-					{
-						name: 'Last_stars',
+						l10n: 'Last_stars',
 						property: 'lastRating',
 						pages: ['players', 'youthPlayers'],
 					},
-				];
+				],
+			},
+			{
+				l10n: 'TeamStats.Skills',
+				filters: [
+					{ l10n: 'Keeper', property: 'keeper', pages: ['ownPlayers'] },
+					{ l10n: 'Defending', property: 'defending', pages: ['ownPlayers'] },
+					{ l10n: 'Playmaking', property: 'playmaking', pages: ['ownPlayers'] },
+					{ l10n: 'Winger', property: 'winger', pages: ['ownPlayers'] },
+					{ l10n: 'Passing', property: 'passing', pages: ['ownPlayers'] },
+					{ l10n: 'Scoring', property: 'scoring', pages: ['ownPlayers'] },
+					{ l10n: 'Set_pieces', property: 'setPieces', pages: ['ownPlayers'] },
+				],
+			},
+		];
+		for (let group of rangeGroups)
+			group.filters = group.filters.filter(f => Foxtrick.isPage(doc, f.pages));
 
-				var optionAttr = doc.createElement('option');
-				optionAttr.value = 'attribute-all';
-				var attrL10n = Foxtrick.L10n.getString('Filters.Attributes');
-				optionAttr.textContent = '---' + attrL10n + '---';
-				filterSelect.appendChild(optionAttr);
+		rangeGroups = rangeGroups.filter(g => g.filters.length);
+		let rangeFilters = rangeGroups.reduce((all, g) => all.concat(g.filters), []);
 
-				Foxtrick.forEach(function(opt) {
-					if (!Foxtrick.isPage(doc, opt.pages))
-						return;
+		/** @type {(player: Player) => number} */
+		const getSpecialty = player =>
+			player.specialty && player.specialtyNumber > 0 ? player.specialtyNumber : NO_SPECIALTY;
 
-					var option = doc.createElement('option');
-					option.value = 'attribute-' + opt.property;
-					option.textContent = Foxtrick.L10n.getString(opt.name);
-					filterSelect.appendChild(option);
-				}, attributeOptions);
+		/** @type {(player: Player) => number} */
+		const getCategory = player => categories.get(player.id) || 0;
 
-				filterSelect.setAttribute('scanned', 'true');
+		/**
+		 * @param  {number} number
+		 * @return {string}
+		 */
+		const getSpecialtyName = (number) => {
+			if (number !== NO_SPECIALTY)
+				return Foxtrick.L10n.getSpecialtyFromNumber(number);
 
-				let isOwnSenior = Foxtrick.Pages.Players.isOwn(doc) &&
-					Foxtrick.Pages.Players.isRegular(doc);
-				if (isOwnSenior || Foxtrick.Pages.Players.isOwnYouth(doc))
-					addCategoryFilter();
-			}
-			catch (e) { Foxtrick.log('Player filter click:', e); }
+			return Foxtrick.L10n.getHTLangProperty({
+				category: 'specialties',
+				property: 'value',
+				filter: 'type',
+				value: 'None',
+			}) || l10n('Filters.none');
 		};
 
-		var hasBotsMarked = false;
-		var markBotPlayers = function() {
-			var loading = Foxtrick.util.note.createLoading(doc);
-			doc.querySelector('#mainBody p').appendChild(loading);
+		/**
+		 * @param  {number} id
+		 * @return {string}
+		 */
+		const getCategoryName = (id) => {
+			if (!id)
+				return l10n('categories.none');
 
-			/** @type {CHPPParams[]} */
-			var batchArgs = [];
-			Foxtrick.forEach(function(n) {
-				batchArgs.push([
-					['file', 'teamdetails'],
-					['teamId', n.currentClubId],
-				]);
-			}, playerList);
+			let category = Foxtrick.L10n.getCategoryById(id);
+			return category ? l10n('categories.' + category) : String(id);
+		};
 
-			/** @type {CHPPOpts} */
-			let opts = { cache: 'session' };
-			Foxtrick.util.api.batchRetrieve(doc, batchArgs, opts, (xmls, errors) => {
-				if (xmls) {
-					/** @type {NodeListOf<HTMLTableElement>} */
-					var skillTables = doc.querySelectorAll('.ft_skilltable');
-					Foxtrick.forEach(function(xml, i) {
-						var errorText = errors[i];
-						if (!xml || errorText) {
-							Foxtrick.log('No XML in batchRetrieve', batchArgs[i], errorText);
-							return;
-						}
-						var teamId = xml.num('TeamID');
-						var isBot = xml.bool('IsBot');
+		/**
+		 * Parse a number typed by user, may contain spaces and a decimal comma
+		 *
+		 * @param  {string} text
+		 * @return {number}      null if empty, NaN if invalid
+		 */
+		const parseNumber = (text) => {
+			let value = text.replace(/\s/g, '').replace(',', '.');
+			return value === '' ? null : Number(value);
+		};
 
-						if (!isBot) {
-							// update playerInfo
-							Foxtrick.forEach(function(div) {
-								// TODO test
-								var thisTeamId = Foxtrick.util.id.findTeamId(div);
-								if (thisTeamId == teamId)
-									div.setAttribute('active', 'true');
+		/**
+		 * Get usable limits of a range filter
+		 *
+		 * @param  {string} property
+		 * @return {{from: number, to: number, except: boolean}} null if there are none
+		 */
+		const getRange = (property) => {
+			let range = state.ranges[property];
+			if (!range)
+				return null;
 
-							}, doc.getElementsByClassName('playerInfo'));
-
-							// update skillTables
-							Foxtrick.forEach(function(table) {
-								var rows = Foxtrick.toArray(table.rows).slice(1); // skip header
-								Foxtrick.forEach(function(row) {
-									var thisTeamId = Foxtrick.util.id.findTeamId(row);
-									if (teamId == thisTeamId)
-										row.setAttribute('active', 'true');
-
-								}, rows);
-							}, skillTables);
-						}
-					}, xmls);
-				}
-
-				hasBotsMarked = true;
-				if (loading)
-					loading.parentNode.removeChild(loading);
-
-				// eslint-disable-next-line no-use-before-define
-				changeListener();
+			let [from, to] = [range.from, range.to].map((text) => {
+				let value = parseNumber(text);
+				return Number.isNaN(value) ? null : value;
 			});
+			if (from === null && to === null)
+				return null;
+
+			return { from, to, except: range.except };
 		};
 
-		/* eslint-disable complexity */
-		var changeListener = function() {
-			if (filterSelect.getAttribute('scanned') !== 'true') {
-				addFilters();
-				return;
-			}
+		const hasFilters = () =>
+			state.categories.length > 0 || state.specialties.length > 0 ||
+			statusFilters.some(f => f.name in state.status) ||
+			rangeFilters.some(f => getRange(f.property));
 
-			var filter = filterSelect.value;
-			if (filter == 'active' && !hasBotsMarked) {
-				markBotPlayers();
-				return; // continues after bots are marked
-			}
+		/**
+		 * @param  {Player}  player
+		 * @return {boolean}
+		 */
+		const isVisible = (player) => {
+			if (!player)
+				return !hasFilters();
 
-			// invalidate again. might be new page next time
-			hasBotsMarked = false; // FIXME
-
-			var filterSelectOptionsDiv = doc.getElementById('filterSelectOptionsDiv');
-			var attribute = '';
-			var attributeFilter = filter.match(/attribute-(.+)/);
-			if (attributeFilter) {
-				Foxtrick.removeClass(filterSelectOptionsDiv, 'hidden');
-				attribute = attributeFilter[1];
-			}
-			else {
-				Foxtrick.addClass(filterSelectOptionsDiv, 'hidden');
-			}
-
-			let categoriesDiv = doc.getElementById('ft-filter-categories');
-			if (categoriesDiv)
-				categoriesDiv.classList.toggle('hidden', filter != 'category');
-
-			var COMPARE = {
-				over: function(a, b) {
-					return a > b;
-				},
-				under: function(a, b) {
-					return a < b;
-				},
-				equal: function(a, b) {
-					return a == b;
-				},
-				notEqual: function(a, b) {
-					return a != b;
-				},
-			};
-
-			/** @type {HTMLInputElement} */
-			var filterOptionsText = doc.querySelector('#filterSelectOptionsText');
-			var compValue = filterOptionsText.value.trim();
-
-			/** @type {HTMLSelectElement} */
-			var filterOptions = doc.querySelector('#filterSelectOptions');
-			var compType = filterOptions.value;
-			var comp = COMPARE[compType];
-
-			/**
-			 * @param  {HTMLElement} elem
-			 * @param  {Player} player
-			 * @return {boolean}
-			 */
-			var isVisible = function(elem, player) {
-				if (filter == 'category')
-					return !!player && !hiddenCategories.has(categories.get(player.id) || 0);
-
-				if (filter == 'all' || attribute == 'all')
-					return true;
-
-				// no value to compare with yet
-				if (attribute && compValue === '')
-					return true;
-
-				if (elem.getAttribute(filter) === 'true')
-					return true;
-
-				if (attribute && player && typeof player[attribute] !== 'undefined')
-					return comp(player[attribute], compValue);
-
+			// categories may be still loading
+			if (state.categories.length && categories.size &&
+			    !state.categories.includes(getCategory(player)))
 				return false;
-			};
 
-			var body = doc.getElementById('mainBody');
-			var pList = doc.querySelector('#mainBody > .playerList');
-			if (!pList) {
-				// presumably fog of war in NT
-				return;
+			if (state.specialties.length && !state.specialties.includes(getSpecialty(player)))
+				return false;
+
+			for (let { name, test } of statusFilters) {
+				if (name in state.status && test(player) !== state.status[name])
+					return false;
 			}
 
-			var backTopAnchor;
-			if (Foxtrick.Pages.Players.isRegular(doc) ||
-			    Foxtrick.Pages.Players.isYouth(doc)) {
-				// If it's normal senior players list, there is an
-				// a element in the bottom for navigating back to top,
-				// and the cleaner should be inserted before it.
-				let scrollLinks = [...pList.querySelectorAll('a[href^="javascript:scroll"]')];
-				backTopAnchor = scrollLinks.pop();
+			for (let { property } of rangeFilters) {
+				let range = getRange(property);
+				if (!range)
+					continue;
+
+				let value = player[property];
+				if (typeof value === 'undefined')
+					return false;
+
+				let isInRange = (range.from === null || value >= range.from) &&
+					(range.to === null || value <= range.to);
+				if (isInRange === range.except)
+					return false;
 			}
 
-			let opts = { face: true, separator: true };
-			let allElems = Foxtrick.Pages.Players.getPlayerNodes(doc, opts);
+			return true;
+		};
 
-			// these are attached information divs
-			var hideFace = ['playerInfo', 'borderSeparator', 'separator', 'youthnotes'];
-			var hideOther = ['borderSeparator', 'separator', 'youthnotes'];
+		/**
+		 * callbacks that update the controls to match the state
+		 * @type {(() => void)[]}
+		 */
+		let refreshers = [];
 
-			// recording how many players are shown
-			var count = 0;
-			if (filter === 'face') {
+		/**
+		 * @param  {string} tag
+		 * @param  {string} [className]
+		 * @param  {string} [text]
+		 * @return {HTMLElement}
+		 */
+		const create = (tag, className, text) => {
+			let el = doc.createElement(tag);
+			if (className)
+				el.className = className;
+			if (text)
+				el.textContent = text;
+			return el;
+		};
 
-				var faceCardCol = doc.querySelectorAll('.faceCard, .faceCardNoBottomInfo');
-				if (faceCardCol.length) {
-					count = faceCardCol.length;
-					Foxtrick.map((elem) => {
-						var hasHiddenCls = Foxtrick.any(function(cls) {
-							return Foxtrick.hasClass(elem, cls);
-						}, hideFace);
+		/**
+		 * @param  {string}     className
+		 * @param  {string}     text
+		 * @param  {() => void} listener
+		 * @return {HTMLButtonElement}
+		 */
+		const createButton = (className, text, listener) => {
+			let button = /** @type {HTMLButtonElement} */ (create('button', className, text));
+			button.type = 'button'; // the page is a single HT form
+			Foxtrick.listen(button, 'click', () => {
+				if (button.getAttribute('aria-disabled') !== 'true')
+					listener();
+			});
+			return button;
+		};
 
-						if (hasHiddenCls || elem.dataset.ftPlayerNode) {
-							Foxtrick.addClass(elem, 'hidden');
-						}
-						else if (Foxtrick.hasClass(elem, 'faceCard')) {
-							Foxtrick.removeClass(elem, 'hidden');
-							return elem;
-						}
-						else if (Foxtrick.hasClass(elem, 'faceCardNoBottomInfo')) {
-							if (backTopAnchor)
-								return pList.insertBefore(Foxtrick.cloneElement(elem, true), backTopAnchor);
+		/**
+		 * Grey out an option without players.
+		 * An active option remains usable so that it can be switched off.
+		 *
+		 * @param {HTMLButtonElement} button
+		 * @param {boolean}           isActive
+		 * @param {number}            [count]
+		 */
+		const refreshOption = (button, isActive, count) => {
+			button.setAttribute('aria-pressed', String(isActive));
+			button.setAttribute('aria-disabled', String(count === 0 && !isActive));
+		};
 
-							return pList.appendChild(Foxtrick.cloneElement(elem, true));
-						}
-						return null;
-					}, allElems).filter(x => x);
+		let bar = Foxtrick.createFeaturedElement(doc, module, 'div');
+		bar.id = module.BAR_ID;
 
-					// Face cards are floated to the left, so we need a
-					// cleaner to maintain the container's length.
-					var cleaner = doc.createElement('div');
-					cleaner.className = 'clear';
-					if (backTopAnchor)
-						pList.insertBefore(cleaner, backTopAnchor);
-					else
-						pList.appendChild(cleaner);
+		/** @type {HTMLElement} */
+		let panel = null;
+		let categorySection = null;
+		let header = create('div', 'ft-pf-header');
+		let row = create('div', 'ft-pf-row');
+		let labels = create('div', 'ft-pf-labels');
+
+		/**
+		 * Get players shown on the page and in the skill table.
+		 * The latter may include players not listed on the page and vice versa.
+		 *
+		 * @return {Map<number, Player>}
+		 */
+		const getAllPlayers = () => {
+			let tablePlayers = Foxtrick.modules['SkillTable'].getTablePlayers();
+			return new Map([...tablePlayers, ...playerList].map(p => [p.id, p]));
+		};
+
+		/**
+		 * Show or hide elements of the player list
+		 *
+		 * @param  {Map<number, Player>} players
+		 * @param  {HTMLElement}         pList
+		 * @return {number}              visible player count
+		 */
+		const updatePlayerList = (players, pList) => {
+			const ATTACHED = ['borderSeparator', 'separator', 'youthnotes'];
+
+			for (let el of pList.querySelectorAll(':scope > .ft-pf-face'))
+				el.remove();
+
+			let count = 0;
+			let hide = false;
+			let faces = [];
+
+			/** @type {HTMLElement} */
+			let lastFace = null;
+
+			let nodes = Players.getPlayerNodes(doc, { face: true, separator: true });
+			for (let node of nodes) {
+				if (node.matches('.faceCard')) {
+					lastFace = node;
+				}
+				else if (ATTACHED.some(cls => node.classList.contains(cls))) {
+					node.classList.toggle('hidden', hide);
+				}
+				else if (!node.matches('.faceCardNoBottomInfo')) {
+					node.dataset.ftPlayerNode = 'true';
+					hide = !isVisible(players.get(Players.getPlayerId(node)));
+					node.classList.toggle('hidden', hide);
+
+					// some designs have faces before player info
+					if (lastFace)
+						lastFace.classList.toggle('hidden', hide);
+
+					lastFace = null;
+
+					if (!hide) {
+						++count;
+						let face = node.querySelector('.faceCardNoBottomInfo');
+						if (face)
+							faces.push(face);
+					}
 				}
 			}
-			else {
-				let newFaces = [...pList.children].filter(c => c.matches('.faceCardNoBottomInfo'));
-				for (let face of newFaces)
-					face.remove();
 
-				var hide = false;
-				var lastFace = null;
-				Foxtrick.forEach(function(elem) {
-					var hasHiddenCls = Foxtrick.any(function(cls) {
-						return Foxtrick.hasClass(elem, cls);
-					}, hideOther);
+			pList.classList.toggle('ft-pf-facesOnly', state.faces);
+			if (state.faces) {
+				// there is a link to the top of the page after the last player
+				let scrollLinks = pList.querySelectorAll(':scope > a[href^="javascript:scroll"]');
+				let backToTop = scrollLinks[scrollLinks.length - 1] || null;
+				for (let face of faces) {
+					let copy = Foxtrick.cloneElement(face, true);
+					copy.classList.add('ft-pf-face');
+					pList.insertBefore(copy, backToTop);
+				}
 
-					if (Foxtrick.hasClass(elem, 'faceCard')) {
-						lastFace = elem;
-					}
-					else if (hasHiddenCls) {
-						if (hide)
-							Foxtrick.addClass(elem, 'hidden');
-						else
-							Foxtrick.removeClass(elem, 'hidden');
-					}
-					else if (!Foxtrick.hasClass(elem, 'faceCardNoBottomInfo')) {
-						var pid = Foxtrick.util.id.findPlayerId(elem);
-						var player = Foxtrick.Pages.Players.getPlayerFromListById(playerList, pid);
-						if (isVisible(elem, player)) {
-							Foxtrick.removeClass(elem, 'hidden');
-							hide = false;
-						}
-						else {
-							Foxtrick.addClass(elem, 'hidden');
-							hide = true;
-						}
-						if (lastFace) {
-							if (hide)
-								Foxtrick.addClass(lastFace, 'hidden');
-							else
-								Foxtrick.removeClass(lastFace, 'hidden');
-						}
-
-						if (!hide)
-							++count;
-					}
-				}, allElems);
+				// faces are floated
+				pList.insertBefore(create('div', 'ft-pf-face clear'), backToTop);
 			}
 
 			// hide HT group headings (e.g. when sorted by category) without visible players,
@@ -651,42 +471,558 @@ Foxtrick.modules['PlayerFilters'] = {
 					el.classList.toggle('hidden', isEmpty);
 			}
 
-			// update player count
-			var h = body.getElementsByTagName('h1')[0];
-			h.textContent = h.textContent.replace(/\d+/, count.toString());
-
-			// update skillTables
-			/** @type {NodeListOf<HTMLTableElement>} */
-			var skillTables = doc.querySelectorAll('.ft_skilltable');
-			var tablePlayers = Foxtrick.modules['SkillTable'].getTablePlayers();
-			Foxtrick.forEach(function(table) {
-				var rows = Foxtrick.toArray(table.rows).slice(1); // skip header
-				Foxtrick.forEach(function(row) {
-					var pid = parseInt(row.getAttribute('playerid'), 10);
-					var player = Foxtrick.Pages.Players.getPlayerFromListById(tablePlayers, pid);
-					if (isVisible(row, player))
-						Foxtrick.removeClass(row, 'hidden');
-					else
-						Foxtrick.addClass(row, 'hidden');
-				}, rows);
-			}, skillTables);
-			Foxtrick.modules['SkillTable'].updateUI(doc);
-
-			// update team-stats
-			var	box = doc.getElementById('ft-team-stats-box');
-			if (box && filter != 'face')
-				Foxtrick.modules.TeamStats.run(doc);
+			return count;
 		};
-		/* eslint-enable complexity */
 
-		Foxtrick.listen(filterSelect, 'change', function() {
+		/** @param {Map<number, Player>} players */
+		const updateSkillTables = (players) => {
+			/** @type {NodeListOf<HTMLTableElement>} */
+			let skillTables = doc.querySelectorAll('.ft_skilltable');
+			for (let table of skillTables) {
+				for (let tableRow of [...table.rows].slice(1)) { // skip header
+					let id = parseInt(tableRow.getAttribute('playerid'), 10);
+					tableRow.classList.toggle('hidden', !isVisible(players.get(id)));
+				}
+			}
+			Foxtrick.modules['SkillTable'].updateUI(doc);
+		};
+
+		/**
+		 * Show active filters as labels that remove the filter
+		 *
+		 * @return {number} active filter count
+		 */
+		const updateLabels = () => {
+			/** @type {[string, string, () => void][]} */
+			let active = [];
+
+			if (state.categories.length) {
+				let names = state.categories.map(getCategoryName).join(', ');
+				active.push([l10n('PlayerCategory'), names, () => {
+					state.categories = [];
+				}]);
+			}
+			if (state.specialties.length) {
+				let names = state.specialties.map(getSpecialtyName).join(', ');
+				active.push([l10n('Specialty'), names, () => {
+					state.specialties = [];
+				}]);
+			}
+			for (let filter of statusFilters) {
+				if (!(filter.name in state.status))
+					continue;
+
+				let value = l10n(state.status[filter.name] ? 'Filters.yes' : 'Filters.no');
+				active.push([l10n(filter.l10n), value, () => {
+					delete state.status[filter.name];
+				}]);
+			}
+			for (let filter of rangeFilters) {
+				let range = getRange(filter.property);
+				if (!range)
+					continue;
+
+				let { from, to, except } = range;
+				let text = `${from}–${to}`;
+				if (from === to)
+					text = String(from);
+				else if (from === null)
+					text = `≤ ${to}`;
+				else if (to === null)
+					text = `≥ ${from}`;
+
+				if (except)
+					text = from === null || to === null ? `≠ (${text})` : `≠ ${text}`;
+
+				active.push([l10n(filter.l10n), text, () => {
+					delete state.ranges[filter.property];
+				}]);
+			}
+
+			labels.textContent = '';
+			for (let [name, value, remove] of active) {
+				let text = `${name}: ${value}`;
+				let label = createButton('ft-pf-label', text + ' ✕', () => {
+					remove();
+					// eslint-disable-next-line no-use-before-define
+					apply();
+				});
+				label.setAttribute('aria-label', `${l10n('button.remove')}: ${text}`);
+				labels.appendChild(label);
+			}
+
+			return active.length;
+		};
+
+		/**
+		 * Fetch bot status of teams if it's needed and not known yet
+		 *
+		 * @param  {Map<number, Player>} players
+		 * @return {boolean}             whether filters will be applied later
+		 */
+		const fetchBots = (players) => {
+			if (!('active' in state.status))
+				return false;
+
+			if (isFetchingBots)
+				return true;
+
+			let teamIds = [...new Set([...players.values()].map(p => p.currentClubId))]
+				.filter(id => id && !bots.has(id));
+			if (!teamIds.length)
+				return false;
+
+			isFetchingBots = true;
+			let loading = Foxtrick.util.note.createLoading(doc);
+			bar.appendChild(loading);
+
+			/** @type {CHPPParams[]} */
+			let batchArgs = teamIds.map(id => [['file', 'teamdetails'], ['teamId', id]]);
+
+			/** @type {CHPPOpts} */
+			let opts = { cache: 'session' };
+			Foxtrick.util.api.batchRetrieve(doc, batchArgs, opts,
+			                                Foxtrick.preventChange(doc, (xmls, errors) => {
+				for (let [i, id] of teamIds.entries()) {
+					let xml = xmls && xmls[i];
+					let errorText = errors && errors[i];
+					if (!xml || errorText) {
+						Foxtrick.log('No XML in batchRetrieve', batchArgs[i], errorText);
+						bots.set(id, null); // unknown, don't ask again
+						continue;
+					}
+					bots.set(id, !!xml.bool('IsBot'));
+				}
+				isFetchingBots = false;
+				loading.remove();
+				// eslint-disable-next-line no-use-before-define
+				apply();
+			}));
+
+			return true;
+		};
+
+		let isPageChanged = false;
+
+		/**
+		 * Apply current state to the bar and the page
+		 */
+		const apply = () => {
+			for (let refresh of refreshers)
+				refresh();
+
+			let activeCount = updateLabels();
+			let toggle = bar.querySelector('.ft-pf-toggle');
+			toggle.setAttribute('aria-expanded', String(state.open));
+			toggle.textContent = l10n('Filters.label') + (activeCount ? ` (${activeCount})` : '');
+			bar.querySelector('.ft-pf-clear').classList.toggle('ft-pf-hidden', !activeCount);
+
+			// leave the page alone until the first filter is used
+			if (!isPageChanged && !activeCount && !state.faces)
+				return;
+
+			let players = getAllPlayers();
+			if (fetchBots(players))
+				return;
+
+			/** @type {HTMLElement} */
+			let pList = doc.querySelector('#mainBody > .playerList');
+			if (!pList) {
+				// presumably fog of war in NT
+				return;
+			}
+
+			isPageChanged = true;
+			let count = updatePlayerList(players, pList);
+
+			let counter = bar.querySelector('.ft-pf-count');
+			counter.textContent = activeCount ? `${count} / ${playerList.length}` : '';
+
+			let h1 = doc.querySelector('#mainBody h1');
+			if (h1)
+				h1.textContent = h1.textContent.replace(/\d+/, String(count));
+
+			updateSkillTables(players);
+
+			// not using run() because it waits for YouthSkills on own youth players page
+			if (doc.getElementById('ft-team-stats-box'))
+				Foxtrick.modules.TeamStats.execute(doc);
+		};
+
+		/**
+		 * Add or remove a value
+		 *
+		 * @template T
+		 * @param {T[]} array
+		 * @param {T}   value
+		 */
+		const toggleValue = (array, value) => {
+			let index = array.indexOf(value);
+			if (index === -1)
+				array.push(value);
+			else
+				array.splice(index, 1);
+		};
+
+		/**
+		 * @param  {string} title
+		 * @param  {string} [className]
+		 * @return {HTMLElement}
+		 */
+		const createSection = (title, className) => {
+			let section = create('div', 'ft-pf-section ' + (className || ''));
+			section.setAttribute('role', 'group');
+			section.setAttribute('aria-label', title);
+			section.appendChild(create('div', 'ft-pf-title', title));
+			return section;
+		};
+
+		const createSpecialtySection = () => {
+			let section = createSection(l10n('Specialty'));
+			let options = section.appendChild(create('div', 'ft-pf-options'));
+			let isLegacy = Foxtrick.Pages.All.isLegacy(doc);
+
+			for (let number of SPECIALTIES) {
+				let count = playerList.filter(p => getSpecialty(p) === number).length;
+				let button = createButton('ft-pf-option ft-pf-specialty', '', () => {
+					toggleValue(state.specialties, number);
+					apply();
+				});
+				button.title = `${getSpecialtyName(number)} (${count})`;
+				button.setAttribute('aria-label', button.title);
+
+				if (!isLegacy) {
+					// HT icon font
+					let icon = create('i', `icon-speciality-${number}`); // HT-TYPO
+					icon.setAttribute('aria-hidden', 'true');
+					button.appendChild(icon);
+				}
+				else if (number === NO_SPECIALTY) {
+					button.textContent = '∅';
+				}
+				else {
+					let img = doc.createElement('img');
+					img.src = Foxtrick.getSpecialtyImagePathFromNumber(number);
+					img.alt = '';
+					button.appendChild(img);
+				}
+				options.appendChild(button);
+				refreshers.push(() => {
+					refreshOption(button, state.specialties.includes(number), count);
+				});
+			}
+			return section;
+		};
+
+		const createStatusSection = () => {
+			let section = createSection(l10n('Status'), 'ft-pf-wide');
+			let grid = section.appendChild(create('div', 'ft-pf-grid'));
+
+			for (let { name, l10n: key, lazy, test } of statusFilters) {
+				let filterRow = grid.appendChild(create('div', 'ft-pf-filter'));
+				filterRow.setAttribute('role', 'group');
+				filterRow.setAttribute('aria-label', l10n(key));
+				filterRow.appendChild(create('span', '', l10n(key)));
+				let choice = filterRow.appendChild(create('span', 'ft-pf-choice'));
+
+				/** @type {[string, boolean][]} */
+				let values = [['Filters.all', void 0], ['Filters.yes', true], ['Filters.no', false]];
+				for (let [valueKey, value] of values) {
+					let button = createButton('ft-pf-option', l10n(valueKey), () => {
+						if (typeof value === 'undefined')
+							delete state.status[name];
+						else
+							state.status[name] = value;
+						apply();
+					});
+
+					/** @type {number} */
+					let count;
+					if (typeof value !== 'undefined' && !lazy) {
+						count = playerList.filter(p => test(p) === value).length;
+						button.title = `${l10n(key)}: ${l10n(valueKey)} (${count})`;
+					}
+					choice.appendChild(button);
+					refreshers.push(() => refreshOption(button, state.status[name] === value, count));
+				}
+			}
+			return section;
+		};
+
+		/**
+		 * @param  {string} property
+		 * @param  {string} name     localized property name
+		 * @return {HTMLElement}
+		 */
+		const createRange = (property, name) => {
+			let filterRow = create('div', 'ft-pf-filter');
+			filterRow.setAttribute('role', 'group');
+			filterRow.setAttribute('aria-label', name);
+			filterRow.appendChild(create('span', '', name));
+			let controls = filterRow.appendChild(create('span', 'ft-pf-range'));
+
+			const getState = () => state.ranges[property] || { from: '', to: '', except: false };
+
+			let except = createButton('ft-pf-option', '≠', () => {
+				let range = getState();
+				range.except = !range.except;
+				state.ranges[property] = range;
+				apply();
+			});
+			except.title = l10n('Filters.except');
+			except.setAttribute('aria-label', except.title);
+			controls.appendChild(except);
+			refreshers.push(() => refreshOption(except, getState().except));
+
+			/** @type {number} */
+			let timeout;
+			for (let limit of ['from', 'to']) {
+				if (limit === 'to')
+					controls.appendChild(doc.createTextNode('–'));
+
+				let input = doc.createElement('input');
+				input.type = 'text';
+				input.inputMode = 'decimal';
+				input.maxLength = 12;
+				input.autocomplete = 'off';
+				input.className = property === 'tsi' ? 'ft-pf-long' : '';
+				input.placeholder = l10n('Filters.' + limit);
+				input.setAttribute('aria-label', `${name} ${input.placeholder}`);
+				Foxtrick.listen(input, 'input', () => {
+					let range = getState();
+					range[limit] = input.value;
+					state.ranges[property] = range;
+
+					doc.defaultView.clearTimeout(timeout);
+					timeout = doc.defaultView.setTimeout(Foxtrick.preventChange(doc, apply),
+					                                     INPUT_DELAY);
+				});
+				Foxtrick.listen(input, 'keydown', (ev) => {
+					// don't submit HT form
+					if (ev.key === 'Enter')
+						ev.preventDefault();
+				});
+				controls.appendChild(input);
+				refreshers.push(() => {
+					let text = getState()[limit];
+					if (input.value !== text)
+						input.value = text;
+
+					let isInvalid = Number.isNaN(parseNumber(text));
+					input.setAttribute('aria-invalid', String(isInvalid));
+				});
+			}
+			return filterRow;
+		};
+
+		/**
+		 * Add options for categories in use.
+		 *
+		 * Categories are available in CHPP only,
+		 * the request is the same as in SkillTable and shares its session cache.
+		 */
+		const addCategories = () => {
+			let isOwnSenior = Players.isOwn(doc) && Players.isRegular(doc);
+			if (!isOwnSenior && !Players.isOwnYouth(doc))
+				return;
+
+			Players.getPlayerList(doc, Foxtrick.preventChange(doc, (players) => {
+				if (!players || !Players.isPropertyInList(players, 'category')) {
+					if (state.categories.length) {
+						state.categories = [];
+						apply();
+					}
+					return;
+				}
+
+				for (let player of players)
+					categories.set(player.id, player.category || 0);
+
+				let options = create('div', 'ft-pf-options');
+
+				// players without a category go last
+				let order = id => id || Infinity;
+				let ids = [...new Set(categories.values())].sort((a, b) => order(a) - order(b));
+				for (let id of ids) {
+					let button = createButton('ft-pf-option', getCategoryName(id), () => {
+						toggleValue(state.categories, id);
+						apply();
+					});
+					options.appendChild(button);
+					refreshers.push(() => refreshOption(button, state.categories.includes(id)));
+				}
+				categorySection.appendChild(options);
+				categorySection.classList.remove('ft-pf-hidden');
+				apply();
+			}));
+		};
+
+		/**
+		 * Create filters when they are needed for the first time
+		 */
+		const ensurePanel = () => {
+			if (panel)
+				return;
+
+			panel = create('div', 'ft-pf-panel');
+			panel.id = 'ft-player-filters-panel';
+
+			categorySection = createSection(l10n('PlayerCategory'), 'ft-pf-hidden');
+			panel.appendChild(categorySection);
+			panel.appendChild(createSpecialtySection());
+			panel.appendChild(createStatusSection());
+
+			// a single group uses both columns
+			let isSingle = rangeGroups.length == 1;
+			for (let group of rangeGroups) {
+				let section = createSection(l10n(group.l10n), isSingle ? 'ft-pf-wide' : '');
+				let rows = section.appendChild(create('div', isSingle ? 'ft-pf-grid' : ''));
+				for (let filter of group.filters)
+					rows.appendChild(createRange(filter.property, l10n(filter.l10n)));
+
+				panel.appendChild(section);
+			}
+
+			let footer = panel.appendChild(create('div', 'ft-pf-wide ft-pf-footer'));
+			footer.appendChild(createButton('ft-pf-button ft-pf-close', l10n('button.close'), () => {
+				state.open = false;
+				apply();
+
+				/** @type {HTMLElement} */
+				let toggle = bar.querySelector('.ft-pf-toggle');
+				toggle.focus({ preventScroll: true });
+				bar.scrollIntoView({ block: 'nearest' });
+			}));
+
+			refreshers.push(() => panel.classList.toggle('ft-pf-hidden', !state.open));
+			bar.appendChild(panel);
+			addCategories();
+		};
+
+		/**
+		 * Keep filters when HT reloads the page to sort players.
+		 * They are not kept in any other case.
+		 */
+		const saveState = () => {
+			if (!hasFilters() && !state.faces && !state.open)
+				return;
+
+			let { pathname } = doc.location;
+			let teamId = Foxtrick.Pages.All.getTeamId(doc);
+			let data = { pathname, teamId, time: Date.now(), state };
 			try {
-				changeListener();
+				doc.defaultView.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 			}
 			catch (e) {
-				Foxtrick.log(e);
+				Foxtrick.log('PlayerFilters: filters cannot be saved', e);
 			}
-		});
+		};
 
+		const restoreState = () => {
+			try {
+				let storage = doc.defaultView.sessionStorage;
+				let json = storage.getItem(STORAGE_KEY);
+				if (!json)
+					return;
+
+				storage.removeItem(STORAGE_KEY);
+				let data = JSON.parse(json);
+				if (data.pathname === doc.location.pathname &&
+				    data.teamId === Foxtrick.Pages.All.getTeamId(doc) &&
+				    Date.now() - data.time < STORAGE_MAX_AGE)
+					state = Object.assign(getDefaultState(), data.state);
+			}
+			catch (e) {
+				Foxtrick.log('PlayerFilters: filters cannot be restored', e);
+			}
+		};
+
+		const addBar = () => {
+			// place the bar where the sort menu was but never before the heading
+			let h1 = doc.querySelector('#mainBody h1');
+			if (h1 && sortSelect.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING)
+				h1.parentNode.insertBefore(bar, h1.nextSibling);
+			else
+				sortSelect.parentNode.insertBefore(bar, sortSelect);
+
+			// youth players: this HT link is below the sort menu,
+			// it would move up and overlap the table icon
+			let performances = Foxtrick.getMBElement(doc, 'pnlTogglePlayerPerformances');
+			if (performances)
+				performances.classList.add('ft-pf-performances');
+
+			let sortLabel = create('label', 'ft-pf-sort', l10n('Filters.sortBy') + ' ');
+			sortLabel.appendChild(sortSelect);
+			Foxtrick.listen(sortSelect, 'change', saveState);
+			row.appendChild(sortLabel);
+
+			const togglePanel = () => {
+				state.open = !state.open;
+				ensurePanel();
+				apply();
+			};
+			let toggle = createButton('ft-pf-button ft-pf-toggle', '', togglePanel);
+			toggle.setAttribute('aria-controls', 'ft-player-filters-panel');
+			row.appendChild(toggle);
+
+			if (doc.querySelector('.faceCard, .faceCardNoBottomInfo')) {
+				let faces = createButton('ft-pf-button', l10n('TeamStats.Pictures'), () => {
+					state.faces = !state.faces;
+					apply();
+				});
+				row.appendChild(faces);
+				refreshers.push(() => refreshOption(faces, state.faces));
+			}
+
+			let counter = create('span', 'ft-pf-count');
+			counter.setAttribute('aria-live', 'polite');
+			row.appendChild(counter);
+
+			row.appendChild(createButton('ft-pf-clear', l10n('Filters.clear'), () => {
+				let { open, faces } = state;
+				state = Object.assign(getDefaultState(), { open, faces });
+				apply();
+			}));
+
+			// free space in the header works like the button, which is there for keyboard users
+			Foxtrick.listen(header, 'click', (ev) => {
+				let target = /** @type {Element} */ (ev.target);
+				if (!target.closest('button, label'))
+					togglePanel();
+			});
+
+			header.appendChild(row);
+			header.appendChild(labels);
+			bar.appendChild(header);
+		};
+
+		addBar();
+		restoreState();
+		if (state.open || hasFilters())
+			ensurePanel();
+		apply();
+
+		module.BARS.set(doc, {
+			reapply: () => {
+				if (isPageChanged)
+					apply();
+			},
+			setFilter: (name) => {
+				const SPECIALTY_PREFIX = 'specialty-';
+				if (name.startsWith(SPECIALTY_PREFIX)) {
+					let spec = name.slice(SPECIALTY_PREFIX.length);
+					let number = SPECIALTIES.find(n =>
+						n !== NO_SPECIALTY && Foxtrick.L10n.getEnglishSpecialtyFromNumber(n) === spec);
+					if (!number)
+						return;
+
+					state.specialties = [number];
+				}
+				else {
+					state.status[name] = true;
+				}
+				apply();
+			},
+		});
 	},
 };
