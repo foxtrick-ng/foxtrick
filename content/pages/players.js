@@ -909,6 +909,7 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 					'Caps',
 					'CapsU20', // NOTE: remains != U21
 					['category', 'PlayerCategoryId'],
+					['category', 'PlayerCategoryID'], // youth, inconsistent spelling
 				];
 				Foxtrick.forEach(addProperty(xPlayer, ifPositive), optionalNums);
 
