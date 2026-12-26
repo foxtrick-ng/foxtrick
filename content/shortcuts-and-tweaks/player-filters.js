@@ -13,9 +13,18 @@
  * @prop {boolean} except whether the range is excluded instead
  */
 /**
+ * Filters saved by user under a name, contains only filters in use
+ * @typedef PlayerFilterSet
+ * @prop {number[]} [categories]
+ * @prop {number[]} [specialties]
+ * @prop {Record<string, boolean>} [status]
+ * @prop {Record<string, {from: number, to: number, except: boolean}>} [ranges]
+ */
+/**
  * @typedef PlayerFilterState
  * @prop {boolean}  open  whether the filter panel is open
  * @prop {boolean}  faces whether faces are shown instead of players
+ * @prop {string}   selected name of the saved set in use, filters may differ from it
  * @prop {number[]} categories
  * @prop {number[]} specialties
  * @prop {Record<string, boolean>} status
@@ -28,6 +37,9 @@ Foxtrick.modules['PlayerFilters'] = {
 	CSS: Foxtrick.InternalPath + 'resources/css/player-filters.css',
 
 	BAR_ID: 'ft-player-filters',
+
+	// do not modify, used in preferences: <branch>.<page type>.<encoded name>
+	PREF_BRANCH: 'playerfilters',
 
 	/**
 	 * Filter bar API by document
@@ -99,6 +111,7 @@ Foxtrick.modules['PlayerFilters'] = {
 		const getDefaultState = () => ({
 			open: false,
 			faces: false,
+			selected: '',
 			categories: [],
 			specialties: [],
 			status: {},
@@ -112,6 +125,10 @@ Foxtrick.modules['PlayerFilters'] = {
 		 * @type {Map<number, number>}
 		 */
 		let categories = new Map();
+
+		// assume that categories are available until they are loaded
+		let hasCategories = Players.isOwnYouth(doc) ||
+			Players.isOwn(doc) && Players.isRegular(doc);
 
 		/**
 		 * bot status by team ID, filled on demand
@@ -317,6 +334,100 @@ Foxtrick.modules['PlayerFilters'] = {
 			}
 
 			return true;
+		};
+
+		/**
+		 * Get active filters in a form that can be saved and compared
+		 *
+		 * @return {PlayerFilterSet} null if there are none
+		 */
+		const getFilterSet = () => {
+			if (!hasFilters())
+				return null;
+
+			/** @type {PlayerFilterSet} */
+			let set = {};
+			for (let type of ['categories', 'specialties']) {
+				if (state[type].length)
+					set[type] = [...state[type]].sort((a, b) => a - b);
+			}
+			for (let { name } of statusFilters) {
+				if (name in state.status)
+					set.status = Object.assign(set.status || {}, { [name]: state.status[name] });
+			}
+			for (let { property } of rangeFilters) {
+				let range = getRange(property);
+				if (range)
+					set.ranges = Object.assign(set.ranges || {}, { [property]: range });
+			}
+			return set;
+		};
+
+		/**
+		 * Leave out saved filters that this page does not have,
+		 * e. g. skills of players of other teams
+		 *
+		 * @param  {PlayerFilterSet} saved
+		 * @return {PlayerFilterSet}       null if there is nothing left
+		 */
+		const getUsableSet = (saved) => {
+			/** @type {PlayerFilterSet} */
+			let set = {};
+			if (saved.categories && hasCategories)
+				set.categories = saved.categories;
+			if (saved.specialties)
+				set.specialties = saved.specialties;
+
+			for (let { name } of statusFilters) {
+				if (saved.status && name in saved.status)
+					set.status = Object.assign(set.status || {}, { [name]: saved.status[name] });
+			}
+			for (let { property } of rangeFilters) {
+				if (saved.ranges && property in saved.ranges)
+					set.ranges = Object.assign(set.ranges || {}, { [property]: saved.ranges[property] });
+			}
+			return Object.keys(set).length ? set : null;
+		};
+
+		/**
+		 * Replace a saved set with active filters but keep the filters
+		 * that this page does not have, they could not have been changed here
+		 *
+		 * @param  {PlayerFilterSet} saved
+		 * @param  {PlayerFilterSet} active
+		 * @return {PlayerFilterSet}
+		 */
+		const mergeFilterSet = (saved, active) => {
+			let set = Object.assign({}, active);
+			if (saved.categories && !hasCategories)
+				set.categories = saved.categories;
+
+			for (let [name, value] of Object.entries(saved.status || {})) {
+				if (!statusFilters.some(f => f.name === name))
+					set.status = Object.assign({ [name]: value }, set.status);
+			}
+			for (let [property, range] of Object.entries(saved.ranges || {})) {
+				if (!rangeFilters.some(f => f.property === property))
+					set.ranges = Object.assign({ [property]: range }, set.ranges);
+			}
+			return set;
+		};
+
+		const clearFilters = () => {
+			let { open, faces } = state;
+			state = Object.assign(getDefaultState(), { open, faces });
+		};
+
+		/** @param {PlayerFilterSet} set */
+		const useFilterSet = (set) => {
+			clearFilters();
+			state.categories = [...set.categories || []];
+			state.specialties = [...set.specialties || []];
+			Object.assign(state.status, set.status);
+			for (let [property, { from, to, except }] of Object.entries(set.ranges || {})) {
+				let [fromText, toText] = [from, to].map(n => n === null ? '' : String(n));
+				state.ranges[property] = { from: fromText, to: toText, except };
+			}
 		};
 
 		/**
@@ -677,6 +788,207 @@ Foxtrick.modules['PlayerFilters'] = {
 			return section;
 		};
 
+		/**
+		 * Create a list of filter sets saved for this type of page.
+		 *
+		 * Every set has its own pref so that sets saved in other tabs are not lost.
+		 *
+		 * @return {HTMLElement}
+		 */
+		const createSavedSection = () => {
+			let pageType = 'seniors';
+			if (Players.isYouth(doc))
+				pageType = 'juniors';
+			else if (Players.isOldies(doc) || Players.isCoaches(doc))
+				pageType = 'oldies';
+
+			const BRANCH = `${module.PREF_BRANCH}.${pageType}`;
+
+			/** @type {(name: string) => string} */
+			const getKey = name => `${BRANCH}.${encodeURIComponent(name)}`;
+
+			let section = create('div', 'ft-pf-options ft-pf-saved');
+			section.setAttribute('role', 'group');
+			section.setAttribute('aria-label', l10n('Filters.label'));
+
+			/**
+			 * @typedef PlayerFilterSetOption
+			 * @prop {string}            name
+			 * @prop {PlayerFilterSet}   saved
+			 * @prop {HTMLButtonElement} button
+			 * @prop {HTMLButtonElement} rename
+			 * @prop {HTMLButtonElement} update
+			 */
+			/** @type {PlayerFilterSetOption[]} */
+			let options = [];
+
+			/** @type {HTMLButtonElement} */
+			let saveButton = null;
+
+			/**
+			 * Ask for a name of a set
+			 *
+			 * @param  {string} oldName
+			 * @return {string}         null if cancelled or not changed
+			 */
+			const askName = (oldName) => {
+				let input = doc.defaultView.prompt(l10n('TransferSearchFilters.enterName'), oldName);
+				let name = input && input.trim();
+				if (!name || name === oldName)
+					return null;
+
+				if (Foxtrick.Prefs.getString(getKey(name)) !== null &&
+				    !Foxtrick.confirmDialog(l10n('Filters.overwrite.ask')))
+					return null;
+
+				return name;
+			};
+
+			/**
+			 * @param {string}          name
+			 * @param {PlayerFilterSet} set
+			 */
+			const saveSet = (name, set) => {
+				Foxtrick.Prefs.setString(getKey(name), JSON.stringify(set));
+				state.selected = name;
+
+				// eslint-disable-next-line no-use-before-define
+				render();
+				apply();
+			};
+
+			/**
+			 * @param {string}          name
+			 * @param {PlayerFilterSet} saved
+			 */
+			const addOption = (name, saved) => {
+				let button = createButton('ft-pf-option', name, () => {
+					if (button.getAttribute('aria-pressed') === 'true') {
+						clearFilters();
+					}
+					else {
+						// categories are loaded with the panel
+						// eslint-disable-next-line no-use-before-define
+						ensurePanel();
+						useFilterSet(getUsableSet(saved));
+						state.selected = name;
+					}
+					apply();
+				});
+				button.title = name; // may be truncated
+
+				let rename = createButton('ft-pf-option ft-pf-action', '✎', () => {
+					let newName = askName(name);
+					if (!newName)
+						return;
+
+					Foxtrick.Prefs.deleteValue(getKey(name));
+					saveSet(newName, saved);
+				});
+				rename.title = l10n('Filters.editName');
+				rename.setAttribute('aria-label', `${rename.title}: ${name}`);
+
+				let update = createButton('ft-pf-option ft-pf-action', '✓', () => {
+					let set = getFilterSet();
+					if (set)
+						saveSet(name, mergeFilterSet(saved, set));
+				});
+				update.title = `${l10n('button.save')}: ${name}`;
+				update.setAttribute('aria-label', update.title);
+
+				let remove = createButton('ft-pf-option ft-pf-action', '✕', () => {
+					if (!Foxtrick.confirmDialog(l10n('TransferSearchFilters.deleteFilter.ask')))
+						return;
+
+					Foxtrick.Prefs.deleteValue(getKey(name));
+					if (state.selected === name)
+						state.selected = '';
+
+					// eslint-disable-next-line no-use-before-define
+					render();
+					apply();
+				});
+				remove.title = `${l10n('button.remove')}: ${name}`;
+				remove.setAttribute('aria-label', remove.title);
+
+				let wrapper = create('span', 'ft-pf-set');
+				for (let el of [button, rename, update, remove])
+					wrapper.appendChild(el);
+				section.insertBefore(wrapper, saveButton);
+				options.push({ name, saved, button, rename, update });
+			};
+
+			const render = () => {
+				for (let el of section.querySelectorAll('.ft-pf-set'))
+					el.remove();
+
+				options = [];
+				let sets = [];
+				for (let key of Foxtrick.Prefs.getAllKeysOfBranch(BRANCH)) {
+					try {
+						let name = decodeURIComponent(key.slice(BRANCH.length + 1));
+						sets.push({ name, saved: JSON.parse(Foxtrick.Prefs.getString(key)) });
+					}
+					catch (e) {
+						Foxtrick.log('PlayerFilters: invalid saved filter', key, e);
+					}
+				}
+				sets.sort((a, b) => a.name.localeCompare(b.name));
+				for (let { name, saved } of sets) {
+					if (saved)
+						addOption(name, saved);
+				}
+			};
+
+			saveButton = createButton('ft-pf-option ft-pf-save',
+			                          l10n('TransferSearchFilters.saveFilter'), () => {
+				let set = getFilterSet();
+				if (!set)
+					return;
+
+				let name = askName('');
+				if (name)
+					saveSet(name, set);
+			});
+			section.appendChild(saveButton);
+			render();
+
+			refreshers.push(() => {
+				let active = getFilterSet();
+				let current = JSON.stringify(active);
+				let matching = options.filter(({ saved }) => {
+					let set = getUsableSet(saved);
+					return set !== null && JSON.stringify(set) === current;
+				});
+
+				// filters may have been set by hand
+				if (matching.length && !matching.some(o => o.name === state.selected))
+					state.selected = matching[0].name;
+
+				for (let option of options) {
+					let { name, saved, button, rename, update } = option;
+					let isActive = matching.includes(option);
+					let isSelected = name === state.selected;
+					let isChanged = isSelected && !isActive;
+					refreshOption(button, isActive, getUsableSet(saved) ? void 0 : 0);
+					button.classList.toggle('ft-pf-changed', isChanged);
+					rename.classList.toggle('ft-pf-hidden', !isSelected);
+					update.classList.toggle('ft-pf-hidden', !isChanged || !hasFilters());
+				}
+
+				// don't save the same set twice,
+				// matching sets may contain more filters than this page has
+				let isSaved = matching.some(({ saved }) =>
+					JSON.stringify(mergeFilterSet(saved, active)) === current);
+				saveButton.setAttribute('aria-disabled', String(!active || isSaved));
+
+				// saved sets remain available when the panel is closed
+				section.classList.toggle('ft-pf-hidden', !state.open && !options.length);
+				section.classList.toggle('ft-pf-last', !state.open);
+			});
+			return section;
+		};
+
 		const createSpecialtySection = () => {
 			let section = createSection(l10n('Specialty'));
 			let options = section.appendChild(create('div', 'ft-pf-options'));
@@ -822,16 +1134,14 @@ Foxtrick.modules['PlayerFilters'] = {
 		 * the request is the same as in SkillTable and shares its session cache.
 		 */
 		const addCategories = () => {
-			let isOwnSenior = Players.isOwn(doc) && Players.isRegular(doc);
-			if (!isOwnSenior && !Players.isOwnYouth(doc))
+			if (!hasCategories)
 				return;
 
 			Players.getPlayerList(doc, Foxtrick.preventChange(doc, (players) => {
 				if (!players || !Players.isPropertyInList(players, 'category')) {
-					if (state.categories.length) {
-						state.categories = [];
-						apply();
-					}
+					hasCategories = false;
+					state.categories = [];
+					apply();
 					return;
 				}
 
@@ -979,8 +1289,7 @@ Foxtrick.modules['PlayerFilters'] = {
 			row.appendChild(counter);
 
 			row.appendChild(createButton('ft-pf-clear', l10n('Filters.clear'), () => {
-				let { open, faces } = state;
-				state = Object.assign(getDefaultState(), { open, faces });
+				clearFilters();
 				apply();
 			}));
 
@@ -994,6 +1303,7 @@ Foxtrick.modules['PlayerFilters'] = {
 			header.appendChild(row);
 			header.appendChild(labels);
 			bar.appendChild(header);
+			bar.appendChild(createSavedSection());
 		};
 
 		addBar();

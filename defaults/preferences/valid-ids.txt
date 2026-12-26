@@ -907,6 +907,7 @@ oauth
 oldVersion
 oldWeek
 perpage
+playerfilters
 post_templates
 preferences.updated
 printDateFormat
