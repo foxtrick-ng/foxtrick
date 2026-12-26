@@ -13,6 +13,7 @@ Foxtrick.modules['ExtraShortcuts'] = {
 	OPTIONS: [
 		'AddSpace',
 		'AddLeft',
+		'ChangeLink',
 		'FoxTrickPrefs',
 		'Stage',
 		'Supporterstats', 'Transfers', 'Prefs', 'ManageCHPP',
@@ -106,5 +107,38 @@ Foxtrick.modules['ExtraShortcuts'] = {
 				targetNode.appendChild(link);
 		}
 
+		module.addChangeLink(doc, targetNode);
+	},
+
+	/**
+	 * Show or hide the native HT link for editing shortcuts.
+	 *
+	 * AddSpace leaves no room for the link next to the icon container,
+	 * thus the link is moved inside, before the first icon.
+	 *
+	 * @param {document} doc
+	 * @param {Element}  container
+	 */
+	addChangeLink: function(doc, container) {
+		let changeLink = doc.getElementById('scSettingsLink');
+		if (!changeLink)
+			return;
+
+		if (!Foxtrick.Prefs.isModuleOptionEnabled('ExtraShortcuts', 'ChangeLink')) {
+			Foxtrick.addClass(changeLink, 'ft-changeLink-hidden');
+			return;
+		}
+
+		if (Foxtrick.Prefs.isModuleOptionEnabled('ExtraShortcuts', 'AddSpace')) {
+			Foxtrick.addClass(changeLink, 'ft-changeLink');
+			container.insertBefore(changeLink, container.firstChild);
+
+			// other extensions may prepend their icons later: keep the link first
+			// the header is outside #content, hence change() is not called for it
+			Foxtrick.onChange(container, () => {
+				if (container.firstElementChild !== changeLink)
+					container.insertBefore(changeLink, container.firstChild);
+			}, { subtree: false });
+		}
 	},
 };

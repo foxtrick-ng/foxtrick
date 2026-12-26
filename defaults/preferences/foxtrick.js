@@ -95,6 +95,7 @@ pref("extensions.foxtrick.prefs.module.ExtraPlayerInfo.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraPlayerInfo.Flag.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.AddLeft.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.AddSpace.enabled", true);
+pref("extensions.foxtrick.prefs.module.ExtraShortcuts.ChangeLink.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.FoxTrickPrefs.enabled", true);
 pref("extensions.foxtrick.prefs.module.ExtraShortcuts.Prefs.enabled", false);
