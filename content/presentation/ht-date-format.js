@@ -19,12 +19,6 @@ Foxtrick.modules.HTDateFormat = {
 	run: function(doc) {
 		const module = this;
 
-		let weekOffsetText =
-			Foxtrick.Prefs.getString(`module.${module.MODULE_NAME}.FirstDayOfWeekOffset_text`);
-
-		const WEEK_OFFSET = parseInt(weekOffsetText, 10) || 0;
-		const USE_LOCAL = Foxtrick.Prefs.isModuleOptionEnabled(module, 'LocalSeason');
-
 		// set up function for separating date and week/season,
 		/** @param {Node} node */
 		var separate = function(node) {
@@ -49,8 +43,7 @@ Foxtrick.modules.HTDateFormat = {
 			}
 
 			if (date) {
-				let { week, season } =
-					Foxtrick.util.time.gregorianToHT(date, WEEK_OFFSET, USE_LOCAL);
+				let { week, season } = module.getWeekSeason(date);
 
 				Foxtrick.addClass(node, 'ft-date');
 				separate(node);
@@ -66,7 +59,7 @@ Foxtrick.modules.HTDateFormat = {
 			return;
 		}
 
-		let { week } = Foxtrick.util.time.gregorianToHT(now, WEEK_OFFSET, USE_LOCAL);
+		let { week } = module.getWeekSeason(now);
 		let online = doc.getElementById('online');
 		online.textContent = online.textContent.trim().replace(/\d+$/, String(week));
 
@@ -90,6 +83,27 @@ Foxtrick.modules.HTDateFormat = {
 		/** @type {NodeListOf<HTMLElement>} */
 		var dates = mainBody.querySelectorAll('.date');
 		Foxtrick.map(modifyDate, dates);
+	},
+
+	/**
+	 * Convert a date into HT week and season for display,
+	 * respecting the FirstDayOfWeekOffset and LocalSeason options
+	 *
+	 * @param  {Date} date
+	 * @return {{season: number, week: number}}
+	 */
+	getWeekSeason: function(date) {
+		const module = this;
+
+		let weekOffset = 0;
+		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'FirstDayOfWeekOffset')) {
+			let weekOffsetText =
+				Foxtrick.Prefs.getString(`module.${module.MODULE_NAME}.FirstDayOfWeekOffset_text`);
+			weekOffset = parseInt(weekOffsetText, 10) || 0;
+		}
+		let useLocal = Foxtrick.Prefs.isModuleOptionEnabled(module, 'LocalSeason');
+
+		return Foxtrick.util.time.gregorianToHT(date, weekOffset, useLocal);
 	},
 
 	/** @param {document} doc */
