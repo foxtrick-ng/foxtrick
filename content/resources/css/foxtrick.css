@@ -251,8 +251,7 @@ td.ft-lineup-cell { vertical-align: middle }
 #ft-filter-categories label { display: inline-block; margin-inline-start: 8px; white-space: nowrap; }
 #ft-filter-categories input { margin: 0; margin-inline-end: 3px; vertical-align: middle; }
 /* checkboxes may take several rows, start the content below them */
-.ft-select-container:has(> #ft-filter-categories:not(.hidden)) ~ .ft_skilltablediv,
-.ft-select-container:has(> #ft-filter-categories:not(.hidden)) ~ .playerList { clear: both; }
+.ft-select-container:has(> #ft-filter-categories:not(.hidden)) ~ div { clear: both; }
 
 /* same style as HT's a.flag img */
 span.flag img {

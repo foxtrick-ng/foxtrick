@@ -357,7 +357,9 @@ Foxtrick.modules['PlayerFilters'] = {
 
 				filterSelect.setAttribute('scanned', 'true');
 
-				if (Foxtrick.Pages.Players.isOwn(doc) && Foxtrick.Pages.Players.isRegular(doc))
+				let isOwnSenior = Foxtrick.Pages.Players.isOwn(doc) &&
+					Foxtrick.Pages.Players.isRegular(doc);
+				if (isOwnSenior || Foxtrick.Pages.Players.isOwnYouth(doc))
 					addCategoryFilter();
 			}
 			catch (e) { Foxtrick.log('Player filter click:', e); }
