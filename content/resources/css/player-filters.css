@@ -17,8 +17,8 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 6px 12px;
-	padding: 7px 9px;
+	gap: 5px 10px;
+	padding: 5px 9px;
 }
 #ft-player-filters button,
 #ft-player-filters select,
@@ -32,11 +32,12 @@
 	background: #fff;
 	color: #333;
 	font: inherit;
+	font-size: 12px;
 }
 #ft-player-filters button { cursor: pointer; }
 #ft-player-filters select,
 #ft-player-filters input,
-#ft-player-filters .ft-pf-button { height: 28px; padding: 0 8px; }
+#ft-player-filters .ft-pf-button { height: 24px; padding: 0 7px; }
 #ft-player-filters .ft-pf-toggle,
 #ft-player-filters .ft-pf-close {
 	display: inline-flex;
@@ -44,10 +45,10 @@
 	justify-content: space-between;
 	gap: 10px;
 }
-#ft-player-filters .ft-pf-toggle { min-width: 130px; }
+#ft-player-filters .ft-pf-toggle { min-width: 115px; }
 /* use the same arrow for the sort menu, native ones differ between browsers */
 #ft-player-filters .ft-pf-sort { position: relative; }
-#ft-player-filters .ft-pf-sort select { appearance: none; padding-inline-end: 28px; }
+#ft-player-filters .ft-pf-sort select { appearance: none; padding-inline-end: 24px; }
 #ft-player-filters .ft-pf-sort::after {
 	position: absolute;
 	inset-inline-end: 10px;
@@ -99,13 +100,13 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 5px;
-	padding: 0 9px 8px;
+	padding: 0 9px 6px;
 }
 #ft-player-filters .ft-pf-labels:empty { display: none; }
 #ft-player-filters .ft-pf-label {
 	border-color: #35692b;
 	border-radius: 12px;
-	padding: 2px 9px;
+	padding: 1px 8px;
 	color: #35692b;
 }
 
@@ -126,17 +127,17 @@
 	gap: 0 24px;
 }
 #ft-player-filters .ft-pf-title {
-	margin: 9px 0 4px;
+	margin: 7px 0 3px;
 	border-bottom: 1px solid #cdd8c8;
 	padding-bottom: 2px;
 	color: #35692b;
 	font-weight: bold;
 }
 #ft-player-filters .ft-pf-options { display: flex; flex-wrap: wrap; gap: 5px; padding: 3px 0; }
-#ft-player-filters .ft-pf-options .ft-pf-option { min-height: 26px; padding: 2px 8px; }
+#ft-player-filters .ft-pf-options .ft-pf-option { min-height: 22px; padding: 1px 7px; }
 #ft-player-filters .ft-pf-saved {
 	border-top: 1px solid #b7c7b0;
-	padding: 8px 11px;
+	padding: 5px 11px;
 	background: #eef3ec;
 }
 #ft-player-filters .ft-pf-saved.ft-pf-last { border-radius: 0 0 3px 3px; }
@@ -156,7 +157,7 @@
 	border-start-end-radius: 3px;
 	border-end-end-radius: 3px;
 }
-#ft-player-filters .ft-pf-set .ft-pf-action { border-inline-start: 0; padding: 2px 6px; }
+#ft-player-filters .ft-pf-set .ft-pf-action { border-inline-start: 0; padding: 1px 5px; }
 /* selected set whose filters have been changed but not saved */
 #ft-player-filters .ft-pf-set .ft-pf-changed {
 	border-color: #35692b;
@@ -169,13 +170,13 @@
 	color: #35692b;
 }
 #ft-player-filters .ft-pf-options .ft-pf-specialty {
-	width: 30px; /* all of them fit in one row */
+	width: 27px; /* all of them fit in one row */
 	border-color: #35692b;
 	border-radius: 12px;
 	padding: 2px 0;
 	text-align: center;
 }
-#ft-player-filters .ft-pf-specialty i { font-size: 16px; line-height: 1; vertical-align: middle; }
+#ft-player-filters .ft-pf-specialty i { font-size: 14px; line-height: 1; vertical-align: middle; }
 #ft-player-filters .ft-pf-options .ft-pf-specialty[aria-disabled="true"] { border-color: #d5d5d5; }
 #ft-player-filters .ft-pf-specialty img { vertical-align: middle; }
 
@@ -184,19 +185,19 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	min-height: 32px;
+	min-height: 26px;
 }
 #ft-player-filters .ft-pf-choice { display: flex; flex: none; }
-#ft-player-filters .ft-pf-choice .ft-pf-option { border-radius: 0; padding: 3px 7px; }
+#ft-player-filters .ft-pf-choice .ft-pf-option { border-radius: 0; padding: 2px 6px; }
 #ft-player-filters .ft-pf-choice .ft-pf-option + .ft-pf-option { border-inline-start: 0; }
 #ft-player-filters .ft-pf-range { display: flex; flex: none; align-items: center; gap: 5px; }
 #ft-player-filters .ft-pf-range .ft-pf-option {
-	width: 24px;
-	height: 28px;
+	width: 22px;
+	height: 22px;
 	padding: 0;
 }
-#ft-player-filters .ft-pf-range input { width: 48px; padding: 0 3px; text-align: center; }
-#ft-player-filters .ft-pf-range input.ft-pf-long { width: 66px; }
+#ft-player-filters .ft-pf-range input { width: 42px; height: 22px; padding: 0 3px; text-align: center; }
+#ft-player-filters .ft-pf-range input.ft-pf-long { width: 58px; }
 #ft-player-filters .ft-pf-range input[aria-invalid="true"] {
 	border-color: #e5312f;
 	background: #fff0ef;
