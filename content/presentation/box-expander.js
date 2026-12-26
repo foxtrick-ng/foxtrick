@@ -295,11 +295,13 @@ Foxtrick.modules['BoxExpander'] = {
 		if (!sr.width || !sr.height)
 			return;
 
-		// our arrows in the main column (in .h2-links of sections or in box
-		// headers): the icon visible in the current state
+		// our arrows in the main column (in .h2-links of sections, in headings
+		// or in box headers): the icon visible in the current state
 		let icons = doc.querySelectorAll(
 			'#mainBody .ft-expander-expanded.h2-links i.icon-caret-up, ' +
 			'#mainBody .ft-expander-unexpanded.h2-links i.icon-caret-down, ' +
+			'#mainBody .ft-box-expander-heading-arrow.ft-expander-expanded i.icon-caret-up, ' +
+			'#mainBody .ft-box-expander-heading-arrow.ft-expander-unexpanded i.icon-caret-down, ' +
 			'#mainBody .ft-box-expander-header.ft-expander-expanded i.icon-caret-up, ' +
 			'#mainBody .ft-box-expander-header.ft-expander-unexpanded i.icon-caret-down');
 		let covered = [...icons].some((icon) => {
