@@ -13,6 +13,25 @@ Foxtrick.modules['PlayerFilters'] = {
 	FILTER_SELECT_ID: 'foxtrick-filter-select',
 
 	/**
+	 * Apply the selected filter again, e. g. after the skill table has been regenerated.
+	 * Can be called from other modules.
+	 *
+	 * @param {document} doc
+	 */
+	reapply: function(doc) {
+		/** @type {HTMLSelectElement} */
+		let filterSelect = doc.querySelector(`#${this.FILTER_SELECT_ID}`);
+		if (!filterSelect || filterSelect.getAttribute('scanned') !== 'true')
+			return;
+
+		// 'face' only affects the player list and would clone the faces again
+		if (filterSelect.value == 'all' || filterSelect.value == 'face')
+			return;
+
+		filterSelect.dispatchEvent(new Event('change'));
+	},
+
+	/**
 	 * @param {document} doc
 	 */
 	run: function(doc) {
@@ -475,7 +494,7 @@ Foxtrick.modules['PlayerFilters'] = {
 
 			/** @type {HTMLInputElement} */
 			var filterOptionsText = doc.querySelector('#filterSelectOptionsText');
-			var compValue = filterOptionsText.value;
+			var compValue = filterOptionsText.value.trim();
 
 			/** @type {HTMLSelectElement} */
 			var filterOptions = doc.querySelector('#filterSelectOptions');
@@ -494,10 +513,14 @@ Foxtrick.modules['PlayerFilters'] = {
 				if (filter == 'all' || attribute == 'all')
 					return true;
 
+				// no value to compare with yet
+				if (attribute && compValue === '')
+					return true;
+
 				if (elem.getAttribute(filter) === 'true')
 					return true;
 
-				if (attribute && typeof player[attribute] !== 'undefined')
+				if (attribute && player && typeof player[attribute] !== 'undefined')
 					return comp(player[attribute], compValue);
 
 				return false;
@@ -635,11 +658,12 @@ Foxtrick.modules['PlayerFilters'] = {
 			// update skillTables
 			/** @type {NodeListOf<HTMLTableElement>} */
 			var skillTables = doc.querySelectorAll('.ft_skilltable');
+			var tablePlayers = Foxtrick.modules['SkillTable'].getTablePlayers();
 			Foxtrick.forEach(function(table) {
 				var rows = Foxtrick.toArray(table.rows).slice(1); // skip header
 				Foxtrick.forEach(function(row) {
 					var pid = parseInt(row.getAttribute('playerid'), 10);
-					var player = Foxtrick.Pages.Players.getPlayerFromListById(playerList, pid);
+					var player = Foxtrick.Pages.Players.getPlayerFromListById(tablePlayers, pid);
 					if (isVisible(row, player))
 						Foxtrick.removeClass(row, 'hidden');
 					else
