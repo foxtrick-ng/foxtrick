@@ -1514,6 +1514,9 @@ Foxtrick.modules.SkillTable = {
 				}
 			};
 
+			// columns that only have an icon link, there is nothing to copy
+			const ICON_LINK_COLUMNS = ['TransferCompare', 'PerformanceHistory', 'HyLink'];
+
 			/** @type {Listener<HTMLAnchorElement, MouseEvent>} */
 			var copyTable = function() {
 				const YOUTH_PLAYER_RE = /YouthPlayerID=(\d+)/i;
@@ -1559,17 +1562,33 @@ Foxtrick.modules.SkillTable = {
 				var parseTables = function(tableLeft, tableRight) {
 					/**
 					 * @param  {HTMLTableCellElement} cell
+					 * @param  {string} column
 					 * @return {string}
 					 */
-					var parseCell = function(cell) {
+					var parseCell = function(cell, column) {
 						let cellName = cell.tagName.toLowerCase();
 						let cellContent = getNode(cell);
 						if (Foxtrick.hasClass(cell, 'maxed'))
 							cellContent = '[b]' + cellContent + '[/b]';
 						else if (Foxtrick.hasClass(cell, 'formatted-num'))
-							cellContent = String(Foxtrick.trimnum(cellContent));
+							cellContent = cellContent.replace(/\s/g, ''); // keep decimals
+						else if (column == 'Specialty' && cellName == 'td')
+							cellContent = cell.getAttribute('index') || ''; // no tooltip text
 
 						return `[${cellName}]${cellContent}[/${cellName}]`;
+					};
+
+					/**
+					 * @param  {HTMLTableElement} table
+					 * @param  {number} rowIdx
+					 * @return {string}
+					 */
+					var parseRow = function(table, rowIdx) {
+						let headers = table.rows[0].cells;
+						return Foxtrick.map(function(cell, col) {
+							let { column } = headers[col].dataset;
+							return ICON_LINK_COLUMNS.includes(column) ? '' : parseCell(cell, column);
+						}, table.rows[rowIdx].cells).join('');
 					};
 
 					let rowText = Foxtrick.map(function(rowLeft, i) {
@@ -1577,12 +1596,10 @@ Foxtrick.modules.SkillTable = {
 							return '';
 
 						let ret = '[tr]';
-						ret += Foxtrick.map(parseCell, rowLeft.cells).join('');
+						ret += parseRow(tableLeft, i);
 
-						if (tableRight) {
-							let rowRight = tableRight.rows[i];
-							ret += Foxtrick.map(parseCell, rowRight.cells).join('');
-						}
+						if (tableRight)
+							ret += parseRow(tableRight, i);
 
 						ret += '[/tr]';
 						return ret;
@@ -1613,11 +1630,8 @@ Foxtrick.modules.SkillTable = {
 				// spreadsheets expect the decimal separator of the user's language
 				const DECIMAL_SEPARATOR = (1.5).toLocaleString().includes(',') ? ',' : '.';
 
-				// player ID is always added as the first column,
-				// the others only have a button or an icon link
-				const SKIPPED_COLUMNS = [
-					'SkillTableHide', 'PlayerId', 'TransferCompare', 'PerformanceHistory', 'HyLink',
-				];
+				// player ID is always added as the first column
+				const SKIPPED_COLUMNS = ['SkillTableHide', 'PlayerId', ...ICON_LINK_COLUMNS];
 
 				// position ratings, these can have the same name as skills, e.g. Keeper
 				const POSITION_COLUMN_RE = /^[a-z]+Position$/;
