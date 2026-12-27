@@ -24,6 +24,8 @@
 	/* logical: room for the arrow on the left in right-to-left languages */
 	padding-block: 0;
 	padding-inline: 8px 20px;
+	/* no light line of HT headings below the header, as in the bench box */
+	border-bottom: 0;
 	color: var(--ht-color-box-header-on);
 }
 
@@ -38,13 +40,22 @@
 }
 
 #ft_simulation_ratings-new h2 .ft-icon-header {
-	line-height: 1;
+	display: block;
 }
 
-/* the FT glyph sits high in its box (see the FIXME at .ft-icon-header in
-   foxtrick.css): move it down instead of up to centre it in the header */
+/* the FT glyph of the icon font drawn as a mask in the title colour: text
+   snaps to whole screen pixels, so the glyph was off centre by an amount
+   depending on the zoom level, while an image box stays centred */
 #ft_simulation_ratings-new h2 .ft-icon-header::before {
-	padding: 1px 1px 0 0;
+	--ft-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath transform='matrix(1 0 0 -1 0 960)' d='M164 144v608h290V631H280V509h116V387H280V144zM512 631v121h348V631H744V144H628v487zM27 960C12 960 0 947 0 932V-36C0-51 12-64 27-64H997c15 0 27 13 27 28V932c0 15-12 28-27 28zM48 911H976V-15H48z'/%3E%3C/svg%3E");
+	content: "" / "FT";
+	display: block;
+	width: 1.05em;
+	height: 1.05em;
+	padding: 0;
+	background-color: currentColor;
+	-webkit-mask: var(--ft-icon) center / 100% 100% no-repeat;
+	mask: var(--ft-icon) center / 100% 100% no-repeat;
 }
 
 /* expander arrow (BoxExpander): in the header corner (left one in
