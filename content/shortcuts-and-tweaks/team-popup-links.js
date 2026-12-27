@@ -219,12 +219,23 @@ Foxtrick.modules['TeamPopupLinks'] = {
 				if (highlightEnabled && TEAM_RE.test(url) &&
 					curTeamId == parseInt(Foxtrick.getUrlParam(url, 'TeamID'), 10)) {
 
+					let row = null;
 					if (parent.nodeName == 'TD')
-						Foxtrick.addClass(grandParent, 'ftTeamHighlight');
+						row = grandParent;
 					// skip links in a paragraph or heading of a layout cell
 					// (e.g. the cup box on the Cup page, team headers on the match page)
 					else if (grandParent.nodeName == 'TD' && !/^(P|H[1-6])$/.test(parent.nodeName))
-						Foxtrick.addClass(grandParent.parentNode, 'ftTeamHighlight');
+						row = grandParent.parentNode;
+
+					if (row) {
+						Foxtrick.addClass(row, 'ftTeamHighlight');
+
+						// each player on the transfers page takes two rows joined by rowspan cells
+						let nextRow = row.nextElementSibling;
+						if (nextRow && Foxtrick.isPage(doc, 'transfer') &&
+						    [...row.cells].some(cell => cell.rowSpan > 1))
+							Foxtrick.addClass(nextRow, 'ftTeamHighlight');
+					}
 				}
 
 				const pages = ['forumViewThread', 'forumWritePost', 'forumModWritePost', 'region'];
