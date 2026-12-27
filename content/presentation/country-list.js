@@ -52,7 +52,7 @@ Foxtrick.modules.CountryList = {
 		/** @type {Partial<Record<PAGE, CListArg[]>>} */
 		/* eslint-disable no-magic-numbers */
 		var pageMap = {
-			transferSearchForm: [[ddlBornIn, 2]],
+			transferSearchForm: [[ddlBornIn, 1]],
 			country: [[ddlDrop, 2]],
 			htPress: [[ddlSide, 3]],
 			statsTransfersBuyers: [[lgs, 3]],
