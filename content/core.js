@@ -246,7 +246,8 @@ Foxtrick.modules.Core = {
 			'[class*=" ft"], [id*=" ft"],' + // 'ft' at start word
 			'[class*="foxtrick"], [id*="foxtrick"]' + // 'foxtrick' anywhere
 			'{ background-color:#66ccff !important; color:black !important; ' +
-			'border: 1px solid #66ccff !important;}';
+			// outline does not take up space, so the page layout stays the same
+			'outline: 1px solid #66ccff !important;}';
 
 		// remove old CSS if exists
 		let featureCss = doc.getElementById('ft-feature-highlight-css');
