@@ -62,6 +62,16 @@ h2 .ft-box-expander-heading-arrow {
 	height: 1lh;
 }
 
+/* Hattrick's icons floated in the heading (e.g. ignore all on the transfers
+   page) next to our arrow: centred in the heading line like the arrow, with a
+   gap also in right-to-left languages (Hattrick's inline margin is physical) */
+h2 .ft-box-expander-heading-arrow + .float_right {
+	display: flex;
+	align-items: center;
+	height: 1lh;
+	margin-inline-end: 7px !important;
+}
+
 /* a heading with our arrow starts below items floated to its end side
    (e.g. links page: report icon of the last link above), which would push
    the arrow away from the corner; only that side, so headings next to start

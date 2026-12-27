@@ -318,7 +318,8 @@ Foxtrick.modules['BoxExpander'] = {
 	 * sections, main column headers without a section container). It keeps
 	 * from the end edge the distance the heading text keeps from the start
 	 * edge: at the edge for plain headings, as arrows of other sections, and
-	 * away from it on heading bars (e.g. hall of fame).
+	 * away from it on heading bars (e.g. hall of fame). In headings reaching
+	 * past the page content (getOverhang) it stays in line with other arrows.
 	 * @param {document}      doc
 	 * @param {HTMLElement}   box     element whose content is collapsed
 	 * @param {HTMLElement}   header  heading
@@ -327,9 +328,41 @@ Foxtrick.modules['BoxExpander'] = {
 	addHeadingArrow: function(doc, box, header, parts) {
 		let holder = doc.createElement('span');
 		holder.className = 'ft-dummy ft-box-expander-heading-arrow';
-		holder.style.marginInlineEnd = doc.defaultView.getComputedStyle(header).paddingInlineStart;
-		header.append(holder);
+		let padding = doc.defaultView.getComputedStyle(header).paddingInlineStart;
+		let gap = (parseFloat(padding) || 0) + this.getOverhang(doc, header);
+		holder.style.marginInlineEnd = `${gap}px`;
+		// before Hattrick's icons floated in the heading (e.g. ignore all on the
+		// transfers page), so the arrow gets the corner and they move next to it
+		header.insertBefore(holder, header.querySelector(':scope > .float_right'));
 		this.addArrow(doc, box, header, holder, holder, parts);
+	},
+
+	/**
+	 * How far a heading reaches past the end edge of the page content, almost
+	 * touching the page frame (e.g. headings in the table on the transfers
+	 * page), in pixels. Larger differences are wide content, not misalignment.
+	 * @param  {document}    doc
+	 * @param  {HTMLElement} header
+	 * @return {number}
+	 */
+	getOverhang: function(doc, header) {
+		const MAX_OVERHANG = 20;
+
+		let mainBody = doc.getElementById('mainBody');
+		if (!mainBody || !mainBody.contains(header))
+			return 0;
+
+		let style = doc.defaultView.getComputedStyle(mainBody);
+		let main = mainBody.getBoundingClientRect();
+		let rect = header.getBoundingClientRect();
+		if (!rect.width)
+			return 0;
+
+		let overhang = style.direction === 'rtl' ?
+			main.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) - rect.left :
+			rect.right - (main.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight));
+
+		return overhang > 0 && overhang <= MAX_OVERHANG ? overhang : 0;
 	},
 
 	/**
