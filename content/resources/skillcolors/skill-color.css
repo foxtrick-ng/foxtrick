@@ -13,7 +13,7 @@ a.ft-skill-dont-touch{
 }
 
 a[href$="#skill"],
-.ht-matchevent-skill /* divine plus, overridden by further declarations */
+.ht-matchevent-skill[data-value] /* divine plus, overridden by further declarations */
 {background-color:#000000; color:#fff;}
 
 a[href$="=0#skill"], a[href$="=0#leadership"],
