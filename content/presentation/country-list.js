@@ -12,7 +12,7 @@ Foxtrick.modules.CountryList = {
 	OPTIONS: [
 		'SelectBoxes',
 		['Flags', 'FlagSort'],
-		'HideDuplicateCountry',
+		'OwnCountryOnTop',
 		'TeamPage', 'ManagerPage', 'HideFlagOntop',
 	],
 	RADIO_OPTIONS: ['NamesNative', 'NamesEnglish', 'NamesLocal'],
@@ -46,7 +46,7 @@ Foxtrick.modules.CountryList = {
 			(Foxtrick.getMBElement(doc, 'ddlPoolCountries'));
 
 		var change = Foxtrick.Prefs.isModuleOptionEnabled(module, 'SelectBoxes');
-		var hideDuplicate = Foxtrick.Prefs.isModuleOptionEnabled(module, 'HideDuplicateCountry');
+		var ownOnTop = Foxtrick.Prefs.isModuleOptionEnabled(module, 'OwnCountryOnTop');
 
 		/** @typedef {[HTMLSelectElement, number]|[HTMLSelectElement, number, number]} CListArg */
 		/** @type {Partial<Record<PAGE, CListArg[]>>} */
@@ -85,9 +85,13 @@ Foxtrick.modules.CountryList = {
 				}
 			}
 
-			if (hideDuplicate) {
+			if (ownOnTop) {
 				for (let [s] of defs)
 					module._hideDuplicate(s);
+
+				// HT does not highlight the own country here
+				if (p == 'transferSearchForm')
+					module._moveOwnCountry(ddlBornIn);
 			}
 
 			break;
@@ -253,6 +257,36 @@ Foxtrick.modules.CountryList = {
 
 		if (selectbox.value === top.value)
 			selectbox.selectedIndex = separator + 1;
+	},
+
+	/**
+	 * Move the user's own country above all other countries,
+	 * right below the static options (e.g. 'Any country').
+	 *
+	 * @param {HTMLSelectElement} selectbox select box with country IDs as values
+	 */
+	_moveOwnCountry: function(selectbox) {
+		const module = this;
+		if (!selectbox)
+			return;
+
+		let leagueId = Foxtrick.util.id.getOwnLeagueId();
+		let countryId = Foxtrick.XMLData.getCountryIdByLeagueId(leagueId);
+		if (!countryId)
+			return;
+
+		let options = [...selectbox.options];
+		let first = options.find(opt => parseInt(opt.value, 10) > 0);
+		let own = options.find(opt => parseInt(opt.value, 10) === countryId);
+		if (!own || own === first)
+			return;
+
+		// moving a selected option resets the selection
+		let { value } = selectbox;
+		first.before(own);
+		selectbox.value = value;
+
+		Foxtrick.makeFeaturedElement(selectbox, module);
 	},
 
 	/** @param {document} doc */
