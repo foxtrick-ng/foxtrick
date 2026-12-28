@@ -8,7 +8,7 @@
 
 Foxtrick.modules.Filter = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.SHORTCUTS_AND_TWEAKS,
-	PAGES: ['statsTopPlayers'],
+	PAGES: ['statsTopPlayers', 'statsTopYouthPlayers'],
 	CSS: Foxtrick.InternalPath + 'resources/css/filter.css',
 	OPTIONS: ['ShowOwned'],
 
@@ -609,32 +609,44 @@ Foxtrick.modules.Filter = {
 			Foxtrick.onClick(buttonClear, clearFilters(page));
 		};
 
-		for (let page of /** @type {PAGE[]} */ (module.PAGES)) {
+		for (let page of /** @type {PAGE[]} */ (Object.keys(FILTER_VAL))) {
 			if (Foxtrick.isPage(doc, page))
 				addExtraFilters(page);
 		}
 
-		if (Foxtrick.isPage(doc, 'statsTopPlayers')) {
-			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'ShowOwned'))
-				module.showOwned(doc);
-		}
+		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'ShowOwned'))
+			module.showOwned(doc);
 	},
 
 	/**
-	 * Highlight players of the logged in manager in Top Players stats page
+	 * Highlight players of the logged in manager in Top Players and Top Youth Players stats pages
 	 * @author tasosventouris
 	 * @param  {document} doc
 	 */
 	showOwned: function(doc) {
 		const module = this;
-		const teamId = Foxtrick.modules.Core.TEAM.teamId;
+		const isYouth = Foxtrick.isPage(doc, 'statsTopYouthPlayers');
+
+		// own youth team ID may be unknown here: HT header menu always links to it
+		const teamId = isYouth ?
+			Foxtrick.util.id.getOwnYouthTeamId() ||
+				Foxtrick.util.id.findYouthTeamId(doc.getElementById('menu')) :
+			Foxtrick.util.id.getOwnTeamId();
+		if (!teamId)
+			return;
 
 		/** @type {CHPPParams} */
-		const args = [
+		const args = isYouth ? [
+			['file', 'youthplayerlist'],
+			['version', '1.4'],
+			['actionType', 'list'],
+			['youthTeamId', teamId],
+		] : [
 			['file', 'players'],
-			['version', '2.2'],
+			['version', '2.8'],
 			['teamId', teamId],
 		];
+		const idTag = isYouth ? 'YouthPlayerID' : 'PlayerID';
 
 		Foxtrick.util.api.retrieve(doc, args, { cache: 'session' }, (xml, errorText) => {
 			if (!xml || errorText) {
@@ -642,13 +654,16 @@ Foxtrick.modules.Filter = {
 				return;
 			}
 
-			let ids = new Set([...xml.getElementsByTagName('PlayerID')].map(n => n.textContent));
+			let ids = new Set([...xml.getElementsByTagName(idTag)].map(n => n.textContent));
 
 			let playerLinks = doc.getElementById('mainBody').getElementsByTagName('a');
 			for (let playerLink of playerLinks) {
-				let player = Foxtrick.getUrlParam(playerLink.href, 'playerId');
+				let player = Foxtrick.getUrlParam(playerLink.href, idTag);
 				if (player && ids.has(player)) {
-					let row = playerLink.parentElement.parentElement;
+					let row = playerLink.closest('tr');
+					if (!row)
+						continue;
+
 					Foxtrick.addClass(row, 'ft-top-players-owner');
 					Foxtrick.makeFeaturedElement(row, module);
 				}
