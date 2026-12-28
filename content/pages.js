@@ -198,7 +198,8 @@ Foxtrick.htPages = {
 	                              // perhaps not identical to 'tournaments'
 	'tournamentsHistory'        : '/Community/Tournaments/TournamentHistory.aspx',
 
-	'ladders'                   : '/World/Ladders/Ladder.aspx',
+	'ladders'                   : '/Club/ArenaHub/Ladders/Ladder.aspx',
+	'trials'                    : '/Club/ArenaHub/Trials/',
 	'world'                     : '/World/(Default.aspx|?|$)',
 	'reminders'                 : '/MyHattrick/Reminders/(Default.aspx|?|$)',
 };

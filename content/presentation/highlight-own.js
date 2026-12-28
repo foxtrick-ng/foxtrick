@@ -16,7 +16,7 @@
 
 Foxtrick.modules.HighlightOwn = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.PRESENTATION,
-	PAGES: ['series', 'youthSeries', 'youthOldSeries', 'youthFixtures'],
+	PAGES: ['series', 'youthSeries', 'youthOldSeries', 'youthFixtures', 'ladders', 'trials'],
 	OPTIONS: ['Team', 'Matches', 'Players'],
 	CSS: Foxtrick.InternalPath + 'resources/css/highlight-own.css',
 
@@ -56,6 +56,18 @@ Foxtrick.modules.HighlightOwn = {
 			pages: ['youthFixtures'],
 			selector: '#mainBody table',
 			type: 'matches',
+		},
+		{
+			pages: ['ladders'],
+			selector: '#mainBody table.indent, #sidebar table.indent',
+			type: 'team',
+			wholeRow: true,
+		},
+		{
+			pages: ['trials'],
+			selector: '#sidebar .trials-leaderboard-table',
+			type: 'team',
+			wholeRow: true,
 		},
 	],
 
