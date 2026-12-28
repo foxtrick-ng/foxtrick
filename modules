@@ -101,6 +101,7 @@ presentation/friendly-interface.js
 presentation/friendly-pool.js
 presentation/header-toggle.js
 presentation/highlight-cup-wins.js
+presentation/highlight-own.js
 presentation/highlight-ownerless.js
 presentation/ht-date-format.js
 presentation/large-flags.js
