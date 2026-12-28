@@ -10,7 +10,7 @@
  * @typedef HighlightOwnRule
  * @prop {string[]} pages
  * @prop {string} selector containers to search
- * @prop {'team'|'youthTeam'|'manager'|'scorers'|'teamStats'|'matches'|'cards'} type
+ * @prop {'team'|'youthTeam'|'manager'|'scorers'|'teamStats'|'matches'|'latestMatches'|'cards'} type
  * @prop {string} [row] selector of the parent to highlight instead of just the name
  * @prop {boolean} [players] highlight player names next to own team
  */
@@ -25,6 +25,7 @@ Foxtrick.modules.HighlightOwn = {
 		'election', 'electionHistory',
 		'search', 'federationMembers',
 		'transferSearchResult', 'playerDetails', 'ntPlayers', 'ntProspects',
+		'match', 'matchesLatest', 'matchesHistory',
 	],
 	OPTIONS: ['Team', 'Matches', 'Manager', 'Players'],
 	CSS: Foxtrick.InternalPath + 'resources/css/highlight-own.css',
@@ -221,6 +222,30 @@ Foxtrick.modules.HighlightOwn = {
 			selector: '#mainBody .teamphoto-player',
 			type: 'cards',
 		},
+		{
+			pages: ['match'],
+			selector: '#mainBody .leagueTable table',
+			type: 'team',
+			row: 'tr',
+		},
+		{
+			// overview and best players
+			pages: ['matchesHistory'],
+			selector: '#mainBody [id$="_repMatchStats"] table, #mainBody [id$="_repPlayers"] table',
+			type: 'team',
+			row: 'tr',
+		},
+		{
+			pages: ['matchesHistory'],
+			selector: '#mainBody [id$="_repMatches"] table',
+			type: 'matches',
+		},
+		{
+			// one column per team
+			pages: ['matchesLatest'],
+			selector: '#mainBody .relative > .float_left, #mainBody .relative > .float_right',
+			type: 'latestMatches',
+		},
 	],
 
 	/** @param {document} doc */
@@ -237,6 +262,8 @@ Foxtrick.modules.HighlightOwn = {
 			let containers = [...doc.querySelectorAll(rule.selector)];
 			if (rule.type == 'matches')
 				module.highlightMatches(doc, containers).catch(Foxtrick.catch(module));
+			else if (rule.type == 'latestMatches')
+				module.highlightLatestMatches(doc, containers);
 			else if (rule.type == 'teamStats')
 				module.highlightTeamStats(containers);
 			else if (rule.type == 'cards')
@@ -424,7 +451,39 @@ Foxtrick.modules.HighlightOwn = {
 	},
 
 	/**
-	 * Wrap own team name in a match link
+	 * Highlight the team of each column in latest matches before our match,
+	 * like HT does on the new match page.
+	 *
+	 * @param {document}  doc
+	 * @param {Element[]} columns
+	 */
+	highlightLatestMatches: function(doc, columns) {
+		const module = this;
+		const ownId = Foxtrick.util.id.getOwnTeamId();
+		const url = doc.location.href;
+		if (!ownId || !Foxtrick.Prefs.isModuleOptionEnabled(module, 'Matches'))
+			return;
+
+		let isOwnMatch = ['HomeTeamID', 'AwayTeamID']
+			.some(param => Number(Foxtrick.getUrlParam(url, param)) === ownId);
+		if (!isOwnMatch || /[?&]SourceSystem=Youth/i.test(url))
+			return;
+
+		let [home, away] = [...doc.querySelectorAll('#mainBody .relative > table th')]
+			.map(th => th.textContent.trim());
+
+		for (let column of columns) {
+			let name = Foxtrick.hasClass(column, 'float_left') ? home : away;
+			if (!name)
+				continue;
+
+			for (let link of column.querySelectorAll('a[href*="/Matches/Match.aspx"]'))
+				module.markMatchLink(doc, link, name);
+		}
+	},
+
+	/**
+	 * Wrap a team name in a match link
 	 *
 	 * @param {document} doc
 	 * @param {Element}  link
