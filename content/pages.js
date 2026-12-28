@@ -65,6 +65,8 @@ Foxtrick.htPages = {
 	'teamEvents'                : '/Club/TeamEvents/(Default.aspx|?|$)',
 	'arena'                     : '/Club/Stadium/(Default.aspx|?|$)',
 	'arenaHub'                  : '/Club/ArenaHub/(Default.aspx|?|$)',
+	'teamRankings'              : '/Club/TeamRankings/(Default.aspx|?|$)',
+	'tacticsRoom'               : '/Club/TacticsRoom/',
 	'fans'                      : '/Club/Fans/(Default.aspx|?|$)',
 	'coach'                     : '/Club/Training/ChangeCoach.aspx',
 	'transfer'                  : '/Club/Transfers/(Default.aspx|?|$)',
@@ -80,6 +82,7 @@ Foxtrick.htPages = {
 	'worldMatches'              : '/World/Matches/',
 	'matchesArchive'            : '/Club/Matches/Archive.aspx|' +
 	                              '/Club/Matches/YouthArchive.aspx',
+	'youthMatchesArchive'       : '/Club/Matches/YouthArchive.aspx',
 	'matchStatus'               : '/Club/Matches/status.aspx',
 	'matchesLatest'             : '/Club/Matches/LatestMatches.aspx',
 	'matchesHistory'            : '/Club/Matches/history.aspx',
