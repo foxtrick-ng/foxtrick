@@ -129,6 +129,7 @@ Foxtrick.htPages = {
 	'oldPlayers'                : '/Club/Players/Oldies(.|.Classic.)aspx',
 	'oldCoaches'                : '/Club/Players/Coaches(.|.Classic.)aspx',
 	'ntPlayers'                 : '/Club/NationalTeam/NTPlayers(.|.Classic.)aspx',
+	'ntProspects'               : '/Club/NationalTeam/NTProspectPlayers(.|.Classic.)aspx',
 	'youthPlayers'              : '/Club/Players/YouthPlayers(.|.Classic.)aspx',
 
 	                              // README: don't use this! The correct value is 'ownYouthPlayers'

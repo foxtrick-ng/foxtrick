@@ -5,6 +5,10 @@ tr.ft-highlight-own-row > td {
 	font-weight: bold;
 }
 
+.ft-highlight-own-card {
+	background-color: #ece9b0 !important;
+}
+
 .ft-highlight-own-name {
 	font-weight: bold;
 }

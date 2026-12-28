@@ -10,7 +10,7 @@
  * @typedef HighlightOwnRule
  * @prop {string[]} pages
  * @prop {string} selector containers to search
- * @prop {'team'|'youthTeam'|'manager'|'scorers'|'teamStats'|'matches'} type
+ * @prop {'team'|'youthTeam'|'manager'|'scorers'|'teamStats'|'matches'|'cards'} type
  * @prop {string} [row] selector of the parent to highlight instead of just the name
  * @prop {boolean} [players] highlight player names next to own team
  */
@@ -24,12 +24,14 @@ Foxtrick.modules.HighlightOwn = {
 		'country', 'cupOverview', 'cup', 'hattrickMasters', 'regionOverview',
 		'election', 'electionHistory',
 		'search', 'federationMembers',
+		'transferSearchResult', 'playerDetails', 'ntPlayers', 'ntProspects',
 	],
 	OPTIONS: ['Team', 'Matches', 'Manager', 'Players'],
 	CSS: Foxtrick.InternalPath + 'resources/css/highlight-own.css',
 
 	ROW_CLASS: 'ft-highlight-own-row',
 	NAME_CLASS: 'ft-highlight-own-name',
+	CARD_CLASS: 'ft-highlight-own-card',
 
 	TEAM_RE: /\/Club\/(Default\.aspx)?\?/i,
 	YOUTH_TEAM_RE: /\/Club\/Youth\/(Default\.aspx)?\?/i,
@@ -202,6 +204,23 @@ Foxtrick.modules.HighlightOwn = {
 			type: 'manager',
 			row: 'tr',
 		},
+		{
+			// highest bid
+			pages: ['transferSearchResult'],
+			selector: '#mainBody [id$="_updFastBid"]',
+			type: 'team',
+		},
+		{
+			// highest bid and bid history
+			pages: ['playerDetails'],
+			selector: '#mainBody [id$="_updBid"]',
+			type: 'team',
+		},
+		{
+			pages: ['ntPlayers', 'ntProspects'],
+			selector: '#mainBody .teamphoto-player',
+			type: 'cards',
+		},
 	],
 
 	/** @param {document} doc */
@@ -220,6 +239,8 @@ Foxtrick.modules.HighlightOwn = {
 				module.highlightMatches(doc, containers).catch(Foxtrick.catch(module));
 			else if (rule.type == 'teamStats')
 				module.highlightTeamStats(containers);
+			else if (rule.type == 'cards')
+				module.highlightCards(doc, containers);
 			else
 				module.highlightLinks(doc, containers, rule);
 		}
@@ -331,6 +352,49 @@ Foxtrick.modules.HighlightOwn = {
 
 			if (hasOwnId || hasOwnName)
 				module.mark(row, module.ROW_CLASS);
+		}
+	},
+
+	/**
+	 * Highlight cards of players owned by us and the same players in sidebar lists,
+	 * which don't show the owner.
+	 *
+	 * @param {document}  doc
+	 * @param {Element[]} cards
+	 */
+	highlightCards: function(doc, cards) {
+		const module = this;
+		let isOwn = module.getLinkTest(doc, 'team');
+		if (!isOwn || !Foxtrick.Prefs.isModuleOptionEnabled(module, 'Players'))
+			return;
+
+		/** @type {(a: HTMLAnchorElement) => boolean} */
+		let isPlayer = a => module.PLAYER_RE.test(a.href);
+		/** @type {(a: HTMLAnchorElement) => string} */
+		let getId = a => Foxtrick.getUrlParam(a.href, 'playerId');
+
+		/** @type {Set<string>} */
+		let ownIds = new Set();
+		for (let card of cards) {
+			/** @type {HTMLAnchorElement[]} */
+			let links = [...card.querySelectorAll('a[href]')];
+			let owner = links.find(isOwn);
+			if (!owner)
+				continue;
+
+			module.mark(card, module.CARD_CLASS);
+			module.mark(owner, module.NAME_CLASS);
+			for (let link of links.filter(isPlayer)) {
+				module.mark(link, module.NAME_CLASS);
+				ownIds.add(getId(link));
+			}
+		}
+
+		/** @type {NodeListOf<HTMLAnchorElement>} */
+		let listLinks = doc.querySelectorAll('#sidebar .sidebarBox tr a[href]');
+		for (let link of listLinks) {
+			if (isPlayer(link) && ownIds.has(getId(link)))
+				module.mark(link.closest('tr'), module.ROW_CLASS);
 		}
 	},
 
