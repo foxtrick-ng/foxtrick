@@ -20,6 +20,7 @@ Foxtrick.modules.HighlightOwn = {
 	PAGES: [
 		'series', 'youthSeries', 'youthOldSeries', 'youthFixtures',
 		'ladders', 'trials',
+		'supporterWeekTrophy', 'tournaments', 'tournamentsFixtures',
 		'teamRankings', 'history', 'tacticsRoom', 'arena', 'fans', 'matchesArchive', 'transfer',
 		'country', 'cupOverview', 'cup', 'hattrickMasters', 'regionOverview',
 		'election', 'electionHistory',
@@ -83,6 +84,30 @@ Foxtrick.modules.HighlightOwn = {
 			selector: '#sidebar .trials-leaderboard-table',
 			type: 'team',
 			row: 'tr',
+		},
+		{
+			pages: ['supporterWeekTrophy'],
+			selector: '#mainBody [id$="_upRankingList"] table',
+			type: 'team',
+			row: 'tr',
+		},
+		{
+			// most hat-tricks (table), local heroes and previous winners (lists)
+			pages: ['supporterWeekTrophy'],
+			selector: '#sidebar .sidebarBox table, #sidebar .sidebarBox ul',
+			type: 'team',
+			row: 'tr, li',
+		},
+		{
+			pages: ['supporterWeekTrophy', 'tournaments'],
+			selector: '#sidebar [id$="_updTopScorers"] table',
+			type: 'scorers',
+			row: 'tr',
+		},
+		{
+			pages: ['tournamentsFixtures'],
+			selector: '#mainBody [id$="_repFixtures"] table',
+			type: 'matches',
 		},
 		{
 			pages: ['teamRankings'],
@@ -308,8 +333,9 @@ Foxtrick.modules.HighlightOwn = {
 			if (!teamName)
 				return null;
 
+			// HT may cut long names in the text but not in the title
 			return a => module.PLAYER_RE.test(a.href) &&
-				a.textContent.trim().endsWith(`(${teamName})`);
+				[a.textContent, a.title].some(t => t.trim().endsWith(`(${teamName})`));
 		}
 
 		let teamRe = type == 'youthTeam' ? module.YOUTH_TEAM_RE : module.TEAM_RE;
@@ -495,8 +521,10 @@ Foxtrick.modules.HighlightOwn = {
 		const MAX_LENGTH = 19; // youth archive cuts longer names
 		const names = [ownName, ownName.slice(0, MAX_LENGTH).trim()];
 
-		// already processed or not a plain 'home - away' link
-		if (link.childElementCount)
+		// already processed or not a 'home - away' link
+		// two elements: teams wrapped by ShowLineupSet
+		let wrappers = [...link.children];
+		if (wrappers.length && wrappers.length != 2)
 			return;
 
 		let teams = link.textContent.split(SEPARATOR);
@@ -513,6 +541,13 @@ Foxtrick.modules.HighlightOwn = {
 		}
 		if (ownIdx == -1)
 			return;
+
+		if (wrappers.length) {
+			if (wrappers[ownIdx].textContent === teams[ownIdx])
+				this.mark(wrappers[ownIdx], this.NAME_CLASS);
+
+			return;
+		}
 
 		let own = Foxtrick.createFeaturedElement(doc, this, 'span');
 		Foxtrick.addClass(own, this.NAME_CLASS);

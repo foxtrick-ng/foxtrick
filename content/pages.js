@@ -205,6 +205,7 @@ Foxtrick.htPages = {
 
 	                              // perhaps not identical to 'tournaments'
 	'tournamentsHistory'        : '/Club/ArenaHub/Tournaments/TournamentHistory.aspx',
+	'supporterWeekTrophy'       : '/Club/ArenaHub/Tournaments/SupporterWeekTrophy.aspx',
 
 	'ladders'                   : '/Club/ArenaHub/Ladders/Ladder.aspx',
 	'trials'                    : '/Club/ArenaHub/Trials/',
