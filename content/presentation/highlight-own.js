@@ -43,8 +43,9 @@ Foxtrick.modules.HighlightOwn = {
 	/** @type {HighlightOwnRule[]} */
 	RULES: [
 		{
+			// league table and promotion/demotion tables
 			pages: ['series'],
-			selector: '#mainBody table.league-table',
+			selector: '#mainBody table.league-table, #mainBody table.shared-promotion-table',
 			type: 'team',
 			row: 'tr',
 		},
