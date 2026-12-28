@@ -23,6 +23,7 @@ Foxtrick.modules.HighlightOwn = {
 		'teamRankings', 'history', 'tacticsRoom', 'arena', 'fans', 'matchesArchive', 'transfer',
 		'country', 'cupOverview', 'cup', 'hattrickMasters', 'regionOverview',
 		'election', 'electionHistory',
+		'search', 'federationMembers',
 	],
 	OPTIONS: ['Team', 'Matches', 'Manager', 'Players'],
 	CSS: Foxtrick.InternalPath + 'resources/css/highlight-own.css',
@@ -172,6 +173,32 @@ Foxtrick.modules.HighlightOwn = {
 		{
 			pages: ['electionHistory'],
 			selector: '#mainBody table.indent',
+			type: 'manager',
+			row: 'tr',
+		},
+		{
+			// clubs and players
+			pages: ['search'],
+			selector: '#mainBody .rgMasterTable',
+			type: 'team',
+			row: 'tr',
+		},
+		{
+			pages: ['search'],
+			selector: '#mainBody .rgMasterTable',
+			type: 'manager',
+			row: 'tr',
+		},
+		{
+			// detailed list
+			pages: ['federationMembers'],
+			selector: '#mainBody table',
+			type: 'team',
+			row: 'tr',
+		},
+		{
+			pages: ['federationMembers'],
+			selector: '#mainBody table',
 			type: 'manager',
 			row: 'tr',
 		},

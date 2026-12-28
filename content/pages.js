@@ -156,6 +156,7 @@ Foxtrick.htPages = {
 	'youthPlayerDetails'        : '/Club/Players/YouthPlayer(.|.Classic.)aspx',
 	'youthFixtures'             : '/World/Series/YouthFixtures.aspx',
 	'federation'                : '/Community/Federations/Federation.aspx',
+	'federationMembers'         : '/Community/Federations/Members/(Default.aspx|?|$)',
 	'newsLetter'                : '/Community/Federations/SendMessage.aspx',
 	'mailNewsLetter'            : '/MyHattrick/Inbox/(Default.aspx?|?)actionType=newsLetter',
 	'ntNewsLetter'              : '/Club/NationalTeam/NTNotice.aspx',
