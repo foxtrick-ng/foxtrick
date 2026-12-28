@@ -183,6 +183,7 @@ pref("extensions.foxtrick.prefs.module.HideSignatures.enabled", false);
 pref("extensions.foxtrick.prefs.module.HighlightOwn.enabled", true);
 pref("extensions.foxtrick.prefs.module.HighlightOwn.Team.enabled", true);
 pref("extensions.foxtrick.prefs.module.HighlightOwn.Matches.enabled", true);
+pref("extensions.foxtrick.prefs.module.HighlightOwn.Manager.enabled", true);
 pref("extensions.foxtrick.prefs.module.HighlightOwn.Players.enabled", true);
 pref("extensions.foxtrick.prefs.module.HighlightOwnerless.enabled", true);
 pref("extensions.foxtrick.prefs.module.HighlightCupwins.enabled", true);

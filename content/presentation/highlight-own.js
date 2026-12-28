@@ -1,6 +1,6 @@
 /**
  * highlight-own.js
- * Highlight own team, own matches and own players on various pages
+ * Highlight own team, matches, alias and players on various pages
  * @author LA-maczek
  */
 
@@ -10,8 +10,8 @@
  * @typedef HighlightOwnRule
  * @prop {string[]} pages
  * @prop {string} selector containers to search
- * @prop {'team'|'youthTeam'|'teamStats'|'matches'} type
- * @prop {boolean} [wholeRow] highlight the table row, not just the name
+ * @prop {'team'|'youthTeam'|'manager'|'scorers'|'teamStats'|'matches'} type
+ * @prop {string} [row] selector of the parent to highlight instead of just the name
  * @prop {boolean} [players] highlight player names next to own team
  */
 
@@ -21,8 +21,10 @@ Foxtrick.modules.HighlightOwn = {
 		'series', 'youthSeries', 'youthOldSeries', 'youthFixtures',
 		'ladders', 'trials',
 		'teamRankings', 'history', 'tacticsRoom', 'arena', 'fans', 'matchesArchive', 'transfer',
+		'country', 'cupOverview', 'cup', 'hattrickMasters', 'regionOverview',
+		'election', 'electionHistory',
 	],
-	OPTIONS: ['Team', 'Matches', 'Players'],
+	OPTIONS: ['Team', 'Matches', 'Manager', 'Players'],
 	CSS: Foxtrick.InternalPath + 'resources/css/highlight-own.css',
 
 	ROW_CLASS: 'ft-highlight-own-row',
@@ -30,6 +32,8 @@ Foxtrick.modules.HighlightOwn = {
 
 	TEAM_RE: /\/Club\/(Default\.aspx)?\?/i,
 	YOUTH_TEAM_RE: /\/Club\/Youth\/(Default\.aspx)?\?/i,
+	MANAGER_RE: /\/Club\/Manager\/(Default\.aspx)?\?/i,
+	CANDIDATE_RE: /\/World\/Elections\/.*[?&]leagueOfficeCandidateId=/i,
 	PLAYER_RE: /\/Club\/Players\/Player\.aspx\?/i,
 
 	/** @type {HighlightOwnRule[]} */
@@ -38,7 +42,7 @@ Foxtrick.modules.HighlightOwn = {
 			pages: ['series'],
 			selector: '#mainBody table.league-table',
 			type: 'team',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			// players on transfer list (SeriesTransfers) and latest events
@@ -56,7 +60,7 @@ Foxtrick.modules.HighlightOwn = {
 			pages: ['youthSeries', 'youthOldSeries'],
 			selector: '#mainBody table.indent',
 			type: 'youthTeam',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			pages: ['youthFixtures'],
@@ -67,43 +71,43 @@ Foxtrick.modules.HighlightOwn = {
 			pages: ['ladders'],
 			selector: '#mainBody table.indent, #sidebar table.indent',
 			type: 'team',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			pages: ['trials'],
 			selector: '#sidebar .trials-leaderboard-table',
 			type: 'team',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			pages: ['teamRankings'],
 			selector: '#tblTeamRankStartDateCompare',
 			type: 'team',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			pages: ['history'],
 			selector: '#mainBody .feedItem table',
 			type: 'team',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			pages: ['tacticsRoom'],
 			selector: '#mainBody .teamanalyzer-matches table',
 			type: 'team',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			pages: ['arena'],
 			selector: '#mainBody .arenaInfo table',
 			type: 'team',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			pages: ['arena'],
 			selector: '#mainBody .arenaInfo table',
 			type: 'youthTeam',
-			wholeRow: true,
+			row: 'tr',
 		},
 		{
 			pages: ['fans'],
@@ -120,6 +124,56 @@ Foxtrick.modules.HighlightOwn = {
 			pages: ['transfer'],
 			selector: '#mainBody .club-transfer-table',
 			type: 'team',
+		},
+		{
+			// current champions
+			pages: ['country', 'cupOverview'],
+			selector: '#mainBody .leagueWinners',
+			type: 'team',
+			row: 'p',
+		},
+		{
+			// box and popup
+			pages: ['country'],
+			selector: '#sidebar tr[id*="_ucTopAchievers_"]',
+			type: 'manager',
+			row: 'tr',
+		},
+		{
+			pages: ['hattrickMasters', 'regionOverview'],
+			selector: '#mainBody table.indent',
+			type: 'team',
+			row: 'tr',
+		},
+		{
+			pages: ['cup'],
+			selector: '#sidebar .sidebarBox table',
+			type: 'team',
+			row: 'tr',
+		},
+		{
+			pages: ['cup'],
+			selector: '#sidebar [id$="_updTopScorers"] table',
+			type: 'scorers',
+			row: 'tr',
+		},
+		{
+			pages: ['election'],
+			selector: '#mainBody .candidateCard table',
+			type: 'team',
+			row: 'tr',
+		},
+		{
+			pages: ['election'],
+			selector: '#mainBody .previousCandidates',
+			type: 'manager',
+			row: 'tr',
+		},
+		{
+			pages: ['electionHistory'],
+			selector: '#mainBody table.indent',
+			type: 'manager',
+			row: 'tr',
 		},
 	],
 
@@ -140,7 +194,7 @@ Foxtrick.modules.HighlightOwn = {
 			else if (rule.type == 'teamStats')
 				module.highlightTeamStats(containers);
 			else
-				module.highlightTeam(containers, rule);
+				module.highlightLinks(doc, containers, rule);
 		}
 	},
 
@@ -150,40 +204,77 @@ Foxtrick.modules.HighlightOwn = {
 	},
 
 	/**
+	 * Get a function testing whether a link belongs to us
+	 *
+	 * @param  {document} doc
+	 * @param  {HighlightOwnRule['type']} type
+	 * @return {?function(HTMLAnchorElement):boolean} null if we cannot be identified
+	 */
+	getLinkTest: function(doc, type) {
+		const module = this;
+		const { getOwnTeamId, getOwnYouthTeamId, getTeamIdFromUrl, getUserIdFromUrl } =
+			Foxtrick.util.id;
+
+		if (type == 'manager') {
+			let userId = Number(Foxtrick.Pages.All.getUserId(doc));
+			let userName = Foxtrick.Pages.All.getUserName(doc);
+			if (!userId)
+				return null;
+
+			// links to election candidates have no user ID
+			return a => module.MANAGER_RE.test(a.href) && getUserIdFromUrl(a.href) === userId ||
+				module.CANDIDATE_RE.test(a.href) && !!userName && a.textContent.trim() === userName;
+		}
+
+		if (type == 'scorers') {
+			// links have player IDs only: 'Player Name (Team Name)'
+			let teamName = Foxtrick.modules.Core.TEAM.teamName;
+			if (!teamName)
+				return null;
+
+			return a => module.PLAYER_RE.test(a.href) &&
+				a.textContent.trim().endsWith(`(${teamName})`);
+		}
+
+		let teamRe = type == 'youthTeam' ? module.YOUTH_TEAM_RE : module.TEAM_RE;
+		let ownId = type == 'youthTeam' ? getOwnYouthTeamId() : getOwnTeamId();
+		if (!ownId)
+			return null;
+
+		return a => teamRe.test(a.href) && getTeamIdFromUrl(a.href) === ownId;
+	},
+
+	/**
+	 * @param {document}         doc
 	 * @param {Element[]}        containers
 	 * @param {HighlightOwnRule} rule
 	 */
-	highlightTeam: function(containers, rule) {
+	highlightLinks: function(doc, containers, rule) {
 		const module = this;
-		const isYouth = rule.type == 'youthTeam';
-		const teamRe = isYouth ? module.YOUTH_TEAM_RE : module.TEAM_RE;
-		const ownId = isYouth ?
-			Foxtrick.util.id.getOwnYouthTeamId() :
-			Foxtrick.util.id.getOwnTeamId();
+		const OPTIONS = { manager: 'Manager', scorers: 'Players' };
 
-		if (!ownId)
+		let isOwn = module.getLinkTest(doc, rule.type);
+		if (!isOwn)
 			return;
 
-		const doTeam = Foxtrick.Prefs.isModuleOptionEnabled(module, 'Team');
+		const isEnabled = Foxtrick.Prefs.isModuleOptionEnabled(module, OPTIONS[rule.type] || 'Team');
 		const doPlayers = Foxtrick.Prefs.isModuleOptionEnabled(module, 'Players');
 
 		for (let container of containers) {
 			/** @type {HTMLAnchorElement[]} */
 			let links = [...container.querySelectorAll('a[href]')];
-			let ownLinks = links.filter(a => teamRe.test(a.href) &&
-			                            Foxtrick.util.id.getTeamIdFromUrl(a.href) === ownId);
+			let ownLinks = links.filter(isOwn);
 			if (!ownLinks.length)
 				continue;
 
-			if (rule.wholeRow) {
-				if (doTeam)
-					ownLinks.forEach(a => module.mark(a.closest('tr'), module.ROW_CLASS));
-
-				continue;
+			if (isEnabled) {
+				for (let link of ownLinks) {
+					if (rule.row)
+						module.mark(link.closest(rule.row), module.ROW_CLASS);
+					else
+						module.mark(link, module.NAME_CLASS);
+				}
 			}
-
-			if (doTeam)
-				ownLinks.forEach(a => module.mark(a, module.NAME_CLASS));
 
 			if (rule.players && doPlayers) {
 				links.filter(a => module.PLAYER_RE.test(a.href))
@@ -300,7 +391,7 @@ Foxtrick.modules.HighlightOwn = {
 	 * Get own youth team name from a link to the team, if there is one on this page.
 	 * Remember it for pages without such links, e.g. youth fixtures.
 	 *
-	 * @param  {document}        doc
+	 * @param  {document} doc
 	 * @return {Promise<string>}
 	 */
 	getYouthTeamName: async function(doc) {

@@ -1,5 +1,5 @@
 /* HT sets its own background on some rows and cells, also with inline styles */
-tr.ft-highlight-own-row,
+.ft-highlight-own-row,
 tr.ft-highlight-own-row > td {
 	background-color: #ece9b0 !important;
 	font-weight: bold;
