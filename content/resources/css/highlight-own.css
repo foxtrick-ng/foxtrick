@@ -1,0 +1,10 @@
+/* HT and other modules may set the background on either rows or cells */
+tr.ft-highlight-own-row,
+tr.ft-highlight-own-row > td {
+	background-color: #ece9b0;
+	font-weight: bold;
+}
+
+.ft-highlight-own-name {
+	font-weight: bold;
+}

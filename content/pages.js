@@ -51,6 +51,7 @@ Foxtrick.htPages = {
 	'bookmarks'                 : '/MyHattrick/Bookmarks/(Default.aspx|?|$)',
 	'series'                    : '/World/Series/(Default.aspx|?|$)',
 	'youthSeries'               : '/World/Series/YouthSeries.aspx',
+	'youthOldSeries'            : '/World/Series/YouthOldSeries.aspx',
 	'nextSeries'                : '/World/Series/NextSeason.aspx',
 	'country'                   : '/World/Leagues/League.aspx',
 	'region'                    : '/World/Regions/Region.aspx',
