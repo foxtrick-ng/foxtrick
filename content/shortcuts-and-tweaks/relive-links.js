@@ -17,7 +17,7 @@ Foxtrick.modules.ReLiveLinks = {
 		'matchesArchive', 'worldMatches', // insertCells
 	],
 	NICE: -1, // before any modules that might change row count
-	OPTIONS: ['ReLive', 'Live', ['AddRoundToLive', 'HideHTAddRound']],
+	OPTIONS: ['ReLive', 'Live', ['AddRoundToLive', 'HideHTAddRound'], 'AddMatchToLive'],
 
 	/** @param {document} doc */
 	run: function(doc) {
@@ -36,6 +36,11 @@ Foxtrick.modules.ReLiveLinks = {
 
 		if (Foxtrick.Prefs.isModuleOptionEnabled('ReLiveLinks', 'ReLive'))
 			module.reLive(doc);
+
+		// after reLive: uses the cells it adds
+		if (Foxtrick.isPage(doc, 'youthFixtures') &&
+		    Foxtrick.Prefs.isModuleOptionEnabled(module, 'AddMatchToLive'))
+			module.addMatchToLive(doc);
 	},
 
 	/**
@@ -112,6 +117,59 @@ Foxtrick.modules.ReLiveLinks = {
 
 		if (htLink && Foxtrick.Prefs.isModuleOptionEnabled(module, 'HideHTAddRound'))
 			htLink.style.display = 'none';
+	},
+
+	/**
+	 * add HT-Live icons to matches of the next round in youth series fixtures
+	 * (as on senior fixtures page)
+	 *
+	 * @param {document} doc
+	 */
+	addMatchToLive: function(doc) {
+		const module = this;
+
+		let fixtures = Foxtrick.getMBElement(doc, 'repFixtures');
+		if (!fixtures)
+			return;
+
+		let isNextRound = false;
+		for (let row of fixtures.querySelectorAll('tr')) {
+			/** @type {HTMLAnchorElement} */
+			let matchLink = row.querySelector('a[href^="/Club/Matches/Match.aspx"]');
+			if (!matchLink) {
+				if (isNextRound)
+					break; // header of the following round
+
+				continue;
+			}
+
+			let matchTd = matchLink.closest('td');
+			let scoreTd = matchTd && matchTd.nextElementSibling;
+			if (!scoreTd || /^\d+\D+\d+$/.test(scoreTd.textContent.trim()))
+				continue; // already played
+
+			isNextRound = true;
+
+			let id = Foxtrick.util.id.getMatchIdFromUrl(matchLink.href);
+			let source = Foxtrick.getUrlParam(matchLink.href, 'SourceSystem');
+			if (!id || !source)
+				continue;
+
+			let link = Foxtrick.createFeaturedElement(doc, module, 'a');
+			link.href = '/Club/Matches/Live.aspx?matchID=' + id +
+				'&actionType=addMatch&SourceSystem=' + source;
+
+			let img = doc.createElement('img');
+			img.src = '/Img/Icons/transparent.gif';
+			img.className = 'matchHTLive';
+			img.alt = img.title = Foxtrick.L10n.getString('MyMonitor.htLive');
+			link.appendChild(img);
+
+			// the cell is missing if ReLive is disabled
+			let liveTd = scoreTd.nextElementSibling ||
+				Foxtrick.insertFeaturedCell(row, module, -1);
+			liveTd.appendChild(link);
+		}
 	},
 
 	/** @param {document} doc */
