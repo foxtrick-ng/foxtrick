@@ -283,9 +283,10 @@ Foxtrick.modules['ClubTheme'] = {
 			'}',
 			`.boxHead, .header-icon { background-color: ${theme.headerBg} !important; }`,
 			`.boxHead, .header-icon, .header-right a { color: ${theme.headerColor} !important; }`,
-			// some pages set their own colour on box titles; popup links keep theirs
+			// some pages set their own colour on box titles: use the colour of the header,
+			// club boxes in the left menu have their own; popup links keep theirs
 			'.boxHead h2, .boxHead h2 :is(a, span):not(.ft-popup-list *) ' +
-				`{ color: ${theme.headerColor} !important; }`,
+				'{ color: inherit !important; }',
 		].join('\n');
 	},
 
