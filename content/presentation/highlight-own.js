@@ -10,7 +10,9 @@
  * @typedef HighlightOwnRule
  * @prop {string[]} pages
  * @prop {string} selector containers to search
- * @prop {'team'|'youthTeam'|'manager'|'scorers'|'teamStats'|'matches'|'latestMatches'|'cards'} type
+ * @prop {'team'|'youthTeam'|'manager'|'scorers'|'teamStats'|'matches'|'latestMatches'|'cards'|
+ *        'squad'} type
+ * @prop {RegExp} [section] Stats Hub section the rule is limited to
  * @prop {string} [row] selector of the parent to highlight instead of just the name
  * @prop {boolean} [players] highlight player names next to own team
  */
@@ -26,6 +28,7 @@ Foxtrick.modules.HighlightOwn = {
 		'search', 'federationMembers',
 		'transferSearchResult', 'playerDetails', 'ntPlayers', 'ntProspects',
 		'match', 'matchesLatest', 'matchesHistory',
+		'statsHub',
 	],
 	OPTIONS: ['Team', 'Matches', 'Manager', 'Players'],
 	CSS: Foxtrick.InternalPath + 'resources/css/highlight-own.css',
@@ -247,7 +250,44 @@ Foxtrick.modules.HighlightOwn = {
 			selector: '#mainBody .relative > .float_left, #mainBody .relative > .float_right',
 			type: 'latestMatches',
 		},
+		{
+			// tables and top 5 cards; card leader is not in a row: already highlighted by HT
+			pages: ['statsHub'],
+			section: /^(world|community)_/i,
+			selector: '#mainBody ht-stats-details table, #mainBody .card.best5',
+			type: 'team',
+			row: 'tr, .card-content-row',
+		},
+		{
+			pages: ['statsHub'],
+			section: /^community_forums_mostStalked$/i,
+			selector: '#mainBody ht-stats-details table',
+			type: 'manager',
+			row: 'tr',
+		},
+		{
+			// national team matches, bookmarked players: no team in these tables
+			pages: ['statsHub'],
+			section: /^(world_players_caps|community_bookmarks_players)$/i,
+			selector: '#mainBody ht-stats-details table',
+			type: 'squad',
+			row: 'tr',
+		},
+		{
+			pages: ['statsHub'],
+			section: /^(senior|youth)_team_bestMatches$/i,
+			selector: '#mainBody ht-stats-details table',
+			type: 'matches',
+		},
 	],
+
+	/**
+	 * Own player IDs, one squad per page: null while not available,
+	 * requested only once
+	 *
+	 * @type {WeakMap<document, Set<number>|null>}
+	 */
+	SQUADS: new WeakMap(),
 
 	/** @param {document} doc */
 	run: function(doc) {
@@ -256,10 +296,18 @@ Foxtrick.modules.HighlightOwn = {
 		if (Foxtrick.isPage(doc, ['youthSeries', 'youthOldSeries', 'arena']))
 			module.getYouthTeamName(doc).catch(Foxtrick.catch(module));
 
-		for (let rule of module.RULES) {
-			if (!Foxtrick.isPage(doc, rule.pages))
-				continue;
+		const section = module.getHubSection(doc);
+		let rules = module.RULES.filter(rule => Foxtrick.isPage(doc, rule.pages) &&
+			(!rule.section || rule.section.test(section)));
 
+		if (Foxtrick.isPage(doc, 'statsHub')) {
+			if (rules.some(rule => rule.type == 'squad'))
+				module.loadSquad(doc);
+
+			module.unmarkStaleRows(doc, rules);
+		}
+
+		for (let rule of rules) {
 			let containers = [...doc.querySelectorAll(rule.selector)];
 			if (rule.type == 'matches')
 				module.highlightMatches(doc, containers).catch(Foxtrick.catch(module));
@@ -277,6 +325,70 @@ Foxtrick.modules.HighlightOwn = {
 	/** @param {document} doc */
 	change: function(doc) {
 		this.run(doc);
+	},
+
+	/**
+	 * @param  {document} doc
+	 * @return {string}   empty outside Stats Hub
+	 */
+	getHubSection: function(doc) {
+		if (!Foxtrick.isPage(doc, 'statsHub'))
+			return '';
+
+		return Foxtrick.getUrlParam(doc.location.href, 'section') || '';
+	},
+
+	/**
+	 * Stats Hub (Angular) may re-use rows for other data on sort, filter
+	 * and section change
+	 *
+	 * @param {document}           doc
+	 * @param {HighlightOwnRule[]} rules rules for the current section
+	 */
+	unmarkStaleRows: function(doc, rules) {
+		const module = this;
+		let tests = rules.filter(rule => rule.row)
+			.map(rule => module.getLinkTest(doc, rule.type))
+			.filter(test => test);
+
+		for (let row of doc.querySelectorAll(`#mainBody .${module.ROW_CLASS}`)) {
+			/** @type {HTMLAnchorElement[]} */
+			let links = [...row.querySelectorAll('a[href]')];
+			if (!links.some(a => tests.some(test => test(a))))
+				Foxtrick.removeClass(row, module.ROW_CLASS);
+		}
+	},
+
+	/**
+	 * Request own squad and highlight again when it's available
+	 *
+	 * @param {document} doc
+	 */
+	loadSquad: function(doc) {
+		const module = this;
+		const teamId = Foxtrick.util.id.getOwnTeamId();
+		if (!teamId || module.SQUADS.has(doc) ||
+		    !Foxtrick.Prefs.isModuleOptionEnabled(module, 'Players'))
+			return;
+
+		module.SQUADS.set(doc, null);
+
+		/** @type {CHPPParams} */
+		let args = [
+			['file', 'players'],
+			['version', '2.8'],
+			['teamId', teamId],
+		];
+		Foxtrick.util.api.retrieve(doc, args, { cache: 'default' }, (xml, errorText) => {
+			if (!xml || errorText) {
+				Foxtrick.log(errorText);
+				return;
+			}
+
+			let players = [...xml.getElementsByTagName('Player')];
+			module.SQUADS.set(doc, new Set(players.map(p => xml.num('PlayerID', p))));
+			module.run(doc);
+		});
 	},
 
 	/**
@@ -312,6 +424,15 @@ Foxtrick.modules.HighlightOwn = {
 				a.textContent.trim().endsWith(`(${teamName})`);
 		}
 
+		if (type == 'squad') {
+			let squad = module.SQUADS.get(doc);
+			if (!squad)
+				return null;
+
+			return a => module.PLAYER_RE.test(a.href) &&
+				squad.has(Number(Foxtrick.getUrlParam(a.href, 'playerId')));
+		}
+
 		let teamRe = type == 'youthTeam' ? module.YOUTH_TEAM_RE : module.TEAM_RE;
 		let ownId = type == 'youthTeam' ? getOwnYouthTeamId() : getOwnTeamId();
 		if (!ownId)
@@ -327,7 +448,7 @@ Foxtrick.modules.HighlightOwn = {
 	 */
 	highlightLinks: function(doc, containers, rule) {
 		const module = this;
-		const OPTIONS = { manager: 'Manager', scorers: 'Players' };
+		const OPTIONS = { manager: 'Manager', scorers: 'Players', squad: 'Players' };
 
 		let isOwn = module.getLinkTest(doc, rule.type);
 		if (!isOwn)
@@ -437,7 +558,8 @@ Foxtrick.modules.HighlightOwn = {
 		if (!Foxtrick.Prefs.isModuleOptionEnabled(module, 'Matches'))
 			return;
 
-		let isYouth = Foxtrick.isPage(doc, ['youthFixtures', 'youthMatchesArchive']);
+		let isYouth = Foxtrick.isPage(doc, ['youthFixtures', 'youthMatchesArchive']) ||
+			/^youth_/i.test(module.getHubSection(doc));
 		let name = isYouth ?
 			await module.getYouthTeamName(doc) :
 			Foxtrick.modules.Core.TEAM.teamName;
@@ -491,7 +613,8 @@ Foxtrick.modules.HighlightOwn = {
 	 * @param {string}   ownName
 	 */
 	markMatchLink: function(doc, link, ownName) {
-		const SEPARATOR = '\u00a0-\u00a0';
+		// Stats Hub uses regular spaces
+		const SEPARATOR = link.textContent.includes('\u00a0-\u00a0') ? '\u00a0-\u00a0' : ' - ';
 		const MAX_LENGTH = 19; // youth archive cuts longer names
 		const names = [ownName, ownName.slice(0, MAX_LENGTH).trim()];
 
@@ -499,15 +622,20 @@ Foxtrick.modules.HighlightOwn = {
 		if (link.childElementCount)
 			return;
 
-		let teams = link.textContent.split(SEPARATOR);
-		if (teams.length != 2)
-			return;
+		// team names may contain the separator, too: try all ways to split
+		let parts = link.textContent.split(SEPARATOR);
+		let splits = parts.slice(1).map((_, i) => [
+			parts.slice(0, i + 1).join(SEPARATOR),
+			parts.slice(i + 1).join(SEPARATOR),
+		]);
 
+		/** @type {string[]} */
+		let teams;
 		let ownIdx = -1;
 		for (let name of names) {
-			let matching = teams.filter(t => t.trim() === name);
-			if (matching.length == 1) {
-				ownIdx = teams.indexOf(matching[0]);
+			teams = splits.find(pair => pair.filter(t => t.trim() === name).length == 1);
+			if (teams) {
+				ownIdx = teams.findIndex(t => t.trim() === name);
 				break;
 			}
 		}
