@@ -283,6 +283,9 @@ Foxtrick.modules['ClubTheme'] = {
 			'}',
 			`.boxHead, .header-icon { background-color: ${theme.headerBg} !important; }`,
 			`.boxHead, .header-icon, .header-right a { color: ${theme.headerColor} !important; }`,
+			// some pages set their own colour on box titles; popup links keep theirs
+			'.boxHead h2, .boxHead h2 :is(a, span):not(.ft-popup-list *) ' +
+				`{ color: ${theme.headerColor} !important; }`,
 		].join('\n');
 	},
 
