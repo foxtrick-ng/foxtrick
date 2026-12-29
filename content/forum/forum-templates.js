@@ -129,6 +129,15 @@ Foxtrick.modules['ForumTemplates'] = {
 				inputTitle.setAttribute('style', 'margin-left:5px;margin-right:5px;');
 				inputTitleDiv.appendChild(inputTitle);
 
+				// Enter would click the first submit button of the HT form,
+				// redirect to FT button instead
+				Foxtrick.listen(inputTitle, 'keypress', function(ev) {
+					if (ev.key == 'Enter') {
+						ev.preventDefault();
+						button_ok.click();
+					}
+				});
+
 				var button_ok = doc.createElement('input');
 				button_ok.setAttribute('value', Foxtrick.L10n.getString('button.ok'));
 				button_ok.setAttribute('id', 'ForumTemplatesOKId');
