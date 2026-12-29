@@ -8,14 +8,13 @@
 
 Foxtrick.modules.Filter = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.SHORTCUTS_AND_TWEAKS,
-	PAGES: ['statsTopPlayers'],
+	PAGES: ['statsTopPlayers', 'statsTopYouthPlayers'],
 	CSS: Foxtrick.InternalPath + 'resources/css/filter.css',
 	OPTIONS: ['ShowOwned'],
 
 	/** @param {document} doc */
 	run: function(doc) {
 		const module = this;
-		var gLastSave = Promise.resolve();
 
 		const MAIN = Foxtrick.getMainIDPrefix();
 		const HIDE_FUNC = {
@@ -98,7 +97,6 @@ Foxtrick.modules.Filter = {
 		 * @prop {number} ctxIdx
 		 * @prop {string} rowType
 		 * @prop {string} cellType
-		 * @prop {number} rowStartIdx
 		 */
 		/**
 		 * @typedef PageFilterDef
@@ -115,9 +113,8 @@ Foxtrick.modules.Filter = {
 				toBeFiltered: {
 					ctxType: 'table',
 					ctxIdx: 2,
-					rowType: 'tr',
+					rowType: 'tbody tr',
 					cellType: 'td',
-					rowStartIdx: 1,
 				},
 				insertFilterWhere: { id: MAIN + 'btnSearch', insertAfter: true },
 				filters: [
@@ -141,6 +138,67 @@ Foxtrick.modules.Filter = {
 					/* eslint-enable object-curly-spacing */
 				],
 			},
+		};
+
+		/**
+		 * Get player rows, i. e. skip any header, footer or note
+		 *
+		 * @param  {string} page
+		 * @return {Element[]}
+		 */
+		var getRows = function(page) {
+			const { toBeFiltered, filters } = FILTER_VAL[page];
+
+			let nodes = doc.querySelectorAll(`#mainBody ${toBeFiltered.ctxType}`);
+			let target = nodes[toBeFiltered.ctxIdx];
+			if (!target)
+				return [];
+
+			return [...target.querySelectorAll(toBeFiltered.rowType)]
+				.filter(row => row.querySelectorAll(toBeFiltered.cellType).length >= filters.length);
+		};
+
+		/**
+		 * Parse user input, allowing for decimal comma and thousands separators
+		 *
+		 * @param  {string} text
+		 * @return {number} null if empty or not a number
+		 */
+		var parseNumber = function(text) {
+			let str = text.replace(/\s/g, '');
+			if (/^\d{1,3}([.,]\d{3})+$/.test(str))
+				str = str.replace(/[.,]/g, '');
+			else
+				str = str.replace(',', '.');
+
+			return str == '' || Number.isNaN(Number(str)) ? null : Number(str);
+		};
+
+		/**
+		 * Get filters with the values currently displayed in the filter box
+		 *
+		 * @param  {string} page
+		 * @return {Filter[]}
+		 */
+		var readFilters = function(page) {
+			let filters = FILTER_VAL[page].filters.map(filter => Object.assign({}, filter));
+
+			/** @type {NodeListOf<HTMLInputElement|HTMLSelectElement>} */
+			let inputs = doc.querySelectorAll('[data-ft-filter-prop]');
+			for (let input of inputs) {
+				let value;
+				if (input.type == 'checkbox')
+					value = /** @type {HTMLInputElement} */ (input).checked;
+				else if (input.type == 'text')
+					value = parseNumber(input.value);
+				else
+					value = input.value;
+
+				// @ts-ignore
+				filters[Number(input.dataset.ftFilterIdx)][input.dataset.ftFilterProp] = value;
+			}
+
+			return filters;
 		};
 
 		/**
@@ -239,7 +297,7 @@ Foxtrick.modules.Filter = {
 							Foxtrick.log(new Error('not implemented'));
 					}
 				}
-				saveFilters(page, filters);
+				filterResults(page);
 			};
 		};
 
@@ -249,41 +307,8 @@ Foxtrick.modules.Filter = {
 		 * @return {Listener<HTMLInputElement|HTMLSelectElement, FocusEvent>}
 		 */
 		var saveValues = function(page) {
-			return async function() {
-				let { resolve, promise } = Foxtrick.deferred();
-				gLastSave = promise;
-
-				var filters = await getFilters(page);
-
-				let value = null;
-				// eslint-disable-next-line consistent-this, no-invalid-this
-				let input = this;
-
-				if (input instanceof HTMLSelectElement) {
-					value = input.options[input.selectedIndex].value;
-				}
-				else if (input.type == 'text') {
-					if (input.value != '' && !Number.isNaN(Number(input.value)))
-						value = Number(input.value);
-				}
-				else if (input.type == 'checkbox') {
-					value = Boolean(input.checked);
-				}
-
-				let idxAttr = input.dataset.ftFilterIdx;
-				let index = parseInt(idxAttr, 10);
-				if (Number.isNaN(index)) {
-					Foxtrick.log(new Error(`Unrecognized filter ${idxAttr}`));
-					return;
-				}
-
-				let prop = input.dataset.ftFilterProp;
-
-				// @ts-ignore
-				filters[index][prop] = value;
-
-				await saveFilters(page, filters);
-				resolve();
+			return function() {
+				saveFilters(page, readFilters(page));
 			};
 		};
 
@@ -365,20 +390,10 @@ Foxtrick.modules.Filter = {
 				else if (filter.filtertype == 'category') {
 					const toBeFiltered = FILTER_VAL[page].toBeFiltered;
 
-					let nodes = doc.querySelectorAll(`#mainBody ${toBeFiltered.ctxType}`);
-					let target = nodes[toBeFiltered.ctxIdx];
-
-					if (!target)
-						return;
-
-					let list = target.querySelectorAll(toBeFiltered.rowType);
-					if (!list)
-						return;
-
 					/** @type {Record<string, boolean>} */
 					let categories = {};
-					for (let i = toBeFiltered.rowStartIdx; i < list.length-1; ++i) {
-						let cell = list[i].querySelectorAll(toBeFiltered.cellType);
+					for (let row of getRows(page)) {
+						let cell = row.querySelectorAll(toBeFiltered.cellType);
 						if (cell[idx].textContent)
 							categories[cell[idx].textContent] = true;
 						else
@@ -439,31 +454,22 @@ Foxtrick.modules.Filter = {
 			};
 		};
 
-		/** @type {Listener<HTMLInputElement, MouseEvent>} */
+		/**
+		 * Save displayed filters and apply them to the list
+		 *
+		 * @param {string} page
+		 */
 		// eslint-disable-next-line complexity
-		var filterResults = async function() {
-			// eslint-disable-next-line no-invalid-this, consistent-this
-			var input = this;
-			var doc = input.ownerDocument;
-			var page = input.dataset.ftFilterPage;
-
-			await gLastSave;
-			var filters = await getFilters(page);
+		var filterResults = function(page) {
+			// displayed values might differ from the saved ones,
+			// e. g. when a saved specialty is missing in the current list
+			var filters = readFilters(page);
+			saveFilters(page, filters);
 			try {
-				var rows = null;
 				const toBeFiltered = FILTER_VAL[page].toBeFiltered;
 
-				if (toBeFiltered.ctxType) {
-					let nodes = doc.querySelectorAll(`#mainBody ${toBeFiltered.ctxType}`);
-					rows = nodes[toBeFiltered.ctxIdx].querySelectorAll(toBeFiltered.rowType);
-				}
-
-				if (!rows)
-					return;
-
 				let shownRowIndex = 0;
-				for (let i = toBeFiltered.rowStartIdx; i < rows.length-1; ++i) {
-					let row = rows[i];
+				for (let row of getRows(page)) {
 					let hidden = false;
 					Foxtrick.removeClass(row, 'hidden');
 					Foxtrick.removeClass(row, 'odd');
@@ -483,7 +489,8 @@ Foxtrick.modules.Filter = {
 							val = Foxtrick.trimnum(cell.textContent);
 						}
 						else if (filter.type == 'days') {
-							val = parseInt(cell.textContent.match(/\((\d+)\)/)[1], 10);
+							let days = cell.textContent.match(/\((\d+)\)/);
+							val = days ? parseInt(days[1], 10) : null;
 						}
 						else if (filter.type == 'text') {
 							val = cell.textContent;
@@ -562,7 +569,7 @@ Foxtrick.modules.Filter = {
 			let insertBefore = null;
 			if (FILTER_VAL[page].insertFilterWhere && FILTER_VAL[page].insertFilterWhere.id) {
 				insertBefore = doc.getElementById(FILTER_VAL[page].insertFilterWhere.id);
-				if (FILTER_VAL[page].insertFilterWhere.insertAfter)
+				if (insertBefore && FILTER_VAL[page].insertFilterWhere.insertAfter)
 					insertBefore = insertBefore.nextSibling;
 			}
 			if (!insertBefore)
@@ -597,9 +604,8 @@ Foxtrick.modules.Filter = {
 			let buttonFilter = doc.createElement('input');
 			buttonFilter.type = 'button';
 			buttonFilter.value = Foxtrick.L10n.getString('Filters.ok');
-			buttonFilter.dataset.ftFilterPage = page;
 			filterdiv.appendChild(buttonFilter);
-			Foxtrick.onClick(buttonFilter, filterResults);
+			Foxtrick.onClick(buttonFilter, () => filterResults(page));
 
 			let buttonClear = doc.createElement('input');
 			buttonClear.type = 'button';
@@ -609,32 +615,44 @@ Foxtrick.modules.Filter = {
 			Foxtrick.onClick(buttonClear, clearFilters(page));
 		};
 
-		for (let page of /** @type {PAGE[]} */ (module.PAGES)) {
+		for (let page of /** @type {PAGE[]} */ (Object.keys(FILTER_VAL))) {
 			if (Foxtrick.isPage(doc, page))
-				addExtraFilters(page);
+				addExtraFilters(page).catch(Foxtrick.catch(module));
 		}
 
-		if (Foxtrick.isPage(doc, 'statsTopPlayers')) {
-			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'ShowOwned'))
-				module.showOwned(doc);
-		}
+		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'ShowOwned'))
+			module.showOwned(doc);
 	},
 
 	/**
-	 * Highlight players of the logged in manager in Top Players stats page
+	 * Highlight players of the logged in manager in Top Players and Top Youth Players stats pages
 	 * @author tasosventouris
 	 * @param  {document} doc
 	 */
 	showOwned: function(doc) {
 		const module = this;
-		const teamId = Foxtrick.modules.Core.TEAM.teamId;
+		const isYouth = Foxtrick.isPage(doc, 'statsTopYouthPlayers');
+
+		// own youth team ID may be unknown here: HT header menu always links to it
+		const teamId = isYouth ?
+			Foxtrick.util.id.getOwnYouthTeamId() ||
+				Foxtrick.util.id.findYouthTeamId(doc.getElementById('menu')) :
+			Foxtrick.util.id.getOwnTeamId();
+		if (!teamId)
+			return;
 
 		/** @type {CHPPParams} */
-		const args = [
+		const args = isYouth ? [
+			['file', 'youthplayerlist'],
+			['version', '1.4'],
+			['actionType', 'list'],
+			['youthTeamId', teamId],
+		] : [
 			['file', 'players'],
-			['version', '2.2'],
+			['version', '2.8'],
 			['teamId', teamId],
 		];
+		const idTag = isYouth ? 'YouthPlayerID' : 'PlayerID';
 
 		Foxtrick.util.api.retrieve(doc, args, { cache: 'session' }, (xml, errorText) => {
 			if (!xml || errorText) {
@@ -642,13 +660,16 @@ Foxtrick.modules.Filter = {
 				return;
 			}
 
-			let ids = new Set([...xml.getElementsByTagName('PlayerID')].map(n => n.textContent));
+			let ids = new Set([...xml.getElementsByTagName(idTag)].map(n => n.textContent));
 
 			let playerLinks = doc.getElementById('mainBody').getElementsByTagName('a');
 			for (let playerLink of playerLinks) {
-				let player = Foxtrick.getUrlParam(playerLink.href, 'playerId');
+				let player = Foxtrick.getUrlParam(playerLink.href, idTag);
 				if (player && ids.has(player)) {
-					let row = playerLink.parentElement.parentElement;
+					let row = playerLink.closest('tr');
+					if (!row)
+						continue;
+
 					Foxtrick.addClass(row, 'ft-top-players-owner');
 					Foxtrick.makeFeaturedElement(row, module);
 				}
