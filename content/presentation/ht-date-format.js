@@ -59,9 +59,7 @@ Foxtrick.modules.HTDateFormat = {
 			return;
 		}
 
-		let { week } = module.getWeekSeason(now);
-		let online = doc.getElementById('online');
-		online.textContent = online.textContent.trim().replace(/\d+$/, String(week));
+		module.updateHeader(doc, now);
 
 		var mainBody = doc.getElementById('mainBody');
 		if (!mainBody)
@@ -83,6 +81,35 @@ Foxtrick.modules.HTDateFormat = {
 		/** @type {NodeListOf<HTMLElement>} */
 		var dates = mainBody.querySelectorAll('.date');
 		Foxtrick.map(modifyDate, dates);
+	},
+
+	/**
+	 * Apply FirstDayOfWeekOffset to the week and season in the page header.
+	 *
+	 * The season stays global there, regardless of the LocalSeason option.
+	 *
+	 * @param {document} doc
+	 * @param {Date}     now user time
+	 */
+	updateHeader: function(doc, now) {
+		const module = this;
+
+		let online = doc.getElementById('online');
+		if (!online)
+			return;
+
+		let { week, season } = module.getWeekSeason(now);
+		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'LocalSeason'))
+			season += Foxtrick.util.time.getSeasonOffset();
+
+		let { season: htSeason } = Foxtrick.util.time.gregorianToHT(now);
+
+		let text = online.textContent.trim().replace(/\d+$/, String(week));
+		if (season !== htSeason)
+			text = text.replace(new RegExp(`\\b${htSeason}\\b(?=\\D+\\d+$)`), String(season));
+
+		if (text !== online.textContent.trim())
+			online.textContent = text;
 	},
 
 	/**

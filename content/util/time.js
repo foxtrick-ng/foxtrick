@@ -30,7 +30,7 @@ Foxtrick.util.time = (() => ({
 	/**
 	 * The first day of the first HT season ever.
 	 *
-	 * Calculated to be 1997-08-22
+	 * Calculated to be 1997-09-22
 	 */
 	// eslint-disable-next-line no-magic-numbers
 	ORIGIN: new Date(1997, 8, 22),
@@ -106,8 +106,12 @@ Foxtrick.util.time.getPrintDateFormat = function() {
  * @return {{season: number, week: number}}
  */
 Foxtrick.util.time.gregorianToHT = function(date, weekdayOffset = 0, useLocal = false) {
-	let msDiff = date.getTime() - this.ORIGIN.getTime();
-	let dayDiff = Math.floor(msDiff / this.MSECS_IN_DAY) - weekdayOffset;
+	// count calendar days: a difference in ms is off by an hour across DST changes
+	/** @param {Date} d */
+	let getDayNumber = d =>
+		Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / this.MSECS_IN_DAY;
+
+	let dayDiff = getDayNumber(date) - getDayNumber(this.ORIGIN) - weekdayOffset;
 	let season = Math.floor(dayDiff / this.DAYS_IN_SEASON) + 1;
 	let week = Math.floor(dayDiff % this.DAYS_IN_SEASON / this.DAYS_IN_WEEK) + 1;
 
