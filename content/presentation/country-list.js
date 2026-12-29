@@ -16,7 +16,6 @@ Foxtrick.modules.CountryList = {
 		'TeamPage', 'ManagerPage', 'HideFlagOntop',
 	],
 	RADIO_OPTIONS: ['NamesNative', 'NamesEnglish', 'NamesLocal'],
-	CSS: Foxtrick.InternalPath + 'resources/css/CountyList.css',
 
 	/** @param {document} doc */
 	// eslint-disable-next-line complexity
@@ -48,7 +47,7 @@ Foxtrick.modules.CountryList = {
 		var change = Foxtrick.Prefs.isModuleOptionEnabled(module, 'SelectBoxes');
 		var ownOnTop = Foxtrick.Prefs.isModuleOptionEnabled(module, 'OwnCountryOnTop');
 
-		/** @typedef {[HTMLSelectElement, number]|[HTMLSelectElement, number, number]} CListArg */
+		/** @typedef {[HTMLSelectElement, number]} CListArg */
 		/** @type {Partial<Record<PAGE, CListArg[]>>} */
 		/* eslint-disable no-magic-numbers */
 		var pageMap = {
@@ -64,7 +63,7 @@ Foxtrick.modules.CountryList = {
 			statsBookmarks: [[ddl, 3]],
 			trainingStats: [[ddl, 1]],
 			statsArena: [[ddlDrop, 3]],
-			challenges: [[poolCountry, 2], [poolCountries, 0, 1]],
+			challenges: [[poolCountry, 2], [poolCountries, 0]],
 		};
 		/* eslint-enable no-magic-numbers */
 
@@ -77,12 +76,6 @@ Foxtrick.modules.CountryList = {
 				for (let def of defs)
 					// eslint-disable-next-line prefer-spread
 					module._changelist.apply(module, def);
-			}
-			else {
-				for (let def of defs) {
-					let [s] = def;
-					module._activate(s);
-				}
 			}
 
 			if (ownOnTop) {
@@ -127,10 +120,6 @@ Foxtrick.modules.CountryList = {
 		if (!league)
 			return;
 
-		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'HideFlagOntop'))
-			league.setAttribute('style', 'display:none');
-
-		Foxtrick.log(league.href);
 		let leagueId = Foxtrick.getUrlParam(league.href, 'leagueId');
 		if (!leagueId)
 			return;
@@ -139,32 +128,44 @@ Foxtrick.modules.CountryList = {
 		if (newName === 'New Moon')
 			return;
 
-		league.firstElementChild.setAttribute('title', newName);
-
 		let byline = doc.querySelector('.byline');
+		if (!byline)
+			return;
+
+		if (league.firstElementChild)
+			league.firstElementChild.setAttribute('title', newName);
+
 		let a = Foxtrick.createFeaturedElement(doc, module, 'a');
 		byline.insertBefore(a, byline.firstChild);
 		a.id = 'ft_cntr_fix';
 		a.href = league.href;
 		a.textContent = newName;
 		byline.insertBefore(doc.createTextNode(', '), a.nextSibling);
+
+		// hide the flag only if the text link replaces it
+		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'HideFlagOntop'))
+			league.style.display = 'none';
 	},
 
 	/**
 	 * @param {HTMLSelectElement} selectbox
 	 * @param {number} start
-	 * @param {number} [skipLast]
 	 */
 	// eslint-disable-next-line complexity
-	_changelist: function(selectbox, start, skipLast) {
+	_changelist: function(selectbox, start) {
 		const module = this;
 		if (!selectbox)
 			return;
 
 		var id = selectbox.id;
 		var value = selectbox.value;
-		var end = selectbox.options.length - (Number(skipLast) || 0);
 		var allOptions = [...selectbox.options];
+		var end = allOptions.length;
+
+		// friendly pool: HT adds an empty option at the end until a country is selected
+		let last = allOptions[end - 1];
+		if (last && !last.text.trim())
+			end--;
 
 		// HT separates special leagues with a disabled option,
 		// sort only the countries below it
@@ -182,7 +183,6 @@ Foxtrick.modules.CountryList = {
 
 		Foxtrick.log('id:', id, 'start:', start, 'end:', end);
 		Foxtrick.makeFeaturedElement(selectbox, module);
-		selectbox.style.display = 'inline';
 
 		for (let opt of options) {
 			let leagueId;
@@ -315,6 +315,9 @@ Foxtrick.modules.CountryList = {
 				continue;
 
 			let img = flag.querySelector('img');
+			if (!img)
+				continue;
+
 			img.alt = img.title = newName;
 
 			if (flag.previousElementSibling.nodeName === 'P') {
@@ -343,14 +346,5 @@ Foxtrick.modules.CountryList = {
 				insertBefore.before(...interleaved);
 			}
 		}
-	},
-
-	/** @param {HTMLSelectElement} selectbox */
-	_activate: function(selectbox) {
-		if (!selectbox)
-			return;
-
-		selectbox.style.display = 'inline';
-		Foxtrick.log('country select activated.\n');
 	},
 };
