@@ -12,6 +12,11 @@
  * @typedef ChatInfo
  * @prop {ChatType} type
  * @prop {number}   seriesId LeagueLevelUnitID for a league chat, 0 otherwise or if not found
+ * @typedef ChatState
+ * @prop {number}                seriesId
+ * @prop {Promise<CHPPXML>}      leaguePromise leaguedetails, null if not a league chat or on error
+ * @prop {Map<number, string[]>} names         team names by userId
+ * @prop {Set<number>}           checked       userIds already looked up, with or without a result
  */
 
 Foxtrick.modules.ChatEnhancements = {
@@ -32,6 +37,13 @@ Foxtrick.modules.ChatEnhancements = {
 		null,
 		Foxtrick.InternalPath + 'resources/css/chat-enhancements-own-messages.css',
 	],
+
+	/**
+	 * Lookup results per page, so that authors without a result
+	 * are not requested from CHPP again on every new message.
+	 * @type {WeakMap<document, ChatState>}
+	 */
+	chatStates: new WeakMap(),
 
 	/** @param {document} doc */
 	run: function(doc) {
@@ -110,6 +122,7 @@ Foxtrick.modules.ChatEnhancements = {
 	 * In a league chat, teams of the series come from a single leaguedetails call.
 	 * Other authors (all authors in other chats, or old league chat messages
 	 * after promotion/relegation) are looked up with teamdetails by userId.
+	 * Each lookup is done once per page, even if it fails.
 	 *
 	 * @param {document} doc
 	 * @param {ChatInfo} chat
@@ -235,29 +248,35 @@ Foxtrick.modules.ChatEnhancements = {
 
 		let { seriesId } = chat;
 
-		/** @type {Promise<CHPPXML>} */
-		let leaguePromise = Promise.resolve(null);
-		if (seriesId) {
-			leaguePromise = retrieve([
-				['file', 'leaguedetails'],
-				['version', '1.6'],
-				['leagueLevelUnitID', seriesId],
-			]);
+		let state = this.chatStates.get(doc);
+		if (!state || state.seriesId !== seriesId) {
+			/** @type {Promise<CHPPXML>} */
+			let leaguePromise = Promise.resolve(null);
+			if (seriesId) {
+				leaguePromise = retrieve([
+					['file', 'leaguedetails'],
+					['version', '1.6'],
+					['leagueLevelUnitID', seriesId],
+				]);
+			}
+			state = { seriesId, leaguePromise, names: new Map(), checked: new Set() };
+			this.chatStates.set(doc, state);
 		}
+		let { leaguePromise, names, checked } = state;
 
 		leaguePromise.then(async (leagueXml) => {
 			// CHPP unavailable: do not try further calls
 			if (seriesId && !leagueXml)
 				return;
 
-			/** @type {Map<number, string[]>} */
-			let names = new Map();
-
 			// country of the series; 0 = show all teams of an author
 			let leagueId = 0;
 
 			if (leagueXml) {
 				leagueId = leagueXml.num('LeagueID');
+
+				/** @type {Map<number, string[]>} */
+				let seriesNames = new Map();
 				for (let team of leagueXml.getElementsByTagName('Team')) {
 					let userId = leagueXml.num('UserId', team);
 					let teamName = leagueXml.text('TeamName', team);
@@ -265,14 +284,19 @@ Foxtrick.modules.ChatEnhancements = {
 						continue;
 
 					// a user may exceptionally own more than one team in a series
-					let list = names.get(userId) || [];
+					let list = seriesNames.get(userId) || [];
 					list.push(teamName);
-					names.set(userId, list);
+					seriesNames.set(userId, list);
 				}
+				for (let [userId, list] of seriesNames)
+					names.set(userId, list);
 			}
 
-			let missing = userIds.filter(id => !names.has(id));
+			let missing = userIds.filter(id => !names.has(id) && !checked.has(id));
 			if (missing.length) {
+				for (let id of missing)
+					checked.add(id);
+
 				/** @type {CHPPParams[]} */
 				let batchArgs = missing.map(id => [
 					['file', 'teamdetails'],
