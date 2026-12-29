@@ -65,12 +65,18 @@ Foxtrick.modules['ForumTemplates'] = {
 
 		var addNewTemplate = function() {
 			var msg_window = doc.getElementById('mainBody').getElementsByTagName('textarea')[0];
-			var text = Foxtrick.stripHTML(msg_window.value);
+			var text = msg_window.value;
 			var inputTitle = doc.getElementById('ForumTemplatesInputTitleId');
 
-			var title = Foxtrick.stripHTML(inputTitle.value);
+			var title = inputTitle.value;
 			var template = '[title=' + title + ']' + text;
 			var templates = Foxtrick.Prefs.getList(templatesPrefList);
+
+			if (!title.trim()) {
+				Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.make.error'));
+				inputTitle.focus();
+				return;
+			}
 
 			if (title.search(/\[|\]/) != -1)
 				Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.templateTitle.error'));
@@ -88,7 +94,7 @@ Foxtrick.modules['ForumTemplates'] = {
 
 		var addNewTitle = function() {
 			var msg_window = doc.getElementById('mainBody').getElementsByTagName('textarea')[0];
-			var text = Foxtrick.stripHTML(msg_window.value);
+			var text = msg_window.value;
 			if (text == '') {
 				Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.make.error'));
 				return;
@@ -194,13 +200,13 @@ Foxtrick.modules['ForumTemplates'] = {
 		var renameTemplate = function(ev) {
 			var container = ev.target.parentNode;
 			var oldTemplate = container.msg;
-			var text = oldTemplate.replace(/\[title=[^\]]+\]/, '');
+			var text = oldTemplate.replace(/\[title=[^\]]*\]/, '');
 			var oldTitle = oldTemplate.match(/\[title=([^\]]+)\]/);
 			oldTitle = oldTitle ? oldTitle[1] : '';
 
 			showTitleInput(oldTitle, function() {
 				var inputTitle = doc.getElementById('ForumTemplatesInputTitleId');
-				var title = Foxtrick.stripHTML(inputTitle.value);
+				var title = inputTitle.value;
 				var template = '[title=' + title + ']' + text;
 				var templates = Foxtrick.Prefs.getList(templatesPrefList);
 				var index = templates.indexOf(oldTemplate);
@@ -210,7 +216,13 @@ Foxtrick.modules['ForumTemplates'] = {
 					return;
 				}
 
-				if (title && template != oldTemplate && index != -1) {
+				if (!title.trim()) {
+					Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.make.error'));
+					inputTitle.focus();
+					return;
+				}
+
+				if (template != oldTemplate && index != -1) {
 					if (Foxtrick.has(templates, template)) {
 						Foxtrick.alert(Foxtrick.L10n.getString('ForumTemplates.make.error'));
 						return;
@@ -310,12 +322,14 @@ Foxtrick.modules['ForumTemplates'] = {
 				return;
 
 			var fulltext = text;
-			var title = text.match(/\[title=([^\]]+)\]/);
+			var title = text.match(/\[title=([^\]]*)\]/);
 			if (!title)
 				title = text;
 			else {
-				title = title[1];
-				text = text.replace(/\[title=[^\]]+\]/, '');
+				text = text.replace(/\[title=[^\]]*\]/, '');
+
+				// templates saved without a title show their text instead
+				title = title[1].trim() ? title[1] : text;
 			}
 
 			var container = doc.createElement('span');
