@@ -14,10 +14,38 @@ Foxtrick.modules.TableSort = {
 
 	/** @param {document} doc */
 	run: function(doc) {
+		const module = this;
+
+		/**
+		 * parse number, ignoring spaces, thousands separators and enclosing parentheses
+		 * @param  {string} text
+		 * @return {number}
+		 */
+		var toNum = function(text) {
+			let num = text.replace(/\u202d|&nbsp;|\s+/g, '')
+			              .replace(/^\((.*)\)$/, '$1')
+			              .replace(/^\u2212/, '-');
+
+			// repeated separators mark thousands, a single comma is a decimal one
+			if (/^-?\d{1,3}(,\d{3}){2,}(\.\d+)?$/.test(num))
+				num = num.replace(/,/g, '');
+			else if (/^-?\d{1,3}(\.\d{3}){2,}(,\d+)?$/.test(num))
+				num = num.replace(/\./g, '').replace(/,/, '.');
+			else
+				num = num.replace(/,/, '.');
+
+			return parseFloat(num);
+		};
+
 		/** @type {Listener<HTMLTableCellElement,MouseEvent>} */
 		// eslint-disable-next-line complexity
 		var doSort = function(ev) {
 			try {
+				// let links inside header cells (e.g. info icons) do their own thing
+				let target = /** @type {Element} */ (ev.target);
+				if (target && typeof target.closest === 'function' && target.closest('a'))
+					return;
+
 				// eslint-disable-next-line consistent-this, no-invalid-this
 				var thisTh = this;
 
@@ -55,6 +83,11 @@ Foxtrick.modules.TableSort = {
 				 * @return {string}
 				 */
 				var getText = function(el) {
+					// HT rating web component: sort by rating rather than stamina tooltip
+					let rating = el.querySelector('hattrick-rating[rating]');
+					if (rating)
+						return rating.getAttribute('rating').trim();
+
 					var text = el.textContent.trim();
 					if (text == '') {
 						for (let att of ['title', 'alt']) {
@@ -69,8 +102,12 @@ Foxtrick.modules.TableSort = {
 								break;
 						}
 					}
-					return text;
+					// placeholders for missing values count as empty
+					return /^[-\u2013?]$/.test(text) ? '' : text;
 				};
+
+				const MIN_AGE = 15;
+				const MAX_AGE_DAYS = 111;
 
 				var isNum = true, isAge = true, isAgeParent = true, isYouthSkill = true,
 					isOrdinal = true, isDate = true, isSkill = true;
@@ -104,16 +141,17 @@ Foxtrick.modules.TableSort = {
 
 					let inner = getText(cell);
 					if (inner) {
-						let num = inner.replace(/\u202d|&nbsp;|\s+/g, '').replace(/,/, '.');
-						if (isNaN(parseFloat(num)))
+						if (isNaN(toNum(inner)))
 							isNum = false;
 						if (!/^(-|\d)\/(-|\d)$/.test(inner))
 							isYouthSkill = false;
 						if (!/^\d+\W\(\d+\)$/.test(inner))
 							isAgeParent = false;
-						if (!/^\d+\.\d+$/.test(inner))
+						// years.days, as opposed to decimals
+						let age = inner.match(/^(\d+)\.(\d+)$/);
+						if (!age || Number(age[1]) < MIN_AGE || Number(age[2]) > MAX_AGE_DAYS)
 							isAge = false;
-						if (!/^\d+\./.test(inner))
+						if (!/^\d+\.(?!\d)/.test(inner))
 							isOrdinal = false;
 						if (!Foxtrick.util.time.getDateFromText(inner))
 							isDate = false;
@@ -154,6 +192,8 @@ Foxtrick.modules.TableSort = {
 					var bContent = getText(bCell);
 
 					// place empty cells at the bottom
+					if (!aContent && !bContent)
+						return lastSort;
 					if (aContent === '' || aContent == null)
 						return 1;
 					if (bContent === '' || bContent == null)
@@ -171,10 +211,10 @@ Foxtrick.modules.TableSort = {
 						return direction * (date2.getTime() - date1.getTime());
 					}
 					else if (isYouthSkill) {
-						let aMatch = aContent.replace('-', '0').match(/^(\d)\/(\d)$/);
+						let aMatch = aContent.replace(/-/g, '0').match(/^(\d)\/(\d)$/);
 						let aVal = parseFloat(aMatch[1]) * 18 + parseFloat(aMatch[2]) * 2 +
 							(aCell.getElementsByTagName('strong').length == 0 ? 0 : 1);
-						let bMatch = bContent.replace('-', '0').match(/^(\d)\/(\d)$/);
+						let bMatch = bContent.replace(/-/g, '0').match(/^(\d)\/(\d)$/);
 						let bVal = parseFloat(bMatch[1]) * 18 + parseFloat(bMatch[2]) * 2 +
 							(bCell.getElementsByTagName('strong').length == 0 ? 0 : 1);
 						return direction * (bVal - aVal);
@@ -199,10 +239,8 @@ Foxtrick.modules.TableSort = {
 						return direction * (aVal - bVal);
 					}
 					else if (isNum) {
-						let aVal = parseFloat(aContent.replace(/\u202d|&nbsp;|\s+/g, '')
-						                              .replace(/,/, '.'));
-						let bVal = parseFloat(bContent.replace(/\u202d|&nbsp;|\s+/g, '')
-						                              .replace(/,/, '.'));
+						let aVal = toNum(aContent);
+						let bVal = toNum(bContent);
 						aVal = isNaN(aVal) ? lastSort : aVal;
 						bVal = isNaN(bVal) ? lastSort : bVal;
 						if (aVal === bVal)
@@ -214,7 +252,9 @@ Foxtrick.modules.TableSort = {
 
 					// sort string
 					// always sort by ascending order
-					return direction * aContent.localeCompare(bContent);
+					// natural order: numbers inside text compared numerically
+					let natural = { numeric: true };
+					return direction * aContent.localeCompare(bContent, undefined, natural);
 				};
 
 				// sort them
@@ -243,27 +283,45 @@ Foxtrick.modules.TableSort = {
 			}
 		};
 
+		/** @param {Iterable<HTMLTableElement>} tables */
+		var bindTables = function(tables) {
+			for (let table of tables) {
+				if (table.id == 'ft_skilltable' || Foxtrick.hasClass(table, 'tablesorter'))
+					continue;
+
+				let ths = table.querySelectorAll('th');
+				for (let th of ths) {
+					// already bound: prevents double listeners on re-run
+					if (th.dataset.ftTableSort)
+						continue;
+
+					if (!th.hasAttribute('ht-orderable-by') &&
+					    th.querySelectorAll('input').length === 0 &&
+					    th.querySelectorAll('a[href]').length === 0 &&
+					    !Foxtrick.hasClass(th, 'header')) { // ht sorting
+
+						th.dataset.ftTableSort = '1';
+						Foxtrick.makeFeaturedElement(th, module);
+						Foxtrick.onClick(th, doSort);
+					}
+				}
+			}
+		};
+
+		/** @type {NodeListOf<HTMLTableElement>} */
 		var tables;
 		if (Foxtrick.isPage(doc, 'forumViewThread'))
 			tables = doc.querySelectorAll('.htMlTable');
 		else
 			tables = doc.querySelectorAll('#mainBody table');
 
-		for (let table of tables) {
-			if (table.id == 'ft_skilltable' || Foxtrick.hasClass(table, 'tablesorter'))
-				continue;
+		bindTables(tables);
+	},
 
-			let ths = table.querySelectorAll('th');
-			for (let th of ths) {
-				if (!th.hasAttribute('ht-orderable-by') &&
-				    th.querySelectorAll('input').length === 0 &&
-				    th.querySelectorAll('a').length === 0 &&
-				    !Foxtrick.hasClass(th, 'header')) { // ht sorting
-
-					Foxtrick.makeFeaturedElement(th, this);
-					Foxtrick.onClick(th, doSort);
-				}
-			}
-		}
+	/** @param {document} doc */
+	change: function(doc) {
+		// player history tabs are replaced by postback
+		if (Foxtrick.isPage(doc, 'playerDetails'))
+			this.run(doc);
 	},
 };
