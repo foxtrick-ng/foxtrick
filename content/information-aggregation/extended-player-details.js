@@ -69,7 +69,6 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 			Foxtrick.log('Could no parse .shy time');
 			return;
 		}
-		let seasonWeek = Foxtrick.util.time.gregorianToHT(dateObj);
 
 		let diff = htDate.getTime() - dateObj.getTime();
 		let sec = Math.floor(diff / Foxtrick.util.time.MSECS_IN_SEC);
@@ -80,7 +79,8 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 
 		if (Foxtrick.Prefs.isModuleEnabled(HTDateFormat)) {
 			let dateSpan = Foxtrick.createFeaturedElement(doc, HTDateFormat, 'span');
-			dateSpan.textContent = `(${seasonWeek.week}/${seasonWeek.season}), `;
+			let { week, season } = HTDateFormat.getWeekSeason(dateObj);
+			dateSpan.textContent = `(${week}/${season}), `;
 			joinedEl.appendChild(dateSpan);
 		}
 		joinedEl.appendChild(joinedSpan);

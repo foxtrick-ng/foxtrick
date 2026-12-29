@@ -112,14 +112,8 @@ Foxtrick.modules.CopyPlayerAd = {
 						const deadline = Foxtrick.util.time.getDateFromText(match[1].trim());
 						if (deadline) {
 							// ht (week/season)
-							let weekOffsetText =
-								Foxtrick.Prefs.getString(`HTDateFormat.FirstDayOfWeekOffset_text`);
-
-							const WEEK_OFFSET = parseInt(weekOffsetText, 10) || 0;
-							const USE_LOCAL = Foxtrick.Prefs.isModuleOptionEnabled('HTDateFormat', 'LocalSeason');
-
 							const { week, season } =
-								Foxtrick.util.time.gregorianToHT(deadline, WEEK_OFFSET, USE_LOCAL);
+								Foxtrick.modules.HTDateFormat.getWeekSeason(deadline);
 
 							// time remaining
 							const MSECS = Foxtrick.util.time.MSECS_IN_SEC;
