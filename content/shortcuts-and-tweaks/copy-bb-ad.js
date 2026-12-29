@@ -27,6 +27,17 @@ Foxtrick.modules.CopyBBAd = {
 			module.runStatsSeries(doc);
 	},
 
+	/**
+	 * Tell the user that nothing has been copied
+	 * @param {document} doc
+	 * @param {string}   option option name, used as l10n prefix
+	 */
+	showError: function(doc, option) {
+		let l10nCopy = Foxtrick.L10n.getString(option + '.copy');
+		let l10nError = Foxtrick.L10n.getString('status.error');
+		Foxtrick.util.note.add(doc, `${l10nCopy}: ${l10nError}`, 'ft-tableAd-copy-note');
+	},
+
 	/** @param {document} doc */
 	runSeries: function(doc) {
 		const module = this;
@@ -40,12 +51,16 @@ Foxtrick.modules.CopyBBAd = {
 
 	/** @type {Listener<HTMLAnchorElement, MouseEvent>} */
 	copyTableAd: function(ev) {
-		try {
-			var doc = this.ownerDocument;
+		const module = Foxtrick.modules.CopyBBAd;
+		const doc = this.ownerDocument;
 
+		try {
 			var leagueTable = Foxtrick.Pages.Series.getTable(doc);
-			if (!leagueTable)
+			if (!leagueTable) {
+				Foxtrick.log('CopyTableAd: league table not found');
+				module.showError(doc, 'CopyTableAd');
 				return;
+			}
 
 			const TEAM_NAME_LIMIT = 30;
 			const STATS_SIMPLE = 4;
@@ -99,6 +114,7 @@ Foxtrick.modules.CopyBBAd = {
 			let statCount = parsed.length && parsed[0] ? parsed[0].stats.length : 0;
 			if (!statCount || parsed.some(r => !r || r.stats.length != statCount)) {
 				Foxtrick.log('CopyTableAd: unknown league table layout');
+				module.showError(doc, 'CopyTableAd');
 				return;
 			}
 
@@ -122,12 +138,15 @@ Foxtrick.modules.CopyBBAd = {
 		}
 		catch (e) {
 			Foxtrick.log('CopyTableAd', e);
+			module.showError(doc, 'CopyTableAd');
 		}
 
 	},
 
 	/** @param {document} doc */
 	runStatsSeries: function(doc) {
+		const module = this;
+
 		/** @param {string} type */
 		// eslint-disable-next-line complexity
 		var copyLeagueStatsAd = function(type) {
@@ -143,6 +162,12 @@ Foxtrick.modules.CopyBBAd = {
 
 				/** @type {NodeListOf<HTMLTableElement>} */
 				var ratingsTables = doc.querySelectorAll('#mainBody table');
+				if (!ratingsTables.length) {
+					Foxtrick.log('CopyLeagueStatsAd: no tables found');
+					module.showError(doc, 'CopyLeagueStatsAd');
+					return;
+				}
+
 				for (let [k, table] of [...ratingsTables].entries()) {
 
 					switch (k) {
@@ -197,7 +222,8 @@ Foxtrick.modules.CopyBBAd = {
 			}
 
 			catch (e) {
-				Foxtrick.log('CopyTableAd', e);
+				Foxtrick.log('CopyLeagueStatsAd', e);
+				module.showError(doc, 'CopyLeagueStatsAd');
 			}
 		};
 
@@ -213,15 +239,12 @@ Foxtrick.modules.CopyBBAd = {
 				let item = doc.createElement('li');
 				let link = doc.createElement('span');
 				Foxtrick.onClick(link, () => copyLeagueStatsAd(version));
-				link.setAttribute('teams', version);
 				link.textContent = Foxtrick.L10n.getString('CopyLeagueStatsAd.' + version);
 				item.appendChild(link);
 				list.appendChild(item);
 			}
 			button.appendChild(list);
 		}
-
-		// which stats should be copied
 	},
 
 	/** @param {document} doc */
@@ -239,9 +262,10 @@ Foxtrick.modules.CopyBBAd = {
 	/** @type {Listener<HTMLAnchorElement, MouseEvent>} */
 	// eslint-disable-next-line complexity
 	copyFinancesAd: function(ev) {
-		try {
-			var doc = this.ownerDocument;
+		const module = Foxtrick.modules.CopyBBAd;
+		const doc = this.ownerDocument;
 
+		try {
 			let mainBody = doc.getElementById('mainBody');
 			let financesTable = mainBody.querySelector('table');
 
@@ -284,6 +308,7 @@ Foxtrick.modules.CopyBBAd = {
 		}
 		catch (e) {
 			Foxtrick.log('CopyFinancesAd', e);
+			module.showError(doc, 'CopyFinancesAd');
 		}
 	},
 };
