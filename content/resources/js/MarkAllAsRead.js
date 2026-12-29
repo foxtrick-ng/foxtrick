@@ -9,7 +9,8 @@
 	markAll.addEventListener('click', function() {
 		if (this.dataset.reload) {
 			// a full postback is handled by the module's run() on the next page load
-			var url = location.href;
+			// (without the hash: replacing a URL with itself only scrolls if it has one)
+			var url = location.href.split('#')[0];
 			sessionStorage.setItem(RELOAD_KEY, url);
 
 			// a partial (async) postback does not load a new page

@@ -33,6 +33,16 @@ Foxtrick.modules['MarkAllAsRead'] = {
 		if (threads.length == 0)
 			return; // no threads!
 
+		var myForums = doc.getElementById('myForums');
+		if (!myForums)
+			return;
+
+		var target = Foxtrick.util.layout.isStandard(doc) ?
+			myForums.querySelector('.forumTabs') :
+			myForums.previousElementSibling;
+		if (!target)
+			return;
+
 		var threadLinks = doc.querySelectorAll('.threadItem .url a, .threadItem .urlShort a');
 		var threadIds = Foxtrick.map(function(n) {
 			return Foxtrick.getUrlParam(n.href, 't');
@@ -50,10 +60,6 @@ Foxtrick.modules['MarkAllAsRead'] = {
 
 		container = Foxtrick.makeFeaturedElement(container, this);
 
-		if (Foxtrick.util.layout.isStandard(doc))
-			var target = doc.getElementById('myForums').getElementsByClassName('forumTabs')[0];
-		else
-			var target = doc.getElementById('myForums').previousSibling;
 		target.appendChild(container);
 		Foxtrick.util.inject.jsLink(doc, Foxtrick.InternalPath + 'resources/js/MarkAllAsRead.js');
 	}
