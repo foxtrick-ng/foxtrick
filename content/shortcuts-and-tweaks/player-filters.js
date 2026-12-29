@@ -82,6 +82,7 @@ Foxtrick.modules['PlayerFilters'] = {
 		const STORAGE_KEY = 'ft-player-filters';
 		const STORAGE_MAX_AGE = 60 * 1000; // enough for a page reload
 		const INPUT_DELAY = 250;
+		const ERROR_NOTE_ID = 'ft-player-filters-error';
 
 		/* eslint-disable no-magic-numbers */
 		const NO_SPECIALTY = 0;
@@ -131,7 +132,7 @@ Foxtrick.modules['PlayerFilters'] = {
 			Players.isOwn(doc) && Players.isRegular(doc);
 
 		/**
-		 * bot status by team ID, filled on demand
+		 * bot status by team ID, filled on demand, null = could not be fetched
 		 * @type {Map<number, boolean>}
 		 */
 		let bots = new Map();
@@ -145,7 +146,7 @@ Foxtrick.modules['PlayerFilters'] = {
 		 * @prop {string}  l10n
 		 * @prop {boolean} available
 		 * @prop {boolean} [lazy] whether data needs to be fetched first
-		 * @prop {(player: Player) => boolean} test
+		 * @prop {(player: Player) => boolean} test null = unknown, player is not filtered
 		 */
 		/** @type {PlayerStatusFilter[]} */
 		let statusFilters = [
@@ -184,7 +185,10 @@ Foxtrick.modules['PlayerFilters'] = {
 				l10n: 'TeamStats.ActivePlayers',
 				available: Players.isOldies(doc) && Foxtrick.util.api.authorized(),
 				lazy: true,
-				test: p => bots.get(p.currentClubId) === false,
+				test: (p) => {
+					let isBot = bots.get(p.currentClubId);
+					return isBot === null ? null : isBot === false;
+				},
 			},
 		].filter(f => f.available);
 
@@ -314,7 +318,11 @@ Foxtrick.modules['PlayerFilters'] = {
 				return false;
 
 			for (let { name, test } of statusFilters) {
-				if (name in state.status && test(player) !== state.status[name])
+				if (!(name in state.status))
+					continue;
+
+				let result = test(player);
+				if (result !== null && result !== state.status[name])
 					return false;
 			}
 
@@ -509,7 +517,7 @@ Foxtrick.modules['PlayerFilters'] = {
 		 * @return {number}              visible player count
 		 */
 		const updatePlayerList = (players, pList) => {
-			const ATTACHED = ['borderSeparator', 'separator', 'youthnotes'];
+			const ATTACHED = ['borderSeparator', 'separator'];
 
 			for (let el of pList.querySelectorAll(':scope > .ft-pf-face'))
 				el.remove();
@@ -684,6 +692,10 @@ Foxtrick.modules['PlayerFilters'] = {
 				return false;
 
 			isFetchingBots = true;
+			let oldNote = doc.getElementById(ERROR_NOTE_ID);
+			if (oldNote)
+				oldNote.remove();
+
 			let loading = Foxtrick.util.note.createLoading(doc);
 			bar.appendChild(loading);
 
@@ -694,23 +706,65 @@ Foxtrick.modules['PlayerFilters'] = {
 			let opts = { cache: 'session' };
 			Foxtrick.util.api.batchRetrieve(doc, batchArgs, opts,
 			                                Foxtrick.preventChange(doc, (xmls, errors) => {
+				let failure = '';
 				for (let [i, id] of teamIds.entries()) {
 					let xml = xmls && xmls[i];
 					let errorText = errors && errors[i];
 					if (!xml || errorText) {
 						Foxtrick.log('No XML in batchRetrieve', batchArgs[i], errorText);
-						bots.set(id, null); // unknown, don't ask again
+						bots.set(id, null); // don't ask again until user does
+						failure = failure || errorText || l10n('api.failure');
 						continue;
 					}
 					bots.set(id, !!xml.bool('IsBot'));
 				}
 				isFetchingBots = false;
 				loading.remove();
+				if (failure)
+					Foxtrick.util.note.add(doc, failure, ERROR_NOTE_ID, { to: bar });
+
 				// eslint-disable-next-line no-use-before-define
 				apply();
 			}));
 
 			return true;
+		};
+
+		/**
+		 * Allow bot status that could not be fetched to be requested again
+		 */
+		const forgetFailedBots = () => {
+			for (let [id, isBot] of bots) {
+				if (isBot === null)
+					bots.delete(id);
+			}
+		};
+
+		let headingCount = playerList.length;
+
+		/**
+		 * Update player count in the page heading.
+		 *
+		 * Only a separate number equal to the current count is replaced,
+		 * the heading may contain other numbers, e. g. U21
+		 *
+		 * @param {number} count
+		 */
+		const updateHeading = (count) => {
+			let h1 = doc.querySelector('#mainBody h1');
+			if (!h1)
+				return;
+
+			let re = new RegExp(`(^|[^\\p{L}\\d-])${headingCount}(?![\\p{L}\\d])`, 'u');
+			let walker = doc.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
+			while (walker.nextNode()) {
+				let node = walker.currentNode;
+				if (re.test(node.nodeValue)) {
+					node.nodeValue = node.nodeValue.replace(re, (_, before) => before + count);
+					headingCount = count;
+					return;
+				}
+			}
 		};
 
 		let isPageChanged = false;
@@ -749,10 +803,7 @@ Foxtrick.modules['PlayerFilters'] = {
 			let counter = bar.querySelector('.ft-pf-count');
 			counter.textContent = activeCount ? `${count} / ${playerList.length}` : '';
 
-			let h1 = doc.querySelector('#mainBody h1');
-			if (h1)
-				h1.textContent = h1.textContent.replace(/\d+/, String(count));
-
+			updateHeading(count);
 			updateSkillTables(players);
 
 			// not using run() because it waits for YouthSkills on own youth players page
@@ -995,14 +1046,10 @@ Foxtrick.modules['PlayerFilters'] = {
 			let isLegacy = Foxtrick.Pages.All.isLegacy(doc);
 
 			for (let number of SPECIALTIES) {
-				let count = playerList.filter(p => getSpecialty(p) === number).length;
 				let button = createButton('ft-pf-option ft-pf-specialty', '', () => {
 					toggleValue(state.specialties, number);
 					apply();
 				});
-				button.title = `${getSpecialtyName(number)} (${count})`;
-				button.setAttribute('aria-label', button.title);
-
 				if (!isLegacy) {
 					// HT icon font
 					let icon = create('i', `icon-speciality-${number}`); // HT-TYPO
@@ -1020,6 +1067,11 @@ Foxtrick.modules['PlayerFilters'] = {
 				}
 				options.appendChild(button);
 				refreshers.push(() => {
+					// players may be added to the skill table later
+					let players = [...getAllPlayers().values()];
+					let count = players.filter(p => getSpecialty(p) === number).length;
+					button.title = `${getSpecialtyName(number)} (${count})`;
+					button.setAttribute('aria-label', button.title);
 					refreshOption(button, state.specialties.includes(number), count);
 				});
 			}
@@ -1041,6 +1093,9 @@ Foxtrick.modules['PlayerFilters'] = {
 				let values = [['Filters.all', void 0], ['Filters.yes', true], ['Filters.no', false]];
 				for (let [valueKey, value] of values) {
 					let button = createButton('ft-pf-option', l10n(valueKey), () => {
+						if (lazy)
+							forgetFailedBots();
+
 						if (typeof value === 'undefined')
 							delete state.status[name];
 						else
@@ -1048,14 +1103,17 @@ Foxtrick.modules['PlayerFilters'] = {
 						apply();
 					});
 
-					/** @type {number} */
-					let count;
-					if (typeof value !== 'undefined' && !lazy) {
-						count = playerList.filter(p => test(p) === value).length;
-						button.title = `${l10n(key)}: ${l10n(valueKey)} (${count})`;
-					}
 					choice.appendChild(button);
-					refreshers.push(() => refreshOption(button, state.status[name] === value, count));
+					refreshers.push(() => {
+						/** @type {number} */
+						let count;
+						if (typeof value !== 'undefined' && !lazy) {
+							let players = [...getAllPlayers().values()];
+							count = players.filter(p => test(p) === value).length;
+							button.title = `${l10n(key)}: ${l10n(valueKey)} (${count})`;
+						}
+						refreshOption(button, state.status[name] === value, count);
+					});
 				}
 			}
 			return section;
@@ -1313,10 +1371,7 @@ Foxtrick.modules['PlayerFilters'] = {
 		apply();
 
 		module.BARS.set(doc, {
-			reapply: () => {
-				if (isPageChanged)
-					apply();
-			},
+			reapply: apply,
 			setFilter: (name) => {
 				const SPECIALTY_PREFIX = 'specialty-';
 				if (name.startsWith(SPECIALTY_PREFIX)) {
