@@ -216,6 +216,7 @@ Foxtrick.Pages.Players.getPlayerNodes = function(doc, include) {
  * @prop {boolean} [isNT]
  * @prop {boolean} [includeMatchInfo]
  * @prop {boolean} [currentSquad]
+ * @prop {boolean} [oldies] former players (viewOldies), also with currentSquad
  * @prop {boolean} [refresh]
  */
 
@@ -405,13 +406,14 @@ Foxtrick.Pages.Players.getPlayerNodes = function(doc, include) {
  * CHPP needs a callback and options.
  * If callback is not provided, only HTML is parsed.
  *
- * Options is {teamId, isYouth, isNT, includeMatchInfo, currentSquad, refresh}
+ * Options is {teamId, isYouth, isNT, includeMatchInfo, currentSquad, oldies, refresh}
  *
  * First 3 are detected automatically from URL if possible.
  * includeMatchInfo adds last match data.
  * currentSquad is needed to fetch current player list (possibly from non-players page).
  * HTML parsing and oldies page detection are bypassed in this case.
  * It also limits NT player list for supporters.
+ * oldies fetches former players (viewOldies) of a senior team.
  *
  * Refresh invalidates cache before fetching.
  *
@@ -485,7 +487,10 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 			args.push(['version', '2.4']);
 			args.push(['teamId', teamId]);
 
-			if (!options || !options.currentSquad) {
+			if (options && options.oldies) {
+				args.push(['actionType', 'viewOldies']);
+			}
+			else if (!options || !options.currentSquad) {
 				if (Foxtrick.Pages.Players.isOldies(doc))
 					args.push(['actionType', 'viewOldies']);
 				else if (Foxtrick.Pages.Players.isCoaches(doc))

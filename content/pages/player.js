@@ -1122,18 +1122,12 @@ Foxtrick.Pages.Player.wasFired = function(doc) {
  * @param  {function(Player):void} callback function(object)
  */
 Foxtrick.Pages.Player.getPlayer = function(doc, playerId, callback) {
-	if (Foxtrick.Pages.Player.wasFired(doc))
-		return;
-
 	const MAX_CARDS = 3;
 
 	/** @type {CHPPParams} */
 	var args = [
 		['file', 'playerdetails'],
-
-		// README: version 2.5 is used in current transfers, but with specific deadlines
-		// otherwise few gains are obtained by upgrading, new fields are commented below
-		['version', '2.1'],
+		['version', '3.3'],
 		['playerId', playerId],
 	];
 	Foxtrick.util.api.retrieve(doc, args, { cache: 'session' }, (xml, errorText) => {
@@ -1300,6 +1294,11 @@ Foxtrick.Pages.Player.getPlayer = function(doc, playerId, callback) {
 
 			player.specialtyNumber = xml.num('Specialty');
 			player.specialty = Foxtrick.L10n.getSpecialtyFromNumber(player.specialtyNumber);
+
+			// TeamID also appears in MotherClub and BidderTeam
+			let owningTeam = xml.node('OwningTeam');
+			if (owningTeam)
+				player.currentClubId = xml.num('TeamID', owningTeam);
 
 			// README: version=2.2
 			// player.joinedSince = xml.time('ArrivalDate');
