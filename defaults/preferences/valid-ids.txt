@@ -895,6 +895,7 @@ module.TransferDeadline.enabled
 module.TransferSearchFilters.enabled
 module.TransferSearchResultFilters.enabled
 module.YouthPromotes.enabled
+module.YouthPromotions.enabled
 module.YouthSeriesEstimation.enabled
 module.YouthSkillHideUnknown.HideMaximalKeyWord.enabled
 module.YouthSkillHideUnknown.HideUnknown.enabled
