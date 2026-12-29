@@ -44,7 +44,10 @@ Foxtrick.modules.SupportersList = {
 		/** @type {SupporterListType} */
 		var type = 'supporters';
 
-		if (action === 'mysupporters' && supportedBack) {
+		if (action === 'mysupporters') {
+			if (!supportedBack)
+				return;
+
 			// show teams I support on my supporters page:
 			type = 'supported';
 		}
@@ -101,21 +104,22 @@ Foxtrick.modules.SupportersList = {
 			});
 		};
 
-		/**
-		 * @param {string[]} supported
-		 * @param {string[]} supporters
-		 */
-		var run = function(supported, supporters) {
-			if (supported && supported.length && supportedBack)
-				decorate(supported, 'supported');
-			if (supporters && supporters.length && supporterBack)
-				decorate(supporters, 'supporters');
+		var runSupporters = function() {
+			if (!supporterBack)
+				return;
+
+			module.fetch(doc, 'supporters', ids => decorate(ids, 'supporters'));
 		};
 
-		module.fetch(doc, 'supported', function(supported) {
-			module.fetch(doc, 'supporters', function(supporters) {
-				run(supported, supporters);
-			});
+		if (!supportedBack) {
+			runSupporters();
+			return;
+		}
+
+		// one after another to keep the icon order
+		module.fetch(doc, 'supported', function(ids) {
+			decorate(ids, 'supported');
+			runSupporters();
 		});
 	},
 
@@ -172,6 +176,8 @@ Foxtrick.modules.SupportersList = {
 	},
 
 	/**
+	 * Fetch team IDs. The callback is always called, with an empty list on failure.
+	 *
 	 * @param {document} doc
 	 * @param {SupporterListType} type
 	 * @param {function(string[]):void} callback
@@ -202,11 +208,14 @@ Foxtrick.modules.SupportersList = {
 		Foxtrick.util.api.retrieve(doc, args, { cache: 'session' }, (xml, errorText) => {
 			if (!xml || errorText) {
 				Foxtrick.log(errorText);
+				callback(ids);
 				return;
 			}
 			var sup = xml.getElementsByTagName(tag)[0];
-			if (typeof sup === 'undefined')
+			if (typeof sup === 'undefined') {
+				callback(ids);
 				return;
+			}
 
 			var all = sup.getElementsByTagName('TeamId');
 			for (let id of all)
