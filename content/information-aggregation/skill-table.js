@@ -157,27 +157,15 @@ Foxtrick.modules.SkillTable = {
 		};
 
 		/**
+		 * @param  {Player[]} players
 		 * @return {{last: number, second: number}}
 		 */
-		var getLastMatchDates = function() {
-
+		var getLastMatchDates = function(players) {
 			/**
-			 * @param  {Element} playerInfo
+			 * @param  {Player} player
 			 * @return {number}
 			 */
-			var getMatchDate = function(playerInfo) {
-				let links = playerInfo.querySelectorAll('a');
-				let matchLink = Foxtrick.nth(function(link) {
-					return /matchid/i.test(link.href);
-				}, links);
-				if (matchLink) {
-					let date = Foxtrick.util.time.getDateFromText(matchLink.textContent);
-					return date.getTime();
-				}
-				return 0;
-			};
-
-			let players = doc.querySelectorAll('.playerInfo');
+			var getMatchDate = ({ lastMatchDate }) => lastMatchDate ? lastMatchDate.getTime() : 0;
 
 			// (assumes that if there are less then 3 players at a match date
 			// those were transfers and disregards them)
@@ -199,6 +187,12 @@ Foxtrick.modules.SkillTable = {
 			Foxtrick.Pages.Players.getPlayerList(doc, (oldiesList) => {
 				// then get current squad (last parameter true) into currentSquadList
 				Foxtrick.Pages.Players.getPlayerList(doc, (currentSquadList) => {
+					if (!currentSquadList.length) {
+						// failed to load, let the user try again
+						let link = doc.getElementById('skilltable_addHomegrownId');
+						Foxtrick.removeClass(link, 'hidden');
+					}
+
 					// filter, concat with oldies and display
 					let grownSquad = Foxtrick.filter(n => !!n.motherClubBonus, currentSquadList);
 					let fullList = oldiesList.concat(grownSquad);
@@ -215,7 +209,7 @@ Foxtrick.modules.SkillTable = {
 			var tableDiv;
 
 			/** @type {{last: number, second: number}} */
-			var lastMatches;
+			var lastMatches = { last: 0, second: 0 };
 
 			/** @type {SkillTableType} */
 			var fullType;
@@ -368,6 +362,17 @@ Foxtrick.modules.SkillTable = {
 			/* eslint-enable object-property-newline */
 
 			/**
+			 * Unambiguous date format, recognized by spreadsheets in any language
+			 *
+			 * @param  {Date}    date
+			 * @param  {boolean} [showTime]
+			 * @return {string}
+			 */
+			var buildSheetDate = function(date, showTime = false) {
+				return Foxtrick.util.time.buildDate(date, { format: 'YYYY-mm-dd HH:MM:SS', showTime });
+			};
+
+			/**
 			 * functions used to attach data to table cell
 			 * should not touch table row: needs to handle split table
 			 *
@@ -482,6 +487,8 @@ Foxtrick.modules.SkillTable = {
 					const DAYS_IN_SEASON = Foxtrick.util.time.DAYS_IN_SEASON;
 					let index = age.years * DAYS_IN_SEASON + age.days;
 					cell.setAttribute('index', String(index));
+					cell.dataset.sheetValue = String(age.years);
+					cell.dataset.sheetExtra = String(age.days);
 				},
 
 				/**
@@ -572,15 +579,18 @@ Foxtrick.modules.SkillTable = {
 				 */
 				// eslint-disable-next-line complexity
 				skill: function(cell, skill, property) {
+					if (skill === null)
+						return;
+
 					if (typeof skill === 'object') {
 						// in youth team, returned skill is an object
 
 						// First we sort by the max of current and max skill,
-						// (multiplied by 10 since maximum is 9 for youth players)
+						// (multiplied by powers of 10 since maximum is 9 for youth players)
 						// then only the current skill, finally whether it's maxed
 						let maxed = skill.maxed ? 0 : 1;
-						let index = Math.max(skill.current, skill.max) * 10 +
-							skill.current + maxed;
+						let index = Math.max(skill.current, skill.max) * 100 +
+							skill.current * 10 + maxed;
 
 						cell.setAttribute('index', String(index));
 						if (skill.maxed)
@@ -589,6 +599,8 @@ Foxtrick.modules.SkillTable = {
 						let current = skill.current || '-';
 						let max = skill.max || '-';
 						cell.textContent = current + '/' + max;
+						cell.dataset.sheetValue = String(skill.current || '');
+						cell.dataset.sheetExtra = String(skill.max || '');
 
 						if (skill.top3)
 							Foxtrick.addClass(cell, 'ft-hy-top3-skill');
@@ -663,6 +675,7 @@ Foxtrick.modules.SkillTable = {
 					}
 					else {
 						cell.textContent = '–';
+						cell.dataset.sheetValue = '';
 						cell.title = Foxtrick.L10n.getString('StaminaPrediction.na');
 						cell.setAttribute('index', '0');
 					}
@@ -687,10 +700,13 @@ Foxtrick.modules.SkillTable = {
 				 */
 				lastMatch: function(cell, p) {
 					let last = p.lastMatch;
-					if (last) {
-						let matchDay = p.lastMatchDate.getTime();
+					if (last)
 						cell.appendChild(last);
+
+					if (last && p.lastMatchDate) {
+						let matchDay = p.lastMatchDate.getTime();
 						cell.setAttribute('index', String(matchDay));
+						cell.dataset.sheetValue = buildSheetDate(p.lastMatchDate);
 
 						if (matchDay == lastMatches.last)
 							Foxtrick.addClass(cell, 'latest-match');
@@ -755,6 +771,7 @@ Foxtrick.modules.SkillTable = {
 				 */
 				dateDiff: async function(cell, deadline) {
 					const MSEC = Foxtrick.util.time.MSECS_IN_SEC;
+					cell.dataset.sheetValue = buildSheetDate(deadline);
 					let htDate = Foxtrick.util.time.getHTDate(doc);
 					if (!htDate)
 						return;
@@ -786,6 +803,7 @@ Foxtrick.modules.SkillTable = {
 					let clone = Foxtrick.cloneElement(deadline, true);
 					let index = date.getTime();
 					clone.setAttribute('index', String(index));
+					clone.dataset.sheetValue = buildSheetDate(date, true);
 					cell.parentNode.replaceChild(clone, cell);
 				},
 
@@ -794,7 +812,7 @@ Foxtrick.modules.SkillTable = {
 				 * @param {number} num
 				 */
 				formatNum: function(cell, num) {
-					cell.className = 'formatted-num';
+					Foxtrick.addClass(cell, 'formatted-num');
 					cell.textContent = Foxtrick.formatNumber(num, '\u00a0');
 					cell.setAttribute('index', String(num));
 				},
@@ -1020,7 +1038,7 @@ Foxtrick.modules.SkillTable = {
 						th.dataset.sortAsc = Number(sortAsc).toString();
 					}
 
-					let modifierPressed = ev.ctrlKey && lastSortColumnIdx;
+					let modifierPressed = ev.ctrlKey && !Number.isNaN(lastSortColumnIdx);
 					if (!modifierPressed) {
 						table.dataset.lastSortColumnIdx = String(sortColumnIdx);
 						if (tableOther)
@@ -1203,11 +1221,11 @@ Foxtrick.modules.SkillTable = {
 							return;
 
 						let th = doc.createElement('th');
+						th.dataset.column = column.name;
 						th.dataset.sortAsString = Number(!!column.sortAsString).toString();
 						th.dataset.sortAsc = Number(!!column.sortAsc).toString();
-						Foxtrick.onClick(th, sortClick);
-
 						renderTH(th, column);
+						Foxtrick.onClick(th, sortClick); // wraps cell contents
 
 						tr.appendChild(th);
 					};
@@ -1234,10 +1252,9 @@ Foxtrick.modules.SkillTable = {
 							if (listener) {
 								cell.dataset.listener = listener;
 								Foxtrick.addClass(cell, 'ft-skilltable_cellBtn');
-								Foxtrick.clickTarget(cell);
 							}
 
-							if (title)
+							if (title && player[title])
 								cell.title = player[title];
 
 							if (properties) {
@@ -1255,6 +1272,10 @@ Foxtrick.modules.SkillTable = {
 								else
 									cell.textContent = String(value);
 							}
+
+							// wraps cell contents
+							if (listener)
+								Foxtrick.clickTarget(cell);
 						};
 
 						row = doc.createElement('tr');
@@ -1301,7 +1322,8 @@ Foxtrick.modules.SkillTable = {
 
 						tbody.appendChild(row);
 
-						columns.forEach(addCell);
+						for (let column of columns)
+							addCell(column).catch(Foxtrick.catch(module));
 					};
 
 					thead = doc.createElement('thead');
@@ -1355,7 +1377,7 @@ Foxtrick.modules.SkillTable = {
 
 				// first determine lastMatchday
 				if (type != 'transfer' && subType != 'nt' && subType != 'oldiesCoach')
-					lastMatches = getLastMatchDates();
+					lastMatches = getLastMatchDates(players);
 
 				checkAvailableColumns();
 
@@ -1380,6 +1402,10 @@ Foxtrick.modules.SkillTable = {
 			}
 			catch (e) {
 				Foxtrick.log(e);
+
+				let loading = doc.querySelector('.ft_skilltable_wrapper .ft-note');
+				if (loading)
+					loading.remove();
 			}
 		};
 
@@ -1485,7 +1511,8 @@ Foxtrick.modules.SkillTable = {
 						// hide the objects
 						Foxtrick.removeClass(links, 'customizing');
 						Foxtrick.addClass(links, 'hidden');
-						Foxtrick.addClass(customizeTable, 'hidden');
+						if (customizeTable)
+							Foxtrick.addClass(customizeTable, 'hidden');
 						Foxtrick.addClass(container, 'hidden');
 					}
 				}
@@ -1493,6 +1520,11 @@ Foxtrick.modules.SkillTable = {
 					Foxtrick.log(e);
 				}
 			};
+
+			// columns that only have a button or an icon link, there is nothing to copy
+			const ICON_COLUMNS = [
+				'SkillTableHide', 'TransferCompare', 'PerformanceHistory', 'HyLink',
+			];
 
 			/** @type {Listener<HTMLAnchorElement, MouseEvent>} */
 			var copyTable = function() {
@@ -1539,17 +1571,33 @@ Foxtrick.modules.SkillTable = {
 				var parseTables = function(tableLeft, tableRight) {
 					/**
 					 * @param  {HTMLTableCellElement} cell
+					 * @param  {string} column
 					 * @return {string}
 					 */
-					var parseCell = function(cell) {
+					var parseCell = function(cell, column) {
 						let cellName = cell.tagName.toLowerCase();
 						let cellContent = getNode(cell);
 						if (Foxtrick.hasClass(cell, 'maxed'))
 							cellContent = '[b]' + cellContent + '[/b]';
 						else if (Foxtrick.hasClass(cell, 'formatted-num'))
-							cellContent = String(Foxtrick.trimnum(cellContent));
+							cellContent = cellContent.replace(/\s/g, ''); // keep decimals
+						else if (column == 'Specialty' && cellName == 'td')
+							cellContent = cell.getAttribute('index') || ''; // no tooltip text
 
 						return `[${cellName}]${cellContent}[/${cellName}]`;
+					};
+
+					/**
+					 * @param  {HTMLTableElement} table
+					 * @param  {number} rowIdx
+					 * @return {string}
+					 */
+					var parseRow = function(table, rowIdx) {
+						let headers = table.rows[0].cells;
+						return Foxtrick.map(function(cell, col) {
+							let { column } = headers[col].dataset;
+							return ICON_COLUMNS.includes(column) ? '' : parseCell(cell, column);
+						}, table.rows[rowIdx].cells).join('');
 					};
 
 					let rowText = Foxtrick.map(function(rowLeft, i) {
@@ -1557,12 +1605,10 @@ Foxtrick.modules.SkillTable = {
 							return '';
 
 						let ret = '[tr]';
-						ret += Foxtrick.map(parseCell, rowLeft.cells).join('');
+						ret += parseRow(tableLeft, i);
 
-						if (tableRight) {
-							let rowRight = tableRight.rows[i];
-							ret += Foxtrick.map(parseCell, rowRight.cells).join('');
-						}
+						if (tableRight)
+							ret += parseRow(tableRight, i);
 
 						ret += '[/tr]';
 						return ret;
@@ -1574,10 +1620,170 @@ Foxtrick.modules.SkillTable = {
 
 				/** @type {NodeListOf<HTMLTableElement>} */
 				let [left, right] = doc.querySelectorAll('.ft_skilltable');
+				if (!left) // still loading
+					return;
+
 				let copyStr = parseTables(left, right);
 				Foxtrick.copy(doc, copyStr);
 
 				let target = left.parentElement.parentElement;
+				Foxtrick.util.note.add(doc, COPIED, 'ft-skilltable-copy-note', { at: target });
+			};
+
+			/**
+			 * Copy visible rows as tab-separated text for pasting into a spreadsheet.
+			 *
+			 * Values that spreadsheets would misread as dates (age, youth skills)
+			 * are split into two columns.
+			 */
+			var copyForSpreadsheet = function() {
+				const COPIED = Foxtrick.L10n.getString('copy.skilltable.copied');
+
+				// spreadsheets expect the decimal separator of the user's language
+				const DECIMAL_SEPARATOR = (1.5).toLocaleString().includes(',') ? ',' : '.';
+
+				// player ID is always added as the first column
+				const SKIPPED_COLUMNS = ['PlayerId', ...ICON_COLUMNS];
+
+				// position ratings, these can have the same name as skills, e.g. Keeper
+				const POSITION_COLUMN_RE = /^[a-z]+Position$/;
+
+				/**
+				 * get the text of a node, using the alt attribute for images
+				 *
+				 * @param  {Node} n
+				 * @return {string}
+				 */
+				var getText = function(n) {
+					if (n.nodeName == 'IMG')
+						return /** @type {HTMLImageElement} */ (n).alt;
+
+					if (n.hasChildNodes())
+						return Foxtrick.map(getText, n.childNodes).join(' ');
+
+					return n.textContent;
+				};
+
+				/**
+				 * @param  {string} text
+				 * @return {string}
+				 */
+				var formatValue = function(text) {
+					// tabs and new lines would break the table
+					let value = text.replace(/\s+/g, ' ').trim();
+					if (/^-?\d+(\.\d+)?$/.test(value))
+						return value.replace('.', DECIMAL_SEPARATOR);
+
+					// prevent text (e.g. owner notes) from being run as a formula
+					if (/^[=+@-]./.test(value))
+						return `'${value}`;
+
+					return value;
+				};
+
+				/**
+				 * @param  {HTMLTableCellElement} cell
+				 * @param  {string} column
+				 * @return {string}
+				 */
+				var getCellValue = function(cell, column) {
+					if ('sheetValue' in cell.dataset)
+						return cell.dataset.sheetValue;
+
+					if (column == 'Player') {
+						let link = cell.querySelector('a');
+						if (link)
+							return link.dataset.fullName || link.textContent;
+					}
+					else if (column == 'Nationality' || column == 'Specialty') {
+						// the name without any extra tooltip text
+						return cell.getAttribute('index') || '';
+					}
+					else if (Foxtrick.hasClass(cell, 'formatted-num')) {
+						return cell.textContent.replace(/\s/g, '');
+					}
+
+					return getText(cell);
+				};
+
+				/**
+				 * @param  {string} column
+				 * @return {string}
+				 */
+				var getHeader = function(column) {
+					let name = Foxtrick.L10n.getString(column);
+					if (!POSITION_COLUMN_RE.test(column))
+						return name;
+
+					let position =
+						Foxtrick.L10n.getString('module.PlayerPositionsEvaluations.position');
+					return `${name} (${position})`;
+				};
+
+				/**
+				 * @param  {string} column
+				 * @return {string}
+				 */
+				var getExtraHeader = function(column) {
+					let name = Foxtrick.L10n.getString(column);
+					if (column == 'Age')
+						return `${name} (${Foxtrick.L10n.getString('Filters.days')})`;
+
+					return Foxtrick.L10n.getString('copy.spreadsheet.max').replace('%s', name);
+				};
+
+				/** @type {NodeListOf<HTMLTableElement>} */
+				let tables = doc.querySelectorAll('.ft_skilltable');
+				let [first] = tables;
+				if (!first) // still loading
+					return;
+
+				let rowCount = first.rows.length;
+
+				let header = [Foxtrick.L10n.getString('PlayerId')];
+
+				/** @type {string[][]} */
+				let lines = [header];
+
+				/** @type {Map<number, string[]>} */
+				let lineByRow = new Map();
+				for (let i = 1; i < rowCount; i++) {
+					let row = first.rows[i];
+					if (Foxtrick.hasClass(row, 'hidden'))
+						continue;
+
+					let line = [row.getAttribute('playerid')];
+					lineByRow.set(i, line);
+					lines.push(line);
+				}
+
+				// there are two tables with the same rows if key columns are frozen
+				for (let table of tables) {
+					Foxtrick.forEach(function(th, col) {
+						let { column } = th.dataset;
+						if (SKIPPED_COLUMNS.includes(column))
+							return;
+
+						let hasExtra = Foxtrick.any(function(row) {
+							return 'sheetExtra' in row.cells[col].dataset;
+						}, table.rows);
+
+						header.push(formatValue(getHeader(column)));
+						if (hasExtra)
+							header.push(formatValue(getExtraHeader(column)));
+
+						for (let [i, line] of lineByRow) {
+							let cell = table.rows[i].cells[col];
+							line.push(formatValue(getCellValue(cell, column)));
+							if (hasExtra)
+								line.push(formatValue(cell.dataset.sheetExtra || ''));
+						}
+					}, table.rows[0].cells);
+				}
+
+				Foxtrick.copy(doc, lines.map(line => line.join('\t')).join('\n'));
+
+				let target = first.parentElement.parentElement;
 				Foxtrick.util.note.add(doc, COPIED, 'ft-skilltable-copy-note', { at: target });
 			};
 
@@ -1589,12 +1795,31 @@ Foxtrick.modules.SkillTable = {
 				Foxtrick.addClass(links, 'hidden');
 
 				{
-					// links: copy
-					let copy = doc.createElement('a');
-					copy.className = 'customize_item secondary';
-					copy.textContent = Foxtrick.L10n.getString('button.copy');
-					copy.title = Foxtrick.L10n.getString('copy.skilltable.title');
-					Foxtrick.onClick(copy, copyTable);
+					// links: copy menu
+					let copy = doc.createElement('div');
+					copy.className = 'customize_item secondary ft-pop-up-container';
+					Foxtrick.addImage(doc, copy, {
+						src: Foxtrick.InternalPath + 'resources/img/copy/copyNormal_s.png',
+						alt: Foxtrick.L10n.getString('button.copy'),
+					});
+
+					let list = doc.createElement('ul');
+					list.className = 'ft-pop right';
+
+					/** @type {[string, () => void][]} */
+					let items = [
+						['copy.ht-ml', copyTable],
+						['copy.spreadsheet', copyForSpreadsheet],
+					];
+					for (let [key, listener] of items) {
+						let item = doc.createElement('li');
+						let link = doc.createElement('span');
+						link.textContent = Foxtrick.L10n.getString(key);
+						Foxtrick.onClick(link, listener);
+						item.appendChild(link);
+						list.appendChild(item);
+					}
+					copy.appendChild(list);
 					links.appendChild(copy);
 				}
 
@@ -1606,10 +1831,12 @@ Foxtrick.modules.SkillTable = {
 					Foxtrick.onClick(customize, function() {
 						// eslint-disable-next-line no-invalid-this
 						let doc = this.ownerDocument;
+						let customizeTable = doc.querySelector('.ft_skilltable_customizetable');
+						if (!customizeTable) // still loading
+							return;
+
 						let links = doc.querySelector('.ft_skilltable_links');
 						Foxtrick.addClass(links, 'customizing');
-
-						let customizeTable = doc.querySelector('.ft_skilltable_customizetable');
 						Foxtrick.removeClass(customizeTable, 'hidden');
 
 						let container = doc.querySelector('.ft_skilltable_container');
@@ -1672,7 +1899,7 @@ Foxtrick.modules.SkillTable = {
 					let check = doc.createElement('input');
 					check.id = 'ft-skilltable-FrozenColumnsCheck';
 					check.type = 'checkbox';
-					check.checked = useFrozen;
+					check.defaultChecked = useFrozen;
 					frozenDiv.appendChild(check);
 
 					let label = doc.createElement('label');
@@ -1691,7 +1918,7 @@ Foxtrick.modules.SkillTable = {
 					let check = doc.createElement('input');
 					check.id = 'ft-skilltable-FullNamesCheck';
 					check.type = 'checkbox';
-					check.checked = useFullNames;
+					check.defaultChecked = useFullNames;
 					fullNameDiv.appendChild(check);
 
 					let label = doc.createElement('label');
@@ -1723,7 +1950,8 @@ Foxtrick.modules.SkillTable = {
 						}
 
 						let tableDiv = doc.getElementById(TABLE_DIV_ID);
-						let inputs = tableDiv.getElementsByTagName('input');
+						/** @type {NodeListOf<HTMLInputElement>} */
+						let inputs = tableDiv.querySelectorAll('.ft_skilltable_customizetable input');
 						let type = fullTypeToString(fullType);
 						Foxtrick.forEach(function(input) {
 							set[`module.SkillTable.${type}.${input.id}`] = input.checked;
@@ -1766,6 +1994,10 @@ Foxtrick.modules.SkillTable = {
 						Foxtrick.removeClass(links, 'customizing');
 						Foxtrick.addClass(table, 'hidden');
 						Foxtrick.removeClass(container, 'hidden');
+
+						// discard unsaved changes
+						for (let input of tableDiv.querySelectorAll('input'))
+							input.checked = input.defaultChecked;
 					});
 					actionDiv.appendChild(cancel);
 				}
