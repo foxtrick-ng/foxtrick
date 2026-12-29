@@ -58,6 +58,7 @@ Foxtrick.modules.ArenaTournaments = {
 	 */
 	addLineupShortcuts: function(doc) {
 		const module = this;
+		const DAYS_AHEAD = 365;
 
 		let mainBody = doc.getElementById('mainBody');
 		if (!mainBody)
@@ -76,6 +77,12 @@ Foxtrick.modules.ArenaTournaments = {
 		if (!isOwnGroup)
 			return;
 
+		// CHPP returns only the next 28 days by default, tournaments last longer;
+		// date without time keeps the cache key stable
+		let lastDate = Foxtrick.util.time.addDaysToDate(new Date(), DAYS_AHEAD);
+		let lastMatchDate =
+			Foxtrick.util.time.buildDate(lastDate, { format: 'YYYY-mm-dd', showTime: false });
+
 		/** @type {CHPPParams} */
 		let args = [
 			['file', 'matches'],
@@ -83,6 +90,7 @@ Foxtrick.modules.ArenaTournaments = {
 			['teamId', ownTeamId],
 			// tournament matches are HTO matches, excluded by default
 			['includeHTO', 'true'],
+			['LastMatchDate', lastMatchDate],
 		];
 		let argStr = JSON.stringify(args);
 
