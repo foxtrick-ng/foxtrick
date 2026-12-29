@@ -15,6 +15,12 @@ Foxtrick.modules.SeriesFlags = {
 	OPTIONS: ['Guestbook', 'Supporters', 'Visitors', 'Tournaments', 'CountryOnly'],
 	NICE: 1, // some conflict with another module. setting NICE +1 solved it
 
+	/**
+	 * Last pending write to storage
+	 * @type {Promise<void>}
+	 */
+	pendingStore: Promise.resolve(),
+
 	/** @param {document} doc */
 	// eslint-disable-next-line complexity
 	run: function(doc) {
@@ -26,10 +32,31 @@ Foxtrick.modules.SeriesFlags = {
 		 * @prop {number} leagueId
 		 * @prop {number} seriesId
 		 * @prop {string} seriesName
+		 * @prop {string} [teamName] manager links only
 		 * @typedef FlagMap
 		 * @prop {Record<number, FlagData>} userId
 		 * @prop {Record<number, FlagData>} teamId
 		 */
+		/**
+		 * Store data for one link.
+		 *
+		 * Writes are queued: every write replaces the whole mapping,
+		 * so parallel ones would overwrite each other.
+		 *
+		 * @param {FlagQArg} type
+		 * @param {number}   id
+		 * @param {FlagData} data
+		 */
+		var storeData = function(type, id, data) {
+			module.pendingStore = module.pendingStore.then(async () => {
+				/** @type {FlagMap} */
+				const map = await Foxtrick.storage.get('seriesFlags') ||
+					{ userId: {}, teamId: {}};
+				map[type][id] = data;
+				await Foxtrick.storage.set('seriesFlags', map);
+			}).catch(Foxtrick.catch('seriesFlags.refresh'));
+		};
+
 		/**
 		 * @param {[FlagQArg, number]} arg
 		 * @param {function(HTMLElement):void}  callback
@@ -48,12 +75,17 @@ Foxtrick.modules.SeriesFlags = {
 				var buildFromData = function(data) {
 					var flag = Foxtrick.createFeaturedElement(doc, module, 'span');
 
-					let { leagueId, seriesId, seriesName } = data;
+					let { leagueId, seriesId, seriesName, teamName } = data;
 
 					if (leagueId) {
 						flag.className = 'ft-series-flag';
 						let country = Foxtrick.util.id.createFlagFromLeagueId(doc, leagueId);
 						flag.appendChild(country);
+
+						if (teamName) {
+							let img = country.querySelector('img');
+							img.title = `${teamName} (${img.alt})`;
+						}
 
 						if (!Foxtrick.Prefs.isModuleOptionEnabled(module, 'CountryOnly') &&
 						    seriesId !== 0) {
@@ -61,6 +93,9 @@ Foxtrick.modules.SeriesFlags = {
 							series.className = 'inner smallText';
 							series.textContent = seriesName;
 							series.href = `/World/Series/?LeagueLevelUnitID=${seriesId}`;
+							if (teamName)
+								series.title = teamName;
+
 							flag.appendChild(series);
 						}
 					}
@@ -77,7 +112,7 @@ Foxtrick.modules.SeriesFlags = {
 				// otherwise we retrieve XML
 				if (typeof section[id] == 'undefined') {
 					/** @type {CHPPParams} */
-					let args = [['file', 'teamdetails']];
+					let args = [['file', 'teamdetails'], ['version', '4.0']];
 					args.push(arg);
 
 					/** @type {CHPPOpts} */
@@ -88,8 +123,6 @@ Foxtrick.modules.SeriesFlags = {
 							return;
 						}
 
-						Foxtrick.stopObserver(doc);
-
 						/** @type {FlagData} */
 						// defaults in case LeagueLevelUnit is missing (eg during quali matches)
 						var data = {
@@ -98,38 +131,30 @@ Foxtrick.modules.SeriesFlags = {
 							seriesId: 0,
 						};
 
-						if (xml.node('LeagueID')) // has a team
-							data.leagueId = xml.num('LeagueID');
+						// all teams of the manager are returned, even when requested by teamId
+						let teams = [...xml.getElementsByTagName('Team')];
+						let team = type === 'teamId' ?
+							teams.find(t => xml.num('TeamID', t) === id) :
+							teams.find(t => xml.bool('IsPrimaryClub', t)) || teams[0];
 
-						// there are can be several LeagueLevelUnitID.
-						// if LeagueLevelUnit is available it's the first
-						// TODO TEST
-						let llu = xml.node('LeagueLevelUnit');
+						if (team) // has a team
+							data.leagueId = xml.num('LeagueID', team);
+
+						// team links already show the name
+						if (team && type === 'userId')
+							data.teamName = xml.text('TeamName', team);
+
+						let llu = team && xml.node('LeagueLevelUnit', team);
 						let lluId = llu && xml.node('LeagueLevelUnitID', llu);
 						if (lluId) {
 							data.seriesId = xml.num('LeagueLevelUnitID', llu);
 							data.seriesName = xml.text('LeagueLevelUnitName', llu);
 						}
 
-						// get newest mapping and store the data, because
-						// it may have changed during the retrieval of XML
-						let done = Foxtrick.storage.get('seriesFlags').then(async (mapping) => {
-							/** @type {FlagMap} */
-							const map = mapping || { userId: {}, teamId: {}};
-							map[type][id] = data;
+						storeData(type, id, data);
 
-							try {
-								await Foxtrick.storage.set('seriesFlags', map);
-							}
-							catch (e) {
-								Foxtrick.catch('seriesFlags.refresh')(e);
-							}
-
-							let flag = buildFromData(Object.assign({}, data));
-							callback(flag); // TODO promisify
-						});
-						Foxtrick.finally(done, () => Foxtrick.startObserver(doc))
-							.catch(Foxtrick.catch('seriesFlags.buildFlag'));
+						let flag = buildFromData(Object.assign({}, data));
+						callback(flag); // TODO promisify
 					});
 
 					return; // TODO promisify
@@ -147,15 +172,20 @@ Foxtrick.modules.SeriesFlags = {
 		var modifyUserLinks = function(links) {
 			for (let a of links) {
 				let id = Foxtrick.util.id.getUserIdFromUrl(a.href);
-				buildFlag(['userId', id], (flag) => {
-					if (Foxtrick.hasClass(a, 'series-flag') ||
-					    Foxtrick.hasClass(a, 'ft-popup-list-link'))
+				if (!id || Foxtrick.hasClass(a, 'series-flag') ||
+				    Foxtrick.hasClass(a, 'ft-popup-list-link'))
+					continue;
+
+				// mark at once, so that later changes on the page skip this link
+				Foxtrick.addClass(a, 'series-flag');
+
+				buildFlag(['userId', id], Foxtrick.preventChange(doc, (flag) => {
+					if (!a.parentNode)
 						return;
 
-					Foxtrick.addClass(a, 'series-flag');
 					a.parentNode.insertBefore(flag, a.nextSibling);
 					a.parentNode.insertBefore(doc.createTextNode(' '), flag);
-				});
+				}));
 			}
 		};
 
@@ -163,15 +193,20 @@ Foxtrick.modules.SeriesFlags = {
 		var modifyTeamLinks = function(links) {
 			for (let a of links) {
 				let id = Foxtrick.util.id.getTeamIdFromUrl(a.href);
-				buildFlag(['teamId', id], (flag) => {
-					if (Foxtrick.hasClass(a, 'series-flag') ||
-					    Foxtrick.hasClass(a, 'ft-popup-list-link'))
+				if (!id || Foxtrick.hasClass(a, 'series-flag') ||
+				    Foxtrick.hasClass(a, 'ft-popup-list-link'))
+					continue;
+
+				// mark at once, so that later changes on the page skip this link
+				Foxtrick.addClass(a, 'series-flag');
+
+				buildFlag(['teamId', id], Foxtrick.preventChange(doc, (flag) => {
+					if (!a.parentNode)
 						return;
 
-					Foxtrick.addClass(a, 'series-flag');
 					Foxtrick.insertAfter(flag, a);
 					Foxtrick.insertBefore(' ', flag);
-				});
+				}));
 			}
 		};
 
@@ -183,9 +218,12 @@ Foxtrick.modules.SeriesFlags = {
 			// add to guest managers
 			let wrapper = Foxtrick.getMBElement(doc, 'upGB');
 
-			/** @type {NodeListOf<HTMLAnchorElement>} */
-			let links = wrapper.querySelectorAll('a[href*="userId="i]:not(.ft-popup-list-link)');
-			modifyUserLinks(links);
+			if (wrapper) {
+				/** @type {NodeListOf<HTMLAnchorElement>} */
+				let links =
+					wrapper.querySelectorAll('a[href*="userId="i]:not(.ft-popup-list-link)');
+				modifyUserLinks(links);
+			}
 		}
 
 		// also add flag to the guestbook entry in teamPage, but we have to skip the own user link
@@ -224,8 +262,7 @@ Foxtrick.modules.SeriesFlags = {
 		let isVisitor = Foxtrick.isPage(doc, ['teamPage', 'series', 'youthSeries', 'federation']);
 		if (isVisitor && Foxtrick.Prefs.isModuleOptionEnabled(module, 'Visitors')) {
 			// add to visitors
-			let sideBar = doc.getElementById('sidebar');
-			let sideBarBoxes = sideBar.querySelectorAll('.sidebarBox');
+			let sideBarBoxes = doc.querySelectorAll('#sidebar .sidebarBox');
 
 			// visitors box is the box with a table
 			let visitorsBoxes = Foxtrick.filter(function(n) {
@@ -243,8 +280,7 @@ Foxtrick.modules.SeriesFlags = {
 			Foxtrick.isPage(doc, ['tournaments', 'tournamentsGroups', 'tournamentsFixtures']);
 		if (isTourney && Foxtrick.Prefs.isModuleOptionEnabled(module, 'Tournaments')) {
 			// add to tournaments table
-			let mainWrapper = doc.getElementById('mainBody');
-			let links = mainWrapper.querySelectorAll('a');
+			let links = doc.querySelectorAll('#mainBody a');
 
 			let teamLinks = Foxtrick.filter(function(n) {
 				return !/matchId=/i.test(n.href) && /teamId=/i.test(n.href) &&
