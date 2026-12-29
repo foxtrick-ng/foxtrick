@@ -199,6 +199,9 @@ Foxtrick.modules.HistoryStats = {
 
 				/** @type {HTMLTableCellElement} */
 				let cell = feedItem.querySelector('td.float_left');
+				if (!cell)
+					return false;
+
 				let clone = Foxtrick.cloneElement(cell, true);
 				let links = clone.querySelectorAll('a');
 
@@ -211,8 +214,8 @@ Foxtrick.modules.HistoryStats = {
 				else if (Foxtrick.any(isLgHist, links)) {
 					Foxtrick.forEach(l => l.remove(), links);
 
-					// README: match 2 digits only to guard against position number
-					let seriesSeason = clone.textContent.match(/\b\d\d\b/);
+					// README: match 2+ digits only to guard against position number
+					let seriesSeason = clone.textContent.match(/\b\d{2,3}\b/);
 					if (seriesSeason) {
 						let thisSeason = seriesSeason.toString();
 						module.Offset[teamId] = season - parseInt(thisSeason, 10);
@@ -227,6 +230,10 @@ Foxtrick.modules.HistoryStats = {
 
 		var teamId = Foxtrick.Pages.All.getTeamId(doc);
 
+		let log = Foxtrick.getMBElement(doc, 'ucOtherEvents_ctl00');
+		if (!log)
+			return;
+
 		// try to get current page number
 		var page = 1;
 		try {
@@ -239,8 +246,6 @@ Foxtrick.modules.HistoryStats = {
 			return;
 
 		module.Pages[teamId].push(page);
-
-		let log = Foxtrick.getMBElement(doc, 'ucOtherEvents_ctl00');
 
 		// get season offset
 		if (!hasSeasonOffset(teamId)) {
@@ -287,13 +292,9 @@ Foxtrick.modules.HistoryStats = {
 
 					// README: should use Foxtrick.util.id.parseSeries
 					// but leagueId is unavailable
-					if (/\./.test(series)) {
-						let [sSplit] = series.split('.');
-						division = Foxtrick.util.id.romantodecimal(sSplit);
-					}
-					else {
-						division = 1;
-					}
+					// no roman numeral = top division, its name may contain a dot
+					let [sSplit] = series.split('.');
+					division = Foxtrick.util.id.romantodecimal(sSplit) || 1;
 				}
 
 				if (isCupHist(link)) {
