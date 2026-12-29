@@ -100,9 +100,11 @@ Foxtrick.modules.ConfirmActions = {
 		const NBSP = String.fromCharCode(NBSP_CODE);
 
 		let sellButton = doc.getElementById(ID.SELL.BUTTON_ID);
-		if (!sellButton)
+		if (!sellButton || sellButton.dataset.ftConfirm)
 			return;
 
+		// change() runs this again: attach a single confirm per button
+		sellButton.dataset.ftConfirm = '1';
 		sellButton = Foxtrick.makeFeaturedElement(sellButton, module);
 
 		/** @type {NoteButton[]} */
@@ -156,7 +158,9 @@ Foxtrick.modules.ConfirmActions = {
 
 				let target = sellButton.parentElement;
 				let id = ID.SELL.CONFIRM_ID;
-				Foxtrick.util.note.add(doc, msgPara, id, { buttons, to: target });
+				// no close button: only Cancel restores the form
+				let opts = { buttons, to: target, closable: false };
+				Foxtrick.util.note.add(doc, msgPara, id, opts);
 				Foxtrick.addClass(sellButton, 'hidden');
 				Foxtrick.addClass(cancelButton, 'hidden');
 
@@ -177,9 +181,11 @@ Foxtrick.modules.ConfirmActions = {
 		const NBSP = String.fromCharCode(NBSP_CODE);
 
 		let bidButton = doc.getElementById(ID.BID.BUTTON_ID);
-		if (!bidButton)
+		if (!bidButton || bidButton.dataset.ftConfirm)
 			return;
 
+		// change() runs this again: attach a single confirm per button
+		bidButton.dataset.ftConfirm = '1';
 		bidButton = Foxtrick.makeFeaturedElement(bidButton, module);
 
 		/** @type {NoteButton[]} */
@@ -232,7 +238,7 @@ Foxtrick.modules.ConfirmActions = {
 			let bidText = ID.BID.TEXT_ID.map(id => doc.querySelector(`#${id}`));
 
 			let confirm = doc.getElementById(ID.BID.CONFIRM_ID);
-			if (bidAlert && (bidText[0] || bidText[1]) && !confirm) {
+			if ((bidText[0] || bidText[1]) && !confirm) {
 				let msgTemplate = Foxtrick.L10n.getString('ConfirmActions.bid');
 				let value = bidText[1] && bidText[1].value ||
 					bidText[0] && bidText[0].value;
@@ -248,9 +254,11 @@ Foxtrick.modules.ConfirmActions = {
 				}
 				msgPara.appendChild(doc.createTextNode(msg));
 
-				let target = bidAlert.querySelector('div');
+				let target = bidAlert && bidAlert.querySelector('div') || bidButton.parentElement;
 				let id = ID.BID.CONFIRM_ID;
-				Foxtrick.util.note.add(doc, msgPara, id, { buttons, to: target });
+				// no close button: only Cancel restores the form
+				let opts = { buttons, to: target, closable: false };
+				Foxtrick.util.note.add(doc, msgPara, id, opts);
 				Foxtrick.addClass(bidButton, 'hidden');
 
 				if (bidText[0])
