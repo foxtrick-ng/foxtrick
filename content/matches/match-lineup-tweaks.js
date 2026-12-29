@@ -26,6 +26,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 	CSS: Foxtrick.InternalPath + 'resources/css/match-lineup-tweaks.css',
 	run: function(doc) {
 		this.showAway = false; // FIXME: remove when FF back-end is changed
+		this.highlightShown = false;
 
 		{
 			let awayId = Foxtrick.Pages.Match.getAwayTeamId(doc);
@@ -88,7 +89,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 		}
 
 		var toggleDiv = Foxtrick.createFeaturedElement(doc, module, 'div');
-		toggleDiv.id = SPLIT_TOGGLE_ID;
+		toggleDiv.id = `${SPLIT_TOGGLE_ID}-div`; // must differ from the checkbox id
 
 		let toggle = doc.createElement('input');
 		toggle.type = 'checkbox';
@@ -235,7 +236,8 @@ Foxtrick.modules.MatchLineupTweaks = {
 				}
 
 				let target = node.getElementsByClassName('ft-indicator-wrapper')[0];
-				target.appendChild(subDiv);
+				if (target)
+					target.appendChild(subDiv);
 			}, playerLinks);
 		};
 
@@ -244,7 +246,13 @@ Foxtrick.modules.MatchLineupTweaks = {
 			let typeCell = row.cells[0];
 			let timeCell = row.cells[2];
 
-			var [time] = timeCell.textContent.match(/\d+/);
+			let timeMatch = timeCell && timeCell.textContent.match(/\d+/);
+			if (!timeMatch) {
+				Foxtrick.log('AddSubInfo: no event minute!', row.textContent);
+				return;
+			}
+
+			var [time] = timeMatch;
 			var type = '';
 
 			let typeImage = typeCell.querySelector('img');
@@ -268,7 +276,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 			}
 
 			if (!type) {
-				Foxtrick.log('AddSubInfo: sub type unsupported!', typeImage.src);
+				Foxtrick.log('AddSubInfo: sub type unsupported!', typeCell.innerHTML);
 				return;
 			}
 
@@ -302,9 +310,9 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 		// add spans if they don't already exist
 		var homeExists = field.querySelector('.ft-match-lineup-tweaks-teamname-home');
-		if (!homeExists) {
+		var homeTeamName = Foxtrick.Pages.Match.getHomeTeamName(doc);
+		if (!homeExists && homeTeamName) {
 			var homeSpan = doc.createElement('span');
-			var homeTeamName = Foxtrick.Pages.Match.getHomeTeamName(doc);
 			homeSpan.textContent = homeTeamName;
 			Foxtrick.addClass(homeSpan, 'ft-match-lineup-tweaks-teamname');
 			Foxtrick.addClass(homeSpan, 'ft-match-lineup-tweaks-teamname-home');
@@ -312,9 +320,9 @@ Foxtrick.modules.MatchLineupTweaks = {
 		}
 
 		var awayExists = field.querySelector('.ft-match-lineup-tweaks-teamname-away');
-		if (!awayExists) {
+		var awayTeamName = Foxtrick.Pages.Match.getAwayTeamName(doc);
+		if (!awayExists && awayTeamName) {
 			var awaySpan = doc.createElement('span');
-			var awayTeamName = Foxtrick.Pages.Match.getAwayTeamName(doc);
 			awaySpan.textContent = awayTeamName;
 			Foxtrick.addClass(awaySpan, 'ft-match-lineup-tweaks-teamname');
 			Foxtrick.addClass(awaySpan, 'ft-match-lineup-tweaks-teamname-away');
@@ -471,7 +479,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 		 * @param {Player}      player
 		 */
 		var addSpecialty = function(node, player) {
-			if (node.getElementsByClassName('ft-specialty').length)
+			if (!node || node.getElementsByClassName('ft-specialty').length)
 				return;
 			if (player && player.specialtyNumber) {
 				var specIdx = player.specialtyNumber;
@@ -611,6 +619,9 @@ Foxtrick.modules.MatchLineupTweaks = {
 					for (let msIdx of missing) {
 						let playerDiv = pLinks[msIdx].parentNode.parentNode;
 						let ftDiv = playerDiv.querySelector('.ft-indicator-wrapper');
+						if (!ftDiv)
+							continue;
+
 						let missingDiv = doc.createElement('div');
 						Foxtrick.addClass(missingDiv, 'ft-playerMissing ft-indicator');
 						Foxtrick.addImage(doc, missingDiv, {
@@ -701,9 +712,12 @@ Foxtrick.modules.MatchLineupTweaks = {
 			if (!player)
 				return false; // id not found
 
+			let shirt = fieldPlayer.querySelector('.sectorShirt');
+			if (!shirt)
+				return true; // nowhere to add
+
 			Foxtrick.addClass(fieldPlayer, 'smallFaceCardBox');
 
-			let shirt = fieldPlayer.querySelector('.sectorShirt');
 			if (Foxtrick.hasClass(shirt, 'ft-smallFaceCard'))
 				return true;
 
@@ -890,8 +904,9 @@ Foxtrick.modules.MatchLineupTweaks = {
 		// @where: 'away' or 'home' ... that's replacing HTs classnames accordingly during lookup
 		var getStaminaAverage = function(doc, where) {
 			var getStaminaFromNode = function(node) {
-				let parent = node.querySelector('.sectorShirt').nextSibling;
-				let child = parent.firstChild;
+				let shirt = node.querySelector('.sectorShirt');
+				let parent = shirt && shirt.nextSibling;
+				let child = parent && parent.firstChild;
 				if (!child) {
 					// probably old match like #177995984
 					return 0;
@@ -903,6 +918,9 @@ Foxtrick.modules.MatchLineupTweaks = {
 			};
 
 			let items = doc.querySelectorAll('.playersField > .playerBox' + where);
+			if (!items.length)
+				return null; // no players, e.g. walkover
+
 			let stamina = 0.0;
 			for (let i of items)
 				stamina += getStaminaFromNode(i);
@@ -910,13 +928,12 @@ Foxtrick.modules.MatchLineupTweaks = {
 			return Math.floor(stamina / items.length);
 		};
 
-		if (!doc.querySelector('.playersField > .playerBoxHome'))
+		var staminaHome = getStaminaAverage(doc, 'Home');
+		var staminaAway = getStaminaAverage(doc, 'Away');
+		if (staminaHome === null && staminaAway === null)
 			return; // we're not ready yet
 
 		var staminaContainer = doc.createDocumentFragment();
-
-		var staminaHome = getStaminaAverage(doc, 'Home');
-		var staminaAway = getStaminaAverage(doc, 'Away');
 
 		var displayHome = Foxtrick.createFeaturedElement(doc, this, 'div');
 		Foxtrick.addClass(displayHome, 'ft-match-lineup-tweaks-stamina-counter');
@@ -937,6 +954,13 @@ Foxtrick.modules.MatchLineupTweaks = {
 		Foxtrick.addClass(displayHome, 'ft-match-lineup-tweaks-stamina-counter-sum-home');
 		Foxtrick.addClass(displayDiff, 'ft-match-lineup-tweaks-stamina-counter-diff');
 		Foxtrick.addClass(displayAway, 'ft-match-lineup-tweaks-stamina-counter-sum-away');
+
+		if (staminaHome === null)
+			displayHome.remove();
+		if (staminaAway === null)
+			displayAway.remove();
+		if (staminaHome === null || staminaAway === null)
+			displayDiff.remove();
 
 		doc.getElementById('playersField').appendChild(staminaContainer);
 	},
@@ -1064,6 +1088,9 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 	// which team to show in split
 	showAway: false, // TODO parameterize
+
+	// whether split already shows the team of the player highlighted by URL
+	highlightShown: false,
 
 	// split lineup into two for home/away
 	/** @param {document} doc */
@@ -1225,6 +1252,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 		if (!matchDate)
 			return;
 
+		let hasNewData = false;
 		let players = module.getPlayersWithStamina(doc, team);
 		Foxtrick.forEach(function(player) {
 			if (!player.stamina)
@@ -1242,11 +1270,13 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 			pData[0] = matchDate.valueOf();
 			pData[1] = player.stamina;
+			hasNewData = true;
 
 		}, players);
 
 		Foxtrick.log('StaminaData:', matchDate, players, data);
-		Foxtrick.Prefs.setString(`StaminaData.${ownId}`, JSON.stringify(data));
+		if (hasNewData)
+			Foxtrick.Prefs.setString(`StaminaData.${ownId}`, JSON.stringify(data));
 	},
 
 	/**
@@ -1469,7 +1499,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 		Foxtrick.forEach(function(playerDiv) {
 			// adjust HT shirt numbers
 			var shirt = playerDiv.querySelector('.sectorShirt');
-			var numSpan = /** @type {HTMLSpanElement} */ (shirt.firstElementChild);
+			var numSpan = /** @type {HTMLSpanElement} */ (shirt && shirt.firstElementChild);
 			if (numSpan && !isNaN(parseInt(numSpan.textContent, 10)))
 				Foxtrick.addClass(numSpan, 'ft-ht-shirt-num');
 
@@ -1478,13 +1508,15 @@ Foxtrick.modules.MatchLineupTweaks = {
 
 			/** @type {HTMLDivElement} */
 			var staminaDiv = playerDiv.querySelector('div.sectorShirt + div > div');
-			if (staminaDiv) {
+			let staminaMatch = staminaDiv && staminaDiv.title.match(/\d+/);
+			if (staminaMatch) {
 				Foxtrick.addClass(staminaDiv, 'ft-staminaDiv');
-				var stamina = parseInt(staminaDiv.title.match(/\d+/)[0], 10);
+				var stamina = parseInt(staminaMatch[0], 10);
 
 				let fatigue = 100 - stamina;
 				let child = /** @type {HTMLElement} */ (staminaDiv.firstElementChild);
-				child.style.height = fatigue + '%';
+				if (child)
+					child.style.height = fatigue + '%';
 
 				var staminaSpan = doc.createElement('span');
 				Foxtrick.addClass(staminaSpan, 'ft-staminaText');
@@ -1517,6 +1549,7 @@ Foxtrick.modules.MatchLineupTweaks = {
 	 * @param {string}   playerId
 	 */
 	highlightPlayer(doc, playerId) {
+		const module = this;
 		let playerQuery = '.playersField > div.playerBoxHome > div > a, ' +
 			'#playersBench > div#playersBenchHome > div.playerBoxHome > div > a,' +
 			'.playersField > div.playerBoxAway > div > a, ' +
@@ -1529,6 +1562,15 @@ Foxtrick.modules.MatchLineupTweaks = {
 		if (link) {
 			let div = link.parentElement.parentElement;
 			Foxtrick.addClass(div, 'ft-highlight-playerDiv-url');
+
+			// show the team of the player in split lineup;
+			// only once: the user may switch teams later
+			if (!module.highlightShown) {
+				module.highlightShown = true;
+				module.showAway = Foxtrick.hasClass(div, 'playerBoxAway');
+				if (doc.getElementById('ft-split-arrow-div'))
+					module.hideOtherTeam(doc);
+			}
 		}
 	},
 
