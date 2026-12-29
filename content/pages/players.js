@@ -1824,7 +1824,7 @@ Foxtrick.Pages.Players.isPropertyInList = function(playerList, property) {
  */
 Foxtrick.Pages.Players.getLastMatchDates = function(players, getMatchDate, playerLimit = 1) {
 	/** @type {Set<number>} */
-	let mDays = new Set(), matchdaysCount = {}, lastMatch = 0, secondLastMatch = 0;
+	let mDays = new Set(), matchdaysCount = {};
 
 	for (let player of Foxtrick.toArray(players)) {
 		let thisMatchday = getMatchDate(player);
@@ -1836,29 +1836,18 @@ Foxtrick.Pages.Players.getLastMatchDates = function(players, getMatchDate, playe
 			matchdaysCount[thisMatchday] = 1;
 	}
 
-	let matchdays = [...mDays].sort();
-	lastMatch = matchdays.slice().pop();
+	let matchdays = [...mDays].sort((a, b) => a - b);
+	let latest = matchdays[matchdays.length - 1];
 
 	const MSECS_IN_WEEK = Foxtrick.util.time.DAYS_IN_WEEK * Foxtrick.util.time.MSECS_IN_DAY;
 
 	matchdays = Foxtrick.filter(function(n) {
 		// delete all older than a week and all with too few players (might be transfers)
-		const lastWeek = lastMatch - MSECS_IN_WEEK;
+		const lastWeek = latest - MSECS_IN_WEEK;
 		return n > lastWeek && matchdaysCount[n] >= playerLimit;
 	}, matchdays);
 
-	if (matchdays.length)
-		lastMatch = matchdays.slice().pop();
-	else
-		lastMatch = 0;
-
-	if (matchdays.length - matchdaysCount[lastMatch] > 1) {
-		// more than one match found
-		secondLastMatch = matchdays[matchdays.length - matchdaysCount[lastMatch] - 1];
-	}
-	else {
-		secondLastMatch = 0;
-	}
-
-	return { last: lastMatch, second: secondLastMatch };
+	// match days are unique here
+	let [last = 0, second = 0] = matchdays.reverse();
+	return { last, second };
 };
