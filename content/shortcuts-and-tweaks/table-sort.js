@@ -17,14 +17,23 @@ Foxtrick.modules.TableSort = {
 		const module = this;
 
 		/**
-		 * parse number, ignoring spaces and enclosing parentheses
+		 * parse number, ignoring spaces, thousands separators and enclosing parentheses
 		 * @param  {string} text
 		 * @return {number}
 		 */
 		var toNum = function(text) {
 			let num = text.replace(/\u202d|&nbsp;|\s+/g, '')
 			              .replace(/^\((.*)\)$/, '$1')
-			              .replace(/,/, '.');
+			              .replace(/^\u2212/, '-');
+
+			// repeated separators mark thousands, a single comma is a decimal one
+			if (/^-?\d{1,3}(,\d{3}){2,}(\.\d+)?$/.test(num))
+				num = num.replace(/,/g, '');
+			else if (/^-?\d{1,3}(\.\d{3}){2,}(,\d+)?$/.test(num))
+				num = num.replace(/\./g, '').replace(/,/, '.');
+			else
+				num = num.replace(/,/, '.');
+
 			return parseFloat(num);
 		};
 
@@ -93,8 +102,12 @@ Foxtrick.modules.TableSort = {
 								break;
 						}
 					}
-					return text;
+					// placeholders for missing values count as empty
+					return /^[-\u2013?]$/.test(text) ? '' : text;
 				};
+
+				const MIN_AGE = 15;
+				const MAX_AGE_DAYS = 111;
 
 				var isNum = true, isAge = true, isAgeParent = true, isYouthSkill = true,
 					isOrdinal = true, isDate = true, isSkill = true;
@@ -134,9 +147,11 @@ Foxtrick.modules.TableSort = {
 							isYouthSkill = false;
 						if (!/^\d+\W\(\d+\)$/.test(inner))
 							isAgeParent = false;
-						if (!/^\d+\.\d+$/.test(inner))
+						// years.days, as opposed to decimals
+						let age = inner.match(/^(\d+)\.(\d+)$/);
+						if (!age || Number(age[1]) < MIN_AGE || Number(age[2]) > MAX_AGE_DAYS)
 							isAge = false;
-						if (!/^\d+\./.test(inner))
+						if (!/^\d+\.(?!\d)/.test(inner))
 							isOrdinal = false;
 						if (!Foxtrick.util.time.getDateFromText(inner))
 							isDate = false;
@@ -177,6 +192,8 @@ Foxtrick.modules.TableSort = {
 					var bContent = getText(bCell);
 
 					// place empty cells at the bottom
+					if (!aContent && !bContent)
+						return lastSort;
 					if (aContent === '' || aContent == null)
 						return 1;
 					if (bContent === '' || bContent == null)
@@ -194,10 +211,10 @@ Foxtrick.modules.TableSort = {
 						return direction * (date2.getTime() - date1.getTime());
 					}
 					else if (isYouthSkill) {
-						let aMatch = aContent.replace('-', '0').match(/^(\d)\/(\d)$/);
+						let aMatch = aContent.replace(/-/g, '0').match(/^(\d)\/(\d)$/);
 						let aVal = parseFloat(aMatch[1]) * 18 + parseFloat(aMatch[2]) * 2 +
 							(aCell.getElementsByTagName('strong').length == 0 ? 0 : 1);
-						let bMatch = bContent.replace('-', '0').match(/^(\d)\/(\d)$/);
+						let bMatch = bContent.replace(/-/g, '0').match(/^(\d)\/(\d)$/);
 						let bVal = parseFloat(bMatch[1]) * 18 + parseFloat(bMatch[2]) * 2 +
 							(bCell.getElementsByTagName('strong').length == 0 ? 0 : 1);
 						return direction * (bVal - aVal);
