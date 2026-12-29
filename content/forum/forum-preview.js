@@ -39,7 +39,11 @@ Foxtrick.modules.ForumPreview = {
 					if(!krVal || typeof krVal !== 'string')
 						return `${matches[0]}`;
 
-					krVal = matches[1].replace(' ', '');
+					// Hattrick does not accept amounts with spaces
+					krVal = krVal.trim();
+					if (/\s/.test(krVal))
+						return `${matches[0]}`;
+
 					krVal = parseFloat(krVal);
 					if (isNaN(krVal) || typeof krVal !== 'number')
 						return `${matches[0]}`;
@@ -154,8 +158,7 @@ Foxtrick.modules.ForumPreview = {
 				[/<tbody>\s*<br \/>/gi, '<tbody>'],
 			];
 
-			/** @type {HTMLTextAreaElement} */
-			var msgWindow = doc.querySelector('#mainBody textarea');
+			var msgWindow = module.getTextArea(doc);
 
 			try {
 				var text = msgWindow.value;
@@ -212,7 +215,7 @@ Foxtrick.modules.ForumPreview = {
 
 			return function toggle() {
 				Foxtrick.toggleClass(previewDiv, 'hidden');
-				let msgWindow = doc.querySelector('#mainBody textarea');
+				let msgWindow = module.getTextArea(doc);
 
 				try {
 					if (Foxtrick.hasClass(previewDiv, 'hidden')) {
@@ -242,25 +245,16 @@ Foxtrick.modules.ForumPreview = {
 			};
 		};
 
-		var msgWindow = Foxtrick.getMBElement(doc, 'tbNewsBody') ||
-			doc.querySelector('#mainBody textarea');
-
+		var msgWindow = module.getTextArea(doc);
 		if (msgWindow == null)
 			return;
 
-		{
-			let previewDiv = doc.getElementById('ft-forum-preview-area');
-			if (previewDiv != null)
-				return;
-
-			let previewCtrlDiv = doc.createElement('div');
-			previewCtrlDiv.style.marginTop = '1em';
-			Foxtrick.insertBefore(previewCtrlDiv, msgWindow);
-		}
+		if (doc.getElementById('ft-forum-preview-area'))
+			return;
 
 		var previewDiv = Foxtrick.createFeaturedElement(doc, module, 'div');
 		previewDiv.id = 'ft-forum-preview-area';
-		previewDiv.className = 'cfMessageNoAvatar hidden';
+		previewDiv.classList.add('cfMessageNoAvatar', 'hidden');
 		previewDiv.style.border = '1px dotted grey';
 		if (msgWindow.style.width == '95%')
 			previewDiv.style.width = '89.5%';
@@ -286,6 +280,10 @@ Foxtrick.modules.ForumPreview = {
 
 			if (!at)
 				return;
+
+			let previewCtrlDiv = doc.createElement('div');
+			previewCtrlDiv.style.marginTop = '1em';
+			Foxtrick.insertBefore(previewCtrlDiv, msgWindow);
 
 			Foxtrick.insertBefore(previewDiv, at);
 		}
@@ -332,14 +330,29 @@ Foxtrick.modules.ForumPreview = {
 	},
 
 	/**
+	 * Get the text area to preview
+	 *
+	 * @param  {document}            doc
+	 * @return {HTMLTextAreaElement}
+	 */
+	getTextArea(doc) {
+		let area = Foxtrick.getMBElement(doc, 'tbNewsBody') ||
+			doc.querySelector('#mainBody textarea');
+
+		return /** @type {HTMLTextAreaElement} */ (area);
+	},
+
+	/**
 	 * Detect button layout and set up tabindices
 	 *
 	 * @param  {HTMLElement}      area message text area
-	 * @return {HTMLInputElement}      element to insert after
+	 * @return {HTMLInputElement}      element to insert after or null
 	 */
 	getButtonTarget(area) {
 		let doc = area.ownerDocument;
 		let scope = area.closest('.info, .boxBody');
+		if (!scope)
+			return null;
 
 		if (Foxtrick.isPage(doc, 'forumWritePost')) {
 			let buttonOk = Foxtrick.getButton(scope, 'OK');
