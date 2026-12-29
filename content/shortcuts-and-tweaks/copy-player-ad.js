@@ -223,7 +223,11 @@ Foxtrick.modules.CopyPlayerAd = {
 				regex: '^[^\\d]+?\\.[^\\d]+?\\.[^\\d]+?\\.',
 				type: 'replace',
 				exec: (str) => {
-					const match = str.match('^(.+?\\.)\\s?(.+?\\..+?\\.)');
+					// player name with initials
+					if (str.includes('[playerid='))
+						return;
+
+					const match = str.match('^(.+?\\.)\\s?(.+)$');
 					if (match?.length == 3)
 						return `${match[1]}[br]${match[2]}`;
 				},
@@ -707,7 +711,15 @@ Foxtrick.modules.CopyPlayerAd = {
 
 		// pull hyc data
 		if (data.isYouth) {
-			await _hycInit();
+			if (modifiers.some(({ name }) => name === 'hyc-specialty' || name === 'hyc-skills')) {
+				try {
+					await _hycInit();
+				}
+				catch (e) {
+					// go on without hyc data
+					Foxtrick.log(e);
+				}
+			}
 
 			// maxed state as shown by HT, in skills table row order
 			const order = [
@@ -750,12 +762,13 @@ Foxtrick.modules.CopyPlayerAd = {
 			var byLine = doc.querySelector('.byline');
 
 			// add new lines before <p> so that textContent would have breaks
-			// at <p>s.
-			let byLinePars = byLine.getElementsByTagName('p');
+			// at <p>s. Use a copy, otherwise they add up on the page with every click.
+			let byLineCopy = /** @type {Element} */ (byLine.cloneNode(true));
+			let byLinePars = byLineCopy.querySelectorAll('p');
 			Foxtrick.forEach(function(p) {
 				p.parentNode.insertBefore(doc.createTextNode('\n'), p);
 			}, byLinePars);
-			ad += byLine.textContent.trim() + '\n\n';
+			ad += byLineCopy.textContent.trim() + '\n\n';
 
 			let nationality = Foxtrick.Pages.Player.getNationalityName(doc);
 			if (nationality)
