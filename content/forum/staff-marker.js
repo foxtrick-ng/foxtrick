@@ -63,7 +63,8 @@ Foxtrick.modules.StaffMarker = {
 		['chpp-contributors', 'htls', 'hy', 'ho'],
 		'chpp-holder',
 		['supporters', 'supporter', 'supported'],
-		'nt', 'u20'
+		['nt', 'nt', 'nt-assistant'],
+		['u20', 'u20', 'u20-assistant'],
 	],
 
 	/**
@@ -90,6 +91,7 @@ Foxtrick.modules.StaffMarker = {
 
 		// supporters use custom scheme
 		'nt', 'u20', // NOTE: remains != U21
+		'nt-assistant', 'u20-assistant',
 	],
 
 	/**
@@ -114,6 +116,12 @@ Foxtrick.modules.StaffMarker = {
 		u20: function(data) {
 			this._coach(data, 'u20');
 		},
+		'nt-assistant': function(data) {
+			this._coach(data, 'nt-assistant');
+		},
+		'u20-assistant': function(data) {
+			this._coach(data, 'u20-assistant');
+		},
 	},
 
 	/**
@@ -130,18 +138,29 @@ Foxtrick.modules.StaffMarker = {
 			data['chpp-holder']['apps'][user.id] = user.appNames;
 		},
 		_coach: function(data, user, type) {
-			data[type]['nts'][user.id] = {
+			// a user may have several teams of one type (e.g. assistant of many NTs)
+			var nts = data[type]['nts'];
+			if (!nts[user.id])
+				nts[user.id] = [];
+
+			nts[user.id].push({
 				leagueId: user.LeagueId,
 				name: user.TeamName,
 				teamId: user.TeamId,
-			};
+			});
 		},
 		nt: function (data, user) {
 			this._coach(data, user, 'nt')
 		},
 		u20: function (data, user) {
 			this._coach(data, user, 'u20')
-		}
+		},
+		'nt-assistant': function(data, user) {
+			this._coach(data, user, 'nt-assistant');
+		},
+		'u20-assistant': function(data, user) {
+			this._coach(data, user, 'u20-assistant');
+		},
 	},
 
 	/**
@@ -171,21 +190,34 @@ Foxtrick.modules.StaffMarker = {
 		},
 		_coach: function(elements, data, userId, type) {
 			var doc = elements.target.ownerDocument;
-			var nt = data[type]['nts'][userId];
+			var nts = data[type]['nts'][userId];
 
-			var url = '/Club/NationalTeam/NationalTeam.aspx?teamId=' + nt.teamId;
-			var title = elements.icon.title.replace(/%s/, nt.name);
-			var flagLink = Foxtrick.util.id.createFlagFromLeagueId(doc, nt.leagueId, url, title);
+			// show the team name only if the type has no title string
+			var template = elements.icon.title;
 
-			Foxtrick.addClass(flagLink, 'ft-no-popup');
+			var flags = doc.createDocumentFragment();
+			for (var nt of nts) {
+				var url = '/Club/NationalTeam/NationalTeam.aspx?teamId=' + nt.teamId;
+				var title = template ? template.replace(/%s/, nt.name) : nt.name;
+				var flagLink = Foxtrick.util.id.createFlagFromLeagueId(doc, nt.leagueId, url, title);
 
-			return flagLink;
+				Foxtrick.addClass(flagLink, 'ft-no-popup ft-staff-' + type);
+				flags.appendChild(flagLink);
+			}
+
+			return flags;
 		},
 		nt: function(elements, data, userId) {
 			return this._coach(elements, data, userId, 'nt');
 		},
 		u20: function(elements, data, userId) {
 			return this._coach(elements, data, userId, 'u20');
+		},
+		'nt-assistant': function(elements, data, userId) {
+			return this._coach(elements, data, userId, 'nt-assistant');
+		},
+		'u20-assistant': function(elements, data, userId) {
+			return this._coach(elements, data, userId, 'u20-assistant');
 		},
 		supporter: function(elements) {
 			var doc = elements.target.ownerDocument;
@@ -227,6 +259,66 @@ Foxtrick.modules.StaffMarker = {
 			}
 		}
 		return enabled;
+	},
+
+	/**
+	 * Get all marker types in display order
+	 *
+	 * @return {string[]}
+	 */
+	getOrderedTypes: function() {
+		return this.TYPE_LIST.flatMap(type => Array.isArray(type) ? type.slice(1) : type);
+	},
+
+	/**
+	 * Parse user-defined markers
+	 *
+	 * @param  {string} text
+	 * @return {Record<string, string>} userId => CSS; null if text is not valid
+	 */
+	parseCustomMarkers: function(text) {
+		if (!text || !text.trim())
+			return {};
+
+		try {
+			let markers = JSON.parse(text);
+			if (markers && typeof markers === 'object')
+				return markers;
+		}
+		catch (e) {}
+
+		Foxtrick.log('StaffMarker.own_text JSON parse error:', text);
+		return null;
+	},
+
+	/**
+	 * Get currently saved user-defined markers
+	 *
+	 * Preferences in the content script are only a copy made on page load,
+	 * thus the storage is used to get changes made in other tabs.
+	 *
+	 * @return {Promise<Record<string, string>>} userId => CSS; null if text is not valid
+	 */
+	getCustomMarkers: async function() {
+		const KEY = 'module.StaffMarker.own_text';
+		if (Foxtrick.arch !== 'Sandboxed')
+			return this.parseCustomMarkers(Foxtrick.Prefs.getString(KEY));
+
+		let text = await new Promise((resolve, reject) => {
+			chrome.storage.local.get(KEY, (items) => {
+				let e = chrome.runtime.lastError;
+				if (e)
+					reject(new Error(e.message));
+				else
+					resolve(items[KEY]);
+			});
+		});
+		if (typeof text === 'undefined') {
+			// only user values are stored
+			let [defaults] = Foxtrick.Prefs.clone();
+			text = defaults[KEY];
+		}
+		return this.parseCustomMarkers(text);
 	},
 
 	// get staffs
@@ -378,8 +470,10 @@ Foxtrick.modules.StaffMarker = {
 							var xml = xmls[x];
 							var errorText = errors[x];
 							if (!xml || errorText) {
+								// incomplete list, use the cached one
 								Foxtrick.log('No XML in batchRetrieve', bArgs[x], errorText);
-								continue;
+								reject();
+								return;
 							}
 
 							var sups = xml.node('MySupporters');
@@ -387,6 +481,11 @@ Foxtrick.modules.StaffMarker = {
 							if (!sups) {
 								sups = xml.node('SupportedTeams');
 								list = supportedIds.list;
+							}
+							if (!sups) {
+								Foxtrick.log('Unexpected supporters XML', bArgs[x]);
+								reject();
+								return;
 							}
 
 							var userIds = sups.getElementsByTagName('UserId');
@@ -494,12 +593,7 @@ Foxtrick.modules.StaffMarker = {
 		var gCustomMarker = {};
 		if (Foxtrick.Prefs.isModuleOptionEnabled('StaffMarker', 'own')) {
 			var customText = Foxtrick.Prefs.getString('module.StaffMarker.own_text');
-			try {
-				gCustomMarker = JSON.parse(customText);
-			}
-			catch (e) {
-				Foxtrick.log('Custom marker JSON parse error:', customText);
-			}
+			gCustomMarker = module.parseCustomMarkers(customText) || {};
 		}
 
 		// modify target element to mark staff types
@@ -536,15 +630,15 @@ Foxtrick.modules.StaffMarker = {
 			img.src = '/Img/Icons/transparent.gif';
 			var URL_RE = /^chrome:\/\/foxtrick\/content\//;
 
-			for (var type in data) {
-				if (!gEnabled[type] || !data[type][id])
+			for (var type of module.getOrderedTypes()) {
+				if (!gEnabled[type] || !data[type] || !data[type][id])
 					continue;
 
 				var icon = Foxtrick.cloneElement(img, false), link, marker;
 
 				Foxtrick.addClass(target, 'ft-staff ft-staff-' + type);
 				Foxtrick.addClass(icon, 'ft-staff-icon ft-staff-' + type);
-				icon.title = icon.alt = module.TITLE_MAP[type];
+				icon.title = icon.alt = module.TITLE_MAP[type] || '';
 
 				var duty, dutyDesc;
 				if (data[type]['hasDuties'] && (duty = data[type]['duty'][id]) &&
@@ -601,12 +695,33 @@ Foxtrick.modules.StaffMarker = {
 			}
 		};
 
+		// mark staffs linked in the container
+		var markLinks = function(container, data) {
+			var originRe = new RegExp('^' + Foxtrick.strToRe(doc.location.origin));
+
+			var links = container.getElementsByTagName('a');
+			Foxtrick.map(function(a) {
+				if (!a.href)
+					return; // e.g. our copy link
+
+				// make relative URL manually due to inconsistent absolute URL use
+				var href = a.href.replace(originRe, '');
+
+				if (!/^\/Club\/Manager\/\?userId\=/i.test(href) ||
+				    Foxtrick.hasClass(a, 'ft-popup-list-link'))
+					return;
+
+				var userName = a.title.trim();
+				var userId = Foxtrick.getUrlParam(a.href, 'userId');
+				modify(a, data, userId, userName);
+
+			}, links);
+		};
+
 		// mark staffs in thread
 		var markThread = function(data) {
 			var query = '#mainBody .float_left, #sidebar, .mainBox, ' +
 				MAIN + 'pnlSupportedTeams, ' + MAIN + 'pnlMySupporters, ' + MAIN + 'upGB';
-
-			var originRe = new RegExp('^' + Foxtrick.strToRe(doc.location.origin));
 
 			var userDivs = doc.querySelectorAll(query);
 			Foxtrick.map(function(user) {
@@ -614,33 +729,21 @@ Foxtrick.modules.StaffMarker = {
 					// re-entrancy, this element was processed with the parent
 					return;
 				}
-				var links = user.getElementsByTagName('a');
-				Foxtrick.map(function(a) {
-					if (!a.href)
-						return; // e.g. our copy link
-
-					// make relative URL manually due to inconsistent absolute URL use
-					var href = a.href.replace(originRe, '');
-
-					if (!/^\/Club\/Manager\/\?userId\=/i.test(href) ||
-					    Foxtrick.hasClass(a, 'ft-popup-list-link'))
-						return;
-
-					var userName = a.title.trim();
-					var userId = Foxtrick.getUrlParam(a.href, 'userId');
-					modify(a, data, userId, userName);
-
-				}, links);
+				markLinks(user, data);
 
 			}, userDivs);
 
 			if (Foxtrick.isPage(doc, 'guestbook')) {
 				var gb = Foxtrick.getMBElement(doc, 'upGB');
+				if (!gb)
+					return;
+
+				// guestbook pages are changed without reloading
 				Foxtrick.onChange(gb, function() {
 					if (gb.querySelector('.ft-staff'))
 						return;
 
-					markThread(data);
+					markLinks(gb, data);
 				}, { subtree: false });
 			}
 		};
@@ -684,16 +787,20 @@ Foxtrick.modules.StaffMarker = {
 			Foxtrick.Prefs.isModuleOptionEnabled('StaffMarker', 'forumInterface'))
 			this.addForumInterface(doc);
 
+		var isForum = Foxtrick.isPage(doc, ['forumViewThread', 'forumWritePost']);
+		if (!isForum && !Foxtrick.Prefs.isModuleOptionEnabled('StaffMarker', 'manager'))
+			return;
+
 		module.load(doc).then(function(data) {
 
-			if (Foxtrick.isPage(doc, ['forumViewThread', 'forumWritePost'])) {
+			if (isForum) {
 				markThread(data);
 
 				Foxtrick.modules['ForumAlterHeaderLine'].ensureUnbrokenHeaders(doc);
 
 				markSelect(data);
 			}
-			else if (Foxtrick.Prefs.isModuleOptionEnabled('StaffMarker', 'manager')) {
+			else {
 				markThread(data);
 			}
 
@@ -709,14 +816,69 @@ Foxtrick.modules.StaffMarker = {
 		var closeText = Foxtrick.L10n.getString('button.close');
 		var resetText = Foxtrick.L10n.getString('button.reset');
 
-		var customText = Foxtrick.Prefs.getString('module.StaffMarker.own_text');
-		var customMarker = {};
-		try {
-			customMarker = JSON.parse(customText);
-		}
-		catch (e) {
-			Foxtrick.log('StaffMarker.own_text JSON parse error:', customText);
-		}
+		const NO_COLOR = '#ffffff';
+
+		/**
+		 * Convert any CSS color, e.g. a named one, for use in color inputs
+		 *
+		 * @param  {string} color
+		 * @return {string}
+		 */
+		var toHex = function(color) {
+			var ctx = doc.createElement('canvas').getContext('2d');
+			ctx.fillStyle = NO_COLOR;
+			ctx.fillStyle = color; // ignored if invalid
+			return /^#[0-9a-f]{6}$/i.test(ctx.fillStyle) ? ctx.fillStyle : NO_COLOR;
+		};
+
+		/**
+		 * @param  {string}   style
+		 * @return {string[]}       CSS declarations
+		 */
+		var getDeclarations = function(style) {
+			return (style || '').split(';').map(decl => decl.trim()).filter(Boolean);
+		};
+
+		/**
+		 * @param  {string}  decl CSS declaration
+		 * @param  {string}  prop
+		 * @return {boolean}
+		 */
+		var isProperty = function(decl, prop) {
+			return decl.split(':')[0].trim().toLowerCase() === prop;
+		};
+
+		/**
+		 * @param  {string} style
+		 * @param  {string} prop
+		 * @return {string}       hex color
+		 */
+		var getColor = function(style, prop) {
+			var decl = getDeclarations(style).filter(d => isProperty(d, prop)).pop();
+			if (!decl)
+				return NO_COLOR;
+
+			return toHex(decl.slice(decl.indexOf(':') + 1).replace(/!\s*important/i, '').trim());
+		};
+
+		/**
+		 * Change the color, keep any other declarations
+		 *
+		 * @param  {string} style
+		 * @param  {string} prop
+		 * @param  {string} color hex color
+		 * @return {string}
+		 */
+		var setColor = function(style, prop, color) {
+			if (color === getColor(style, prop))
+				return style; // unchanged, might be e.g. a named color
+
+			var decls = getDeclarations(style).filter(d => !isProperty(d, prop));
+			if (color !== NO_COLOR && color !== '')
+				decls.push(prop + ':' + color);
+
+			return decls.map(d => d + ';').join('');
+		};
 
 		var temp = doc.createElement('input');
 		temp.type = 'color';
@@ -724,28 +886,36 @@ Foxtrick.modules.StaffMarker = {
 		var COLOR_SUPPORTED = !!temp.value;
 
 		var makeSaveListener = function(i, userId) {
-			return function(ev) {
+			return async function(ev) {
 				var doc = ev.target.ownerDocument;
-
-				Foxtrick.removeClass(doc.getElementById('foxtrick-marker-link-' + i), 'hidden');
-				Foxtrick.addClass(doc.getElementById('ft-staff-marker-opts-' + i), 'hidden');
 
 				var fg = doc.getElementById('ft-staff-marker-fg-' + i);
 				var bg = doc.getElementById('ft-staff-marker-bg-' + i);
 
-				var styleString = '';
-				if (fg.value !== '#ffffff' && fg.value !== '')
-					styleString = 'color:' + fg.value + ';';
-				if (bg.value !== '#ffffff' && bg.value !== '')
-					styleString += 'background-color:' + bg.value + ';';
-				if (styleString === '')
+				// might have been changed since page load
+				var customMarker = await module.getCustomMarkers();
+				if (!customMarker) {
+					// don't overwrite user's text
+					var options = doc.getElementById('ft-staff-marker-opts-' + i);
+					var failed = Foxtrick.L10n.getString('prefs.feedback.saveFailed');
+					Foxtrick.util.note.add(doc, failed, 'ft-staff-marker-note', { to: options });
+					return;
+				}
+
+				var style = customMarker[userId] || '';
+				style = setColor(style, 'color', fg.value);
+				style = setColor(style, 'background-color', bg.value);
+				if (style === '')
 					delete customMarker[userId];
 				else
-					customMarker[userId] = styleString;
+					customMarker[userId] = style;
 
 				Foxtrick.Prefs.setString('module.StaffMarker.own_text',
 				                         JSON.stringify(customMarker));
 				Foxtrick.Prefs.setModuleEnableState('StaffMarker.own', true);
+
+				Foxtrick.removeClass(doc.getElementById('foxtrick-marker-link-' + i), 'hidden');
+				Foxtrick.addClass(doc.getElementById('ft-staff-marker-opts-' + i), 'hidden');
 			};
 		};
 
@@ -770,9 +940,14 @@ Foxtrick.modules.StaffMarker = {
 			};
 		};
 
-		var makeOpenListener = function(i) {
-			return function(ev) {
+		var makeOpenListener = function(i, userId) {
+			return async function(ev) {
 				var link = ev.target, doc = link.ownerDocument;
+
+				var style = (await module.getCustomMarkers() || {})[userId];
+				doc.getElementById('ft-staff-marker-fg-' + i).value = getColor(style, 'color');
+				doc.getElementById('ft-staff-marker-bg-' + i).value =
+					getColor(style, 'background-color');
 
 				Foxtrick.addClass(link, 'hidden');
 				Foxtrick.removeClass(doc.getElementById('ft-staff-marker-opts-' + i), 'hidden');
@@ -791,12 +966,17 @@ Foxtrick.modules.StaffMarker = {
 			if (!cfFooter)
 				continue;
 
+			var secondaryLinks = cfFooter.querySelector('.float_right');
+			if (!secondaryLinks)
+				continue;
+
+			var userId = Foxtrick.util.id.findUserId(cfHeader);
+
 			var markerLink = Foxtrick.createFeaturedElement(doc, module, 'a');
 			markerLink.id = 'foxtrick-marker-link-' + i;
 			markerLink.className = 'foxtrick-marker-link ft-link';
 			markerLink.textContent = markerLink.title = markerLinkTitle;
-			Foxtrick.onClick(markerLink, makeOpenListener(i));
-			var secondaryLinks = cfFooter.querySelector('.float_right');
+			Foxtrick.onClick(markerLink, makeOpenListener(i, userId));
 			secondaryLinks.insertBefore(markerLink, secondaryLinks.firstChild);
 
 			var markerOptions = Foxtrick.createFeaturedElement(doc, module, 'div');
@@ -832,14 +1012,6 @@ Foxtrick.modules.StaffMarker = {
 			bg.placeholder = '#ffffff';
 			markerOptions.appendChild(bg);
 			markerOptions.appendChild(doc.createElement('br'));
-
-			var userId = Foxtrick.util.id.findUserId(cfHeader);
-			var style = customMarker[userId];
-
-			var color = style ? style.match(/(?:[^-]|^)color\s*:\s*(#[0-9a-f]{6})/i) : null;
-			fg.value = color ? color[1] : '#ffffff';
-			color = style ? style.match(/background-color\s*:\s*(#[0-9a-f]{6})/i) : null;
-			bg.value = color ? color[1] : '#ffffff';
 
 			var btnSave = doc.createElement('button');
 			btnSave.type = 'button';
