@@ -427,7 +427,13 @@ ul.ft-pop > li a, ul.ft-pop span {
 }
 
 .ftTeamHighlight {
-background-color: #eed;
+background-color: #ece9b0;
+}
+
+/* HT striped tables: same colour, beat 'tr.odd' / 'tr.even' backgrounds (#154) */
+tr.ftTeamHighlight.odd,
+tr.ftTeamHighlight.even {
+	background-color: #ece9b0;
 }
 
 .ft-clear-both {
