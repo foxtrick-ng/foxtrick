@@ -110,6 +110,7 @@ Foxtrick.modules.TransferSearchFilters = {
 			_65: { $: `#${MAIN}txtTransferCompareAvgMax` },
 		};
 		var NAME_PROMPT = Foxtrick.L10n.getString('TransferSearchFilters.enterName');
+		var NAME_EXISTS = Foxtrick.L10n.getString('Filters.nameExists');
 		var DELETE_PROMPT = Foxtrick.L10n.getString('TransferSearchFilters.deleteFilter.ask');
 
 		// HT resets other fields when these change, so they must be filled first
@@ -161,6 +162,30 @@ Foxtrick.modules.TransferSearchFilters = {
 		};
 
 		/**
+		 * Ask for a filter name until it is free or the prompt is cancelled
+		 * @param  {Window}                    win
+		 * @param  {string}                    current name offered in the prompt
+		 * @param  {function(string): boolean} isTaken
+		 * @return {string}                    null if empty, cancelled or unchanged
+		 */
+		var askName = function(win, current, isTaken) {
+			let name = win.prompt(NAME_PROMPT, current);
+			while (name && name !== current && isTaken(name))
+				name = win.prompt(`${NAME_EXISTS}\n${NAME_PROMPT}`, name);
+
+			return name && name !== current ? name : null;
+		};
+
+		/**
+		 * Escape text for use in filter XML
+		 * @param  {string} text
+		 * @return {string}
+		 */
+		var escapeXML = function(text) {
+			return text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+		};
+
+		/**
 		 * Serialize current form state to filter XML
 		 * @return {string}
 		 */
@@ -184,7 +209,7 @@ Foxtrick.modules.TransferSearchFilters = {
 
 					formString += '<elem>';
 					formString += '<name>' + i + '</name>';
-					formString += '<value>' + el.value + '</value>';
+					formString += '<value>' + escapeXML(el.value) + '</value>';
 					formString += '</elem>';
 				}
 
@@ -317,7 +342,7 @@ Foxtrick.modules.TransferSearchFilters = {
 
 				if (Foxtrick.confirmDialog(DELETE_PROMPT)) {
 					Foxtrick.Prefs.delListPref('transferfilterlist', target.dataset.msg);
-					Foxtrick.Prefs.deleteValue('transferfilter.' + target.dataset.msg);
+					Foxtrick.Prefs.deleteValue(fName);
 					let el = doc.getElementById('filter_' + target.dataset.msg);
 					if (el)
 						el.remove();
@@ -356,13 +381,9 @@ Foxtrick.modules.TransferSearchFilters = {
 					if (index == -1 || !xml)
 						return;
 
-					// ask again while the name belongs to another filter
-					let newName = name;
-					do {
-						newName = ev.view.prompt(NAME_PROMPT, newName);
-						if (!newName || newName === name)
-							return;
-					} while (list.includes(newName));
+					let newName = askName(ev.view, name, n => list.includes(n));
+					if (!newName)
+						return;
 
 					Foxtrick.Prefs.deleteValue(fName);
 					Foxtrick.Prefs.setString(`transferfilter.${newName}`, xml);
@@ -423,29 +444,14 @@ Foxtrick.modules.TransferSearchFilters = {
 		};
 
 		/** @type {Listener<HTMLElement,MouseEvent>} */
-		// eslint-disable-next-line complexity
 		var addNewFilter = function(ev) {
 			try {
-				var filtername = ev.view.prompt(NAME_PROMPT);
-				if (!filtername) // empty or cancelled
+				let isTaken = name => !!doc.getElementById(`filter_${name}`);
+				let filtername = askName(ev.view, '', isTaken);
+				if (!filtername)
 					return;
 
-				var formString = serializeForm();
-
-				var bExists = false;
-				for (let name of Foxtrick.Prefs.getList('transferfilterlist')) {
-					if (name == filtername) {
-						bExists = true;
-						break;
-					}
-				}
-				Foxtrick.Prefs.setString('transferfilter.' + filtername, formString);
-				if (bExists) {
-					Foxtrick.Prefs.delListPref('transferfilterlist', filtername);
-					let el = doc.getElementById('filter_' + filtername);
-					if (el)
-						el.parentNode.removeChild(el);
-				}
+				Foxtrick.Prefs.setString('transferfilter.' + filtername, serializeForm());
 				Foxtrick.Prefs.addPrefToList('transferfilterlist', filtername);
 				let table = doc.getElementById('ft-transfer-search-filter-table');
 				if (table)
