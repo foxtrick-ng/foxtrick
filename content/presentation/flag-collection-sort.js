@@ -396,6 +396,8 @@ Foxtrick.modules.FlagCollectionSort = {
 	 * of a flag group ('85 of 156 flags.') or restore HT's text.
 	 *
 	 * The text is left alone if it does not contain the number of collected flags.
+	 * In a complete collection both numbers are equal and their order depends on
+	 * the language, so the text is replaced with '<missing>/<all>'.
 	 *
 	 * @param {FlagGroup}  group
 	 * @param {FlagItem[]} items       all flags of the group
@@ -415,7 +417,8 @@ Foxtrick.modules.FlagCollectionSort = {
 		if (missingOnly) {
 			let collected = items.filter(i => i.collected).length;
 			let missing = items.length - collected;
-			text = text.replace(new RegExp(`(?<!\\d)${collected}(?!\\d)`), String(missing));
+			let parts = text.split(new RegExp(`(?<!\\d)${collected}(?!\\d)`));
+			text = parts.length > 2 ? `${missing}/${items.length}` : parts.join(String(missing));
 		}
 
 		if (counter.textContent !== text)
