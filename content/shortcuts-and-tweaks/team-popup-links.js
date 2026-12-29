@@ -393,27 +393,28 @@ Foxtrick.modules['TeamPopupLinks'] = {
 											Foxtrick.log('teampopup failed to parse:', e.message);
 											continue;
 										}
-										if (showMore != json.more) {
+										if (showMore != !!json.more) {
 											showLessMore = true;
 											continue;
 										}
 
 										let item = doc.createElement('li');
 										let link = doc.createElement('a');
+										link.className = 'ft-popup-list-link';
 										link.href = Foxtrick.util.sanitize.parseUrl(json.link);
 										link.title = json.title;
 										link.textContent = json.title;
 
 										if (TEAM_ID_TAG.test(link.href)) {
 											if (teamId)
-												link.href = link.href.replace(TEAM_ID_TAG, teamId);
+												link.href = link.href.replace(new RegExp(TEAM_ID_TAG, 'gi'), teamId);
 											else
 												redirToCustom = true;
 										}
 
 										if (USER_ID_TAG.test(link.href)) {
 											if (userId)
-												link.href = link.href.replace(USER_ID_TAG, userId);
+												link.href = link.href.replace(new RegExp(USER_ID_TAG, 'gi'), userId);
 											else
 												redirToCustom = true;
 										}
@@ -459,15 +460,27 @@ Foxtrick.modules['TeamPopupLinks'] = {
 
 					}
 
+					let parentTPL = orgLink.parentNode.querySelector('.ft-popup-list');
+					if (parentTPL)
+						parentTPL.remove();
+
+					// insert before positioning, as the height is needed
+					Foxtrick.insertAfter(list, orgLink);
+
 					var down = false;
 					const linkRect = orgLink.getBoundingClientRect();
 					const viewportHeight = doc.documentElement.clientHeight;
 					const viewportWidth = doc.documentElement.clientWidth;
 
 					// Default to positioning up, unless it would be clipped by the top
-					// Use 200px as estimated popup height to check for clipping
-					const estimatedPopupHeight = 200;
-					if (linkRect.top < estimatedPopupHeight) {
+					// and there is more space below
+					const ITEM_HEIGHT = 20;
+					const BORDERS = 10;
+					// the list has no height while it is not hovered
+					const popupHeight =
+						list.offsetHeight || list.children.length * ITEM_HEIGHT + BORDERS;
+					const spaceBelow = viewportHeight - linkRect.bottom;
+					if (linkRect.top < popupHeight && spaceBelow > linkRect.top) {
 						// Not enough space above - position below the link
 						list.style.top = linkRect.bottom + 'px';
 						list.style.bottom = 'auto';
@@ -498,22 +511,13 @@ Foxtrick.modules['TeamPopupLinks'] = {
 
 					Foxtrick.addClass(list, 'ft-popup-list-' + (down ? 'down' : 'up'));
 
-					let parentTPL = orgLink.parentNode.querySelector('.ft-popup-list');
-					if (parentTPL)
-						parentTPL.remove();
-
 					// Hide popup on scroll
-					let scrollHandler = function() {
-						removePopup();
-						window.removeEventListener('scroll', scrollHandler, true);
-					};
-					window.addEventListener('scroll', scrollHandler, true);
-
-					Foxtrick.insertAfter(list, orgLink);
+					window.addEventListener('scroll', removePopup, true);
 				};
 
 				const removePopup = function() {
 					clearPopupTimeout();
+					window.removeEventListener('scroll', removePopup, true);
 					list && list.remove();
 				}
 
@@ -530,13 +534,14 @@ Foxtrick.modules['TeamPopupLinks'] = {
 				const popupHandler = function(ev) {
 					removePopup();
 
-					aLink.addEventListener('mousemove', (ev) => {
-						mouseX = ev.pageX;
-					});
-
+					// the link may get under a still cursor, e.g. on scroll
+					mouseX = ev.clientX;
 					timeoutId = setTimeout(() => showPopup(ev, mouseX), delay);
 				}
 				Foxtrick.listen(aLink, 'mouseover', popupHandler, false);
+				aLink.addEventListener('mousemove', (ev) => {
+					mouseX = ev.clientX;
+				});
 
 				// Cancel the delayed appearance if mouse is moved out
 				let timeoutId = null;
