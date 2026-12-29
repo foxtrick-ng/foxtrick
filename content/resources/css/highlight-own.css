@@ -1,0 +1,14 @@
+/* HT sets its own background on some rows and cells, also with inline styles */
+.ft-highlight-own-row,
+tr.ft-highlight-own-row > td {
+	background-color: #ece9b0 !important;
+	font-weight: bold;
+}
+
+.ft-highlight-own-card {
+	background-color: #ece9b0 !important;
+}
+
+.ft-highlight-own-name {
+	font-weight: bold;
+}

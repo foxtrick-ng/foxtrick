@@ -15,7 +15,7 @@ Foxtrick.modules.ShowLineupSet = {
 		'series', 'youthSeries',
 		'tournaments', 'tournamentsHistory', 'ladders',
 		'oldSeries', 'marathon', 'seriesHistoryNew',
-		'topScorers',
+		'topScorers', 'region', 'statsSeries', 'statsHub',
 	],
 	OPTIONS: ['LineupSet', 'Ownerless', 'Standing', 'Winning'],
 	NICE: -2, // before ReLiveLinks
@@ -44,6 +44,22 @@ Foxtrick.modules.ShowLineupSet = {
 		const module = this;
 		const isRTL = Foxtrick.util.layout.isRtl(doc);
 
+		// no fixture/result tables on these pages: own team only
+		if (Foxtrick.isPage(doc, 'region') || Foxtrick.isPage(doc, 'statsSeries')) {
+			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'Standing')) {
+				module.detectOwnTeam(doc);
+				if (Foxtrick.isPage(doc, 'region'))
+					module.stripeRegionTables(doc);
+			}
+			return;
+		}
+
+		if (Foxtrick.isPage(doc, 'statsHub')) {
+			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'Standing'))
+				module.highlightHubOwnTeam(doc);
+			return;
+		}
+
 		var leagueTable = doc.querySelector('#mainBody table');
 		if (!leagueTable) {
 			Foxtrick.log('league table not found. Tournament has not started yet?');
@@ -57,31 +73,29 @@ Foxtrick.modules.ShowLineupSet = {
 		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'LineupSet') &&
 		    Foxtrick.isPage(doc, 'series')) {
 
+			// archived series have no news feed
 			let newsFeed = Foxtrick.Pages.Series.getNewsFeed(doc);
-			if (!newsFeed) {
-				// archived series
-				return;
+			if (newsFeed) {
+				let items = newsFeed.getElementsByClassName('feedItem');
+
+				/**
+				 * check whether an item is a set-lineup item, if is, return team
+				 * name, otherwise return null
+				 *
+				 * @param  {Element} item
+				 * @return {string}
+				 */
+				let getLineupTeam = function(item) {
+					let teamLinks = item.querySelectorAll('a[href*="TeamID="]');
+					if (teamLinks.length == 2)
+						return teamLinks[0].textContent.trim();
+
+					return null;
+				};
+
+				lineupSet = Foxtrick.map(getLineupTeam, items);
+				lineupSet = Foxtrick.filter(n => n != null, lineupSet);
 			}
-
-			let items = newsFeed.getElementsByClassName('feedItem');
-
-			/**
-			 * check whether an item is a set-lineup item, if is, return team
-			 * name, otherwise return null
-			 *
-			 * @param  {Element} item
-			 * @return {string}
-			 */
-			let getLineupTeam = function(item) {
-				let teamLinks = item.querySelectorAll('a[href*="TeamID="]');
-				if (teamLinks.length == 2)
-					return teamLinks[0].textContent.trim();
-
-				return null;
-			};
-
-			lineupSet = Foxtrick.map(getLineupTeam, items);
-			lineupSet = Foxtrick.filter(n => n != null, lineupSet);
 		}
 
 		// check ownerless teams
@@ -185,7 +199,7 @@ Foxtrick.modules.ShowLineupSet = {
 
 	/** @param {document} doc */
 	change: function(doc) {
-		if (Foxtrick.isPage(doc, 'seriesHistoryNew'))
+		if (Foxtrick.isPage(doc, 'seriesHistoryNew') || Foxtrick.isPage(doc, 'statsHub'))
 			this.run(doc);
 	},
 
@@ -200,8 +214,13 @@ Foxtrick.modules.ShowLineupSet = {
 		let ownTeamReText = `TeamID=${ownTeamId}(?!\\d)`; // lookahead to ignore longer IDs;
 		let ownTeamRe = new RegExp(ownTeamReText, 'i');
 
+		// series stats tables are sortable tables without 'indent'
+		let selector = Foxtrick.isPage(doc, 'statsSeries') ?
+			'#mainBody table.tablesorter' :
+			'#mainBody table.indent';
+
 		/** @type {Iterable<HTMLTableElement>} */
-		let tables = doc.querySelectorAll('#mainBody table.indent');
+		let tables = doc.querySelectorAll(selector);
 
 		// skip fixture/result tables
 		tables = Foxtrick.filter(function(t) {
@@ -225,5 +244,94 @@ Foxtrick.modules.ShowLineupSet = {
 			}
 		}
 
+	},
+
+	/**
+	 * add HT odd/even row styles to region ranking tables, which lack them
+	 *
+	 * @param {document} doc
+	 */
+	stripeRegionTables: function(doc) {
+		const module = this;
+
+		/** @type {NodeListOf<HTMLTableElement>} */
+		let tables = doc.querySelectorAll('#mainBody table.indent');
+		for (let table of tables) {
+			// team rows only: the header row has no team link
+			let rows = Foxtrick.filter(r => !!r.querySelector('a[href*="TeamID="]'), table.rows);
+			let striped = Foxtrick.any(r => Foxtrick.hasClass(r, 'odd') ||
+				Foxtrick.hasClass(r, 'even'), rows);
+			if (!rows.length || striped)
+				continue;
+
+			rows.forEach((row, i) => Foxtrick.addClass(row, i % 2 ? 'even' : 'odd'));
+			Foxtrick.makeFeaturedElement(table, module);
+		}
+	},
+
+	/**
+	 * Stats Hub (Angular): rows and top 5 cards are re-rendered on sort,
+	 * filter and section change, elements may be re-used for another team
+	 *
+	 * @param {document} doc
+	 */
+	highlightHubOwnTeam: function(doc) {
+		const module = this;
+		const OWN_CLASS = 'ft-own-team';
+
+		let ownTeamId = Foxtrick.util.id.getOwnTeamId();
+		let ownTeamRe = new RegExp(`TeamID=${ownTeamId}(?!\\d)`, 'i');
+
+		// team cell in tables and team label in top 5 cards;
+		// card leader is skipped: already bold on a highlighted podium
+		let selector = [
+			'#mainBody td.col-team a[href*="TeamID="]',
+			'#mainBody .card-content-label.with-series-label a[href*="TeamID="]',
+		].join(', ');
+
+		/** @type {Set<Element>} */
+		let targets = new Set();
+
+		/** @type {HTMLAnchorElement[]} */
+		let links = Foxtrick.toArray(doc.querySelectorAll(selector));
+		for (let link of links) {
+			if (!ownTeamRe.test(link.href))
+				continue;
+
+			let target = link.closest('tr, .card-content-row');
+			if (target)
+				targets.add(target);
+		}
+
+		/**
+		 * @param  {Element}   el
+		 * @return {Element[]}
+		 */
+		let getBoldEls = function(el) {
+			// table cells may set their own font-weight
+			if (el instanceof doc.defaultView.HTMLTableRowElement)
+				return Foxtrick.toArray(el.cells);
+
+			return [el];
+		};
+
+		for (let el of Foxtrick.toArray(doc.querySelectorAll(`#mainBody .${OWN_CLASS}`))) {
+			if (targets.has(el))
+				continue;
+
+			Foxtrick.removeClass(el, OWN_CLASS);
+			for (let b of getBoldEls(el))
+				Foxtrick.removeClass(b, 'bold');
+		}
+
+		for (let el of targets) {
+			if (Foxtrick.hasClass(el, OWN_CLASS))
+				continue;
+
+			Foxtrick.addClass(el, OWN_CLASS);
+			Foxtrick.makeFeaturedElement(el, module);
+			for (let b of getBoldEls(el))
+				Foxtrick.addClass(b, 'bold');
+		}
 	},
 };

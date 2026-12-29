@@ -199,6 +199,11 @@ module.HeaderToggle.enabled
 module.HideSignatures.enabled
 module.HighlightCupwins.HighlightCupsets.enabled
 module.HighlightCupwins.enabled
+module.HighlightOwn.Manager.enabled
+module.HighlightOwn.Matches.enabled
+module.HighlightOwn.Players.enabled
+module.HighlightOwn.Team.enabled
+module.HighlightOwn.enabled
 module.HighlightOwnerless.enabled
 module.HistoryStats.enabled
 module.LargeFlags.enabled
