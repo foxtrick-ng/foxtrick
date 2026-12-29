@@ -612,6 +612,10 @@ Foxtrick.modules['ForumChangePosts'] = {
 
 			}
 
+			// full names, needed after truncating
+			let posterName1 = poster_link1 ? poster_link1.textContent : null;
+			let posterName2 = poster_link2 ? poster_link2.textContent : null;
+
 			// single header line ---------------------------------------
 			if (do_truncate_nicks) {
 				var userName1 = poster_link1.textContent;
@@ -658,20 +662,15 @@ Foxtrick.modules['ForumChangePosts'] = {
 			if (do_short_postid && bDetailedHeader) {
 				var PostID_message = post_link1.title.replace(/\d+\./, '');
 				if (!do_copy_post_id && !post_link1.id) {
-					var PostID_thread = post_link1.title.replace(/\.\d+/g, '');
-					post_link1.removeAttribute('href');
-					Foxtrick.addClass(post_link1, 'ft-link');
-					Foxtrick.onClick(post_link1, function(ev) {
-						var PostID_message = ev.target.id.replace(/\d+-/, '');
-						var PostID_thread = ev.target.id.replace(/-\d+/, '');
-						if (ev.target.textContent.indexOf(PostID_thread + '.' +
-						    PostID_message) == -1)
+					// first click shows the full ID, the next one opens the post
+					let postLink = post_link1;
+					let fullId = post_link1.title;
+					Foxtrick.onClick(postLink, function(ev) {
+						if (postLink.textContent !== fullId) {
 							ev.preventDefault();
-						ev.target.textContent = PostID_thread + '.' + PostID_message;
-						ev.target.href = '/Forum/Read.aspx?t=' + PostID_thread + '&n=' +
-							PostID_message;
+							postLink.textContent = fullId;
+						}
 					});
-					post_link1.setAttribute('id', PostID_thread + ' - ' + PostID_message);
 				}
 				post_link1.textContent = String(PostID_message);
 
@@ -694,10 +693,10 @@ Foxtrick.modules['ForumChangePosts'] = {
 
 			if (do_HighlightThreadOpener && TName_lng) {
 				try {
-					if (poster_link1.textContent == TName_lng) {
+					if (posterName1 == TName_lng) {
 						post_link1.setAttribute('class', 'ft_slH_PID_left');
 					}
-					else if (poster_link2 && poster_link2.textContent == TName_lng) {
+					else if (post_link2 && posterName2 == TName_lng) {
 						post_link2.setAttribute('class', 'ft_slH_PID_right');
 					}
 				}
