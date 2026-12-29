@@ -269,32 +269,15 @@ Foxtrick.modules.ReLiveLinks = {
 		const LIVE_SELECTOR = 'a[href^="/Club/Matches/Live.aspx"]';
 
 		/**
-		 * @param  {ArrayLike<HTMLElement>} rows
-		 * @return {number}                 index
+		 * Get the cell with the match link; links in nested tables don't count
+		 *
+		 * @param  {HTMLTableRowElement}  row
+		 * @return {HTMLTableCellElement}     null if not a match row
 		 */
-		var findMatchTdIdx = function(rows) {
-			let [first] = Array.from(rows);
-			if (!first)
-				return -1;
-
-			let tbody = first.parentNode;
-			let matchLink = tbody.querySelector(MATCH_SELECTOR);
-			if (!matchLink)
-				return -1;
-
-			let cell = matchLink.closest('td');
-			if (!cell) {
-				// unknown structure
-				return -1;
-			}
-
-			let row = cell.closest('tr');
-			if (!row || row.parentNode !== tbody) {
-				// unknown structure
-				return -1;
-			}
-
-			return Foxtrick.indexOf(row.cells, cell);
+		var getMatchCell = function(row) {
+			let matchLink = row.querySelector(MATCH_SELECTOR);
+			let cell = matchLink && matchLink.closest('td');
+			return cell && cell.parentNode === row ? cell : null;
 		};
 
 		/** @type {Promise<HTMLImageElement>} */
@@ -394,18 +377,26 @@ Foxtrick.modules.ReLiveLinks = {
 			return;
 		}
 
-		var matchTdIdx = findMatchTdIdx(rows);
-		if (matchTdIdx === -1)
+		let matchRows = [...rows].filter(getMatchCell);
+		if (!matchRows.length) {
+			if (addAllLink)
+				addAllLink.parentNode.remove();
+
 			return;
+		}
 
 		if (!liveTdIdx) {
+			let matchTdIdx = getMatchCell(matchRows[0]).cellIndex;
 			scoreIdx = matchTdIdx + 1;
 			liveTdIdx = matchTdIdx + 2;
 		}
 
+		// don't change tables without matches
+		let matchTables = new Set(matchRows.map(row => row.closest('table')));
+
 		if (insertHeader) {
 			for (let row of rows) {
-				if (row.sectionRowIndex != 0)
+				if (row.sectionRowIndex != 0 || !matchTables.has(row.closest('table')))
 					continue;
 
 				row.dataset.header = '1';
@@ -421,7 +412,11 @@ Foxtrick.modules.ReLiveLinks = {
 
 		if (insertCells) {
 			for (let row of rows) {
-				if (!row.dataset.header)
+				if (row.dataset.header || !matchTables.has(row.closest('table')))
+					continue;
+
+				// insertCell throws if the row is too short, e.g. a notice with colspan
+				if (liveTdIdx <= row.cells.length)
 					Foxtrick.insertFeaturedCell(row, module, liveTdIdx);
 			}
 		}
@@ -457,19 +452,29 @@ Foxtrick.modules.ReLiveLinks = {
 				return; // don't run on series
 			}
 
+			let liveTd = tds[liveTdIdx];
+			if (!liveTd)
+				return;
+
 			url = '/Club/Matches/Live.aspx?matchID=' + id +
 				'&actionType=addMatch&SourceSystem=' + source;
 			liveLink = Foxtrick.createFeaturedElement(doc, module, 'a');
 			liveLink.href = url;
-			tds[liveTdIdx].appendChild(liveLink);
+			liveTd.appendChild(liveLink);
 
 			imgPromise.then(img => liveLink.appendChild(Foxtrick.cloneElement(img, true)));
 
 		}, rows);
 
 		if (addAllLink) {
-			addAllLink.href = '/Club/Matches/Live.aspx?matchID=' + matches.join(',') +
-				'&actionType=addMatch&SourceSystem=' + source;
+			if (matches.length && source) {
+				addAllLink.href = '/Club/Matches/Live.aspx?matchID=' + matches.join(',') +
+					'&actionType=addMatch&SourceSystem=' + source;
+			}
+			else {
+				// nothing to add
+				addAllLink.parentNode.remove();
+			}
 		}
 	},
 };
