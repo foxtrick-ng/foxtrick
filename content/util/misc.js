@@ -564,14 +564,13 @@ Foxtrick.getLastPage = function() {
 
 /**
  * Insert text in given textarea at the current position of the cursor
+ * and leave the cursor right after it
  * @param {HTMLTextAreaElement} textarea
  * @param {string}              text
  */
 Foxtrick.insertAtCursor = function(textarea, text) {
-	let val = textarea.value;
-	let before = val.slice(0, textarea.selectionStart);
-	let after = val.slice(textarea.selectionEnd);
-	textarea.value = before + text + after;
+	textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, 'end');
+	textarea.focus();
 	textarea.dispatchEvent(new Event('input'));
 };
 
