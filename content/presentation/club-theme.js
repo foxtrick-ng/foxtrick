@@ -14,7 +14,7 @@ Foxtrick.modules['ClubTheme'] = {
 		'Office', 'Mail', ['Forum', 'ForumPostHeaders'], 'World', 'Community', 'Other', 'Club',
 	],
 
-	/** Marker of the style block Hattrick renders on themed pages */
+	/** Set on body by the style block Hattrick renders on themed pages */
 	THEME_MARKER: '--ht-color-box-header-base',
 
 	/** Prefix of the hidden pref holding the stored theme of a team */
@@ -57,13 +57,23 @@ Foxtrick.modules['ClubTheme'] = {
 
 	/**
 	 * Find the style sheet with the club theme rendered by Hattrick.
+	 * Styles of Angular components may use the same variable: only the theme sets it on body.
 	 * @param  {document} doc
 	 * @return {CSSStyleSheet} null if the page has no club theme
 	 */
 	getThemeSheet: function(doc) {
+		const MARKER = this.THEME_MARKER;
+
+		let setsMarker = rule => rule.selectorText === 'body' &&
+			rule.style.getPropertyValue(MARKER).trim() !== '';
+
 		let styles = doc.querySelectorAll('head style:not([id])');
-		let style = Foxtrick.nth(s => s.textContent.includes(this.THEME_MARKER), styles);
-		return style && style.sheet || null;
+		let style = Foxtrick.nth(function(s) {
+			return s.textContent.includes(MARKER) && s.sheet &&
+				Foxtrick.any(setsMarker, [...s.sheet.cssRules]);
+		}, styles);
+
+		return style ? style.sheet : null;
 	},
 
 	/**
@@ -127,7 +137,8 @@ Foxtrick.modules['ClubTheme'] = {
 		let get = (rule, prop) => rule.style.getPropertyValue(prop).trim();
 
 		for (let rule of sheet.cssRules) {
-			if (!rule.style)
+			// e.g. @font-face has a style but no selector
+			if (!rule.style || !rule.selectorText)
 				continue;
 
 			let selector = rule.selectorText.replace(/\s+/g, '');
