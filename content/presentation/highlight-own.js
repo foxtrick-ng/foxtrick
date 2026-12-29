@@ -289,6 +289,20 @@ Foxtrick.modules.HighlightOwn = {
 	 */
 	SQUADS: new WeakMap(),
 
+	/**
+	 * Own youth team name: storage is read only once per page
+	 *
+	 * @type {WeakMap<document, Promise<string>>}
+	 */
+	YOUTH_NAMES: new WeakMap(),
+
+	/**
+	 * State of marked elements before and after marking
+	 *
+	 * @type {WeakMap<Element, { featured: boolean, before: string, after: string }>}
+	 */
+	MARKED: new WeakMap(),
+
 	/** @param {document} doc */
 	run: function(doc) {
 		const module = this;
@@ -355,7 +369,7 @@ Foxtrick.modules.HighlightOwn = {
 			/** @type {HTMLAnchorElement[]} */
 			let links = [...row.querySelectorAll('a[href]')];
 			if (!links.some(a => tests.some(test => test(a))))
-				Foxtrick.removeClass(row, module.ROW_CLASS);
+				module.unmark(row, module.ROW_CLASS);
 		}
 	},
 
@@ -400,8 +414,7 @@ Foxtrick.modules.HighlightOwn = {
 	 */
 	getLinkTest: function(doc, type) {
 		const module = this;
-		const { getOwnTeamId, getOwnYouthTeamId, getTeamIdFromUrl, getUserIdFromUrl } =
-			Foxtrick.util.id;
+		const { getOwnTeamId, getTeamIdFromUrl, getUserIdFromUrl } = Foxtrick.util.id;
 
 		if (type == 'manager') {
 			let userId = Number(Foxtrick.Pages.All.getUserId(doc));
@@ -434,7 +447,7 @@ Foxtrick.modules.HighlightOwn = {
 		}
 
 		let teamRe = type == 'youthTeam' ? module.YOUTH_TEAM_RE : module.TEAM_RE;
-		let ownId = type == 'youthTeam' ? getOwnYouthTeamId() : getOwnTeamId();
+		let ownId = type == 'youthTeam' ? module.getYouthTeamId(doc) : getOwnTeamId();
 		if (!ownId)
 			return null;
 
@@ -616,7 +629,9 @@ Foxtrick.modules.HighlightOwn = {
 		// Stats Hub uses regular spaces
 		const SEPARATOR = link.textContent.includes('\u00a0-\u00a0') ? '\u00a0-\u00a0' : ' - ';
 		const MAX_LENGTH = 19; // youth archive cuts longer names
-		const names = [ownName, ownName.slice(0, MAX_LENGTH).trim()];
+		const names = [ownName];
+		if (Foxtrick.isPage(doc, 'youthMatchesArchive'))
+			names.push(ownName.slice(0, MAX_LENGTH).trim());
 
 		// already processed or not a plain 'home - away' link
 		if (link.childElementCount)
@@ -654,16 +669,55 @@ Foxtrick.modules.HighlightOwn = {
 	},
 
 	/**
-	 * @param {Element} el
-	 * @param {string}  className
+	 * @param {HTMLElement} el
+	 * @param {string}      className
 	 */
 	mark: function(el, className) {
 		// change() runs repeatedly: don't stack feature highlight titles
 		if (!el || Foxtrick.hasClass(el, className))
 			return;
 
+		let featured = Foxtrick.hasClass(el, 'ft-dummy');
+		let before = el.title;
 		Foxtrick.makeFeaturedElement(el, this);
 		Foxtrick.addClass(el, className);
+		this.MARKED.set(el, { featured, before, after: el.title });
+	},
+
+	/**
+	 * Undo mark(), including the feature highlight
+	 *
+	 * @param {HTMLElement} el
+	 * @param {string}      className
+	 */
+	unmark: function(el, className) {
+		Foxtrick.removeClass(el, className);
+
+		let state = this.MARKED.get(el);
+		// title changed by someone else: leave it alone
+		if (!state || el.title !== state.after)
+			return;
+
+		this.MARKED.delete(el);
+		if (!state.featured)
+			Foxtrick.removeClass(el, 'ft-dummy');
+
+		if (state.before)
+			el.title = state.before;
+		else
+			el.removeAttribute('title');
+	},
+
+	/**
+	 * Own youth team ID is unknown to Core when the left menu belongs to another club:
+	 * HT header menu always links to our team
+	 *
+	 * @param  {document} doc
+	 * @return {?number}
+	 */
+	getYouthTeamId: function(doc) {
+		return Foxtrick.util.id.getOwnYouthTeamId() ||
+			Foxtrick.util.id.findYouthTeamId(doc.getElementById('menu'));
 	},
 
 	/**
@@ -676,7 +730,7 @@ Foxtrick.modules.HighlightOwn = {
 	getYouthTeamName: async function(doc) {
 		const module = this;
 		const key = 'youthTeamName.' + Foxtrick.util.id.getOwnTeamId();
-		const youthId = Foxtrick.util.id.getOwnYouthTeamId();
+		const youthId = module.getYouthTeamId(doc);
 
 		/** @type {HTMLAnchorElement[]} */
 		let links = [...doc.querySelectorAll('.boxHead a[href], #mainBody a[href]')];
@@ -684,13 +738,18 @@ Foxtrick.modules.HighlightOwn = {
 		                         Foxtrick.util.id.getTeamIdFromUrl(a.href) === youthId &&
 		                         a.textContent.trim());
 
-		let savedName = await Foxtrick.storage.get(key);
+		if (!module.YOUTH_NAMES.has(doc))
+			module.YOUTH_NAMES.set(doc, Foxtrick.storage.get(key));
+
+		let savedName = await module.YOUTH_NAMES.get(doc);
 		if (!ownLink)
 			return savedName;
 
 		let name = ownLink.textContent.trim();
-		if (name !== savedName)
+		if (name !== savedName) {
+			module.YOUTH_NAMES.set(doc, Promise.resolve(name));
 			await Foxtrick.storage.set(key, name);
+		}
 
 		return name;
 	},
