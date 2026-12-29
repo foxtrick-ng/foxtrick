@@ -606,6 +606,7 @@ Foxtrick.Pages.Match.getNgRatingFromRow = function(row, barIdx) {
 /**
  * Get ratings in floats for both teams from ng ratings table.
  * Same format as getRatingsByTeam: {mf, rd, cd, ld, ra, ca, la}
+ * Returns null when the table is not fully rendered yet.
  * @param  {HTMLTableElement} table
  * @return {object}                  Object.<string, Array.<number>>
  */
@@ -613,6 +614,9 @@ Foxtrick.Pages.Match.getNgRatingsByTeam = function(table) {
 	const HOME_BAR = 2, AWAY_BAR = 5;
 	let order = ['mf', 'rd', 'cd', 'ld', 'ra', 'ca', 'la'];
 	let rows = table.tBodies[0].rows;
+	if (rows.length < order.length)
+		return null;
+
 	let ratings = {};
 	order.forEach((key, i) => {
 		ratings[key] = [
@@ -673,6 +677,7 @@ Foxtrick.Pages.Match.getNgMinuteRatingsByTeam = function(doc) {
 /**
  * Get ratings currently shown on ng match report:
  * selected minute from the pitch if available, match averages from table otherwise.
+ * Returns null when neither is available.
  * @param  {document}         doc
  * @param  {HTMLTableElement} table
  * @return {object}                  Object.<string, Array.<number>>

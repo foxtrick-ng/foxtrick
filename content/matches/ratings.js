@@ -159,6 +159,9 @@ Foxtrick.modules['Ratings'] = {
 				return;
 
 			let r = Foxtrick.Pages.Match.getNgCurrentRatingsByTeam(doc, table);
+			if (!r) // table not fully rendered yet
+				return;
+
 			let tacticsData = Foxtrick.Pages.Match.getNgTacticsByTeam(table);
 
 			// skip if already rendered for the same ratings
