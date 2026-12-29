@@ -113,13 +113,19 @@ Foxtrick.api.hy._fetchViaCache = async (api, fetch, cacheDays, teamId) => {
 	var doFetch = async (cachedData) => {
 		try {
 			let data = await fetch();
-			if (data != null) {
-				Foxtrick.storage.set(dataKey, JSON.stringify(data))
-					.catch(Foxtrick.catch(`failed to set ${dataKey}`));
-
-				Foxtrick.storage.set(timeKey, now)
-					.catch(Foxtrick.catch(`failed to set ${timeKey}`));
+			if (data == null) {
+				// unreadable response
+				let failed = Foxtrick.L10n.getString('youthclub.api.failed');
+				// eslint-disable-next-line no-throw-literal
+				throw { status: 0, text: JSON.stringify({ error: failed }) };
 			}
+
+			Foxtrick.storage.set(dataKey, JSON.stringify(data))
+				.catch(Foxtrick.catch(`failed to set ${dataKey}`));
+
+			Foxtrick.storage.set(timeKey, now)
+				.catch(Foxtrick.catch(`failed to set ${timeKey}`));
+
 			return data;
 		}
 		catch (rej) {
@@ -154,8 +160,8 @@ Foxtrick.api.hy._fetchViaCache = async (api, fetch, cacheDays, teamId) => {
 	let timePromise = Foxtrick.storage.get(timeKey);
 
 	const data = await dataPromise;
-	if (data == null) {
-		// nothing saved
+	if (data == null || data === 'null') {
+		// nothing (valid) saved
 		return doFetch();
 	}
 

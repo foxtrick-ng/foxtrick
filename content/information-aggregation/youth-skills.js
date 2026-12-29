@@ -273,7 +273,9 @@ Foxtrick.modules['YouthSkills'] = {
 			};
 
 			/**
-			 * set the length of the corresponding HY skillbar inside ht-bar
+			 * calculate the length of a skillbar inside ht-bar in percent
+			 *
+			 * does not measure the bar because the player might be hidden by filters
 			 * @param  {Element} bar
 			 * @param  {number}  value    {Float}
 			 * @return {number}
@@ -282,11 +284,10 @@ Foxtrick.modules['YouthSkills'] = {
 				const PRECISION = 2;
 				let factor = Math.pow(10, PRECISION);
 
-				let widthTotal = bar.getBoundingClientRect().width;
 				let max = parseInt(bar.getAttribute('max'), 10);
 				let val = Math.min(max, value);
 
-				return Math.round(factor * val / max * widthTotal) / factor;
+				return Math.round(factor * val / max * 100) / factor;
 			};
 
 			/**
@@ -302,7 +303,7 @@ Foxtrick.modules['YouthSkills'] = {
 
 				let hyBar = Foxtrick.createFeaturedElement(doc, module, 'div');
 				Foxtrick.addClass(hyBar, `bar-level ft-bar ft-bar-${name}`);
-				hyBar.style.width = `${widthNeeded}px`;
+				hyBar.style.width = `${widthNeeded}%`;
 
 				let target;
 
@@ -508,7 +509,7 @@ Foxtrick.modules['YouthSkills'] = {
 						if (bar != null) {
 							// HTs can't math
 							let widthNeeded = calcWidth(ftBars, level);
-							bar.style.width = `${widthNeeded}px`;
+							bar.style.width = `${widthNeeded}%`;
 						}
 					}
 					let cap = parseInt(ftBars.getAttribute('cap'), 10);
@@ -520,7 +521,7 @@ Foxtrick.modules['YouthSkills'] = {
 						if (bar != null) {
 							// HTs can't math
 							let widthNeeded = calcWidth(ftBars, cap);
-							bar.style.width = `${widthNeeded}px`;
+							bar.style.width = `${widthNeeded}%`;
 						}
 					}
 					let isCap = parseInt(ftBars.getAttribute('is-cap'), 10);
@@ -566,10 +567,7 @@ Foxtrick.modules['YouthSkills'] = {
 			 * @param {number} skill       row index
 			 */
 			var markTopSkill = function(playerInfo, skill) {
-				let body = playerInfo.querySelector('tbody');
-				let [first] = body.rows;
-				let rIdx = first.id.endsWith('trSpeciality') ? skill + 1 : skill;
-				let sName = body.querySelector(`tr:nth-of-type(${rIdx + 1}) > td:nth-of-type(1)`);
+				let sName = getSkillCell(playerInfo, skill)?.previousElementSibling;
 				if (!sName)
 					return;
 
@@ -594,10 +592,11 @@ Foxtrick.modules['YouthSkills'] = {
 				if (isPlayerDetails) {
 					playerId = Foxtrick.Pages.Player.getId(doc);
 				} else {
-					const link = node.querySelector('a');
-					if (link) {
-						const param = Foxtrick.getUrlParam(link.href, 'YouthPlayerId');
-						playerId = param && parseInt(param, 10);
+					// the first link might not lead to the player
+					for (const link of node.querySelectorAll('a')) {
+						playerId = parseInt(Foxtrick.getUrlParam(link.href, 'YouthPlayerId'), 10);
+						if (playerId)
+							break;
 					}
 				}
 				if (!playerId)
@@ -619,11 +618,15 @@ Foxtrick.modules['YouthSkills'] = {
 			else
 				skillContainers = Foxtrick.Pages.Players.getPlayerNodes(doc);
 
-			for (let skillContainer of skillContainers) {
+			/**
+			 * Merge HY info into player's skills
+			 * @param {Element} skillContainer
+			 */
+			const addPlayerSkills = function(skillContainer) {
 				const playerId = getPlayerId(skillContainer);
 				// stop if player unknown in HY
 				if (!(playerId in json))
-					continue;
+					return;
 				const player = json[playerId];
 
 				for (let sk of Object.keys(player.skills)) {
@@ -648,15 +651,25 @@ Foxtrick.modules['YouthSkills'] = {
 					if (top)
 						markTopSkill(skillContainer, ROW_MAP[sk]);
 
-					if (isPerfView)
-						continue;
-
 					if (pred || current || max || maxPred)
 						setSkill(skillContainer, ROW_MAP[sk], { current, pred, max, maxPred });
 				}
 
-				if (!hasNewBars && !isPerfView)
+				if (!hasNewBars)
 					setHTOnlySkills(skillContainer);
+			};
+
+			// performance view lists positions instead of skills
+			if (!isPerfView) {
+				for (let skillContainer of skillContainers) {
+					try {
+						addPlayerSkills(skillContainer);
+					}
+					catch (e) {
+						// don't let one player break the rest
+						Foxtrick.log(e);
+					}
+				}
 			}
 
 			/**
@@ -677,7 +690,8 @@ Foxtrick.modules['YouthSkills'] = {
 				else
 					text.textContent = spec;
 
-				return span.appendChild(text);
+				span.appendChild(text);
+				return span;
 			};
 
 			/**
@@ -723,62 +737,76 @@ Foxtrick.modules['YouthSkills'] = {
 			}
 
 			/**
+			 * Add player specialty.
+			 * @param {HTMLElement} specContainer
+			 */
+			const addSpecialty = function(specContainer) {
+				// don't add multiple times
+				if (specContainer.querySelector('.ft-hy-spec'))
+					return;
+
+				const playerId = getPlayerId(specContainer);
+				// stop if player unknown in HY
+				if (!(playerId in json))
+					return;
+				const player = json[playerId];
+
+				// add specialty
+				const specialty = player.speciality; // HY TYPO
+				if (specialty) {
+					if (isLegacy) {
+						if (isPlayerDetails) {
+							// skip if specialty known on HT
+							if (specContainer.querySelector('p') || specContainer.querySelector('strong'))
+								return;
+
+							const info = doc.createElement('p');
+							info.textContent = `${Foxtrick.L10n.getString('Specialty')}: `;
+							info.appendChild(createSpecSpan(specialty));
+							specContainer.prepend(info);
+						} else {
+							const info = specContainer.querySelector('p');
+							if (!info)
+								throw new Error('YouthSkills: invalid spec container');
+							const text = info.textContent;
+
+							// skip if specialty known on HT
+							if (/\[/.test(text))
+								return;
+
+							if (info.firstChild)
+								info.firstChild.after(createSpecSpan(specialty));
+							else
+								info.appendChild(createSpecSpan(specialty));
+						}
+					} else {
+						// skip if specialty known on HT
+						if (specContainer.querySelector('tr[id$="_trSpeciality"]'))
+							return;
+
+						const specTr = createSpecTr(specialty);
+
+						const tbody = specContainer.querySelector('tbody');
+						if (tbody && tbody.firstChild)
+							tbody.insertBefore(specTr, tbody.firstChild);
+						else
+							throw new Error('YouthSkills: invalid player skill table')
+					}
+				}
+			};
+
+			/**
 			 * Add player specialties.
 			 * @param {HTMLElement[]} specContainers
 			 */
 			const addSpecialties = function(specContainers) {
 				for (let specContainer of specContainers) {
-					// don't add multiple times
-					if (specContainer.querySelector('.ft-hy-spec'))
-						continue;
-
-					const playerId = getPlayerId(specContainer);
-					// stop if player unknown in HY
-					if (!(playerId in json))
-						continue;
-					const player = json[playerId];
-
-					// add specialty
-					const specialty = player.speciality; // HY TYPO
-					if (specialty) {
-						if (isLegacy) {
-							if (isPlayerDetails) {
-								// skip if specialty known on HT
-								if (specContainer.querySelector('p') || specContainer.querySelector('strong'))
-									continue;
-
-								const info = doc.createElement('p');
-								info.textContent = `${Foxtrick.L10n.getString('Specialty')}: `;
-								info.appendChild(createSpecSpan(specialty));
-								specContainer.prepend(info);
-							} else {
-								const info = specContainer.querySelector('p');
-								if (!info)
-									throw new Error('YouthSkills: invalid spec container');
-								const text = info.textContent;
-
-								// skip if specialty known on HT
-								if (/\[/.test(text))
-									continue;
-
-								if (info.firstChild)
-									info.firstChild.after(createSpecSpan(specialty));
-								else
-									info.appendChild(createSpecSpan(specialty));
-							}
-						} else {
-							// skip if specialty known on HT
-							if (specContainer.querySelector('tr[id$="_trSpeciality"]'))
-								continue;
-
-							const specTr = createSpecTr(specialty);
-
-							const tbody = specContainer.querySelector('tbody');
-							if (tbody && tbody.firstChild)
-								tbody.insertBefore(specTr, tbody.firstChild);
-							else
-								throw new Error('YouthSkills: invalid player skill table')
-						}
+					try {
+						addSpecialty(specContainer);
+					}
+					catch (e) {
+						// don't let one player break the rest
+						Foxtrick.log(e);
 					}
 				}
 			}
@@ -807,28 +835,30 @@ Foxtrick.modules['YouthSkills'] = {
 			var header = `Hattrick Youthclub Error ${status}: `;
 
 			/** @type {string|HTMLElement} */
-			var text = response;
+			var text = 'Unknown error';
 
-			try {
-				let payload = { error: 'Unknown error' }; // lgtm[js/useless-assignment-to-local]
-				if (response) {
-					payload = JSON.parse(response);
-					let { error } = payload;
-					text = error;
+			if (response) {
+				try {
+					text = JSON.parse(response)?.error || text;
+				}
+				catch (e) {
+					// plain text message or an error page
+					if (response.trim().startsWith('<'))
+						Foxtrick.log(`[showError]: could not parse '${response}'`);
+					else
+						text = response;
 				}
 			}
-			catch (e) {
-				let msg = `[showError]: could not parse '${response}'`;
-				Foxtrick.log(new Error(msg));
-			}
 
-			if (!text && prefLink) {
+			if (prefLink) {
 				text = doc.createElement('span');
 				text.textContent = header;
 
 				let link = Foxtrick.L10n.appendLink(prefLink, text, '#');
 				if (link) {
-					Foxtrick.onClick(link, function() {
+					Foxtrick.onClick(link, function(ev) {
+						// the link would open this page in a new tab
+						ev.preventDefault();
 						Foxtrick.Prefs.show();
 					});
 				}
@@ -891,12 +921,6 @@ Foxtrick.modules['YouthSkills'] = {
 				return;
 			}
 
-			let isUser = await Foxtrick.api.hy.isHYUser();
-			if (!isUser) {
-				finalize(null, 'user');
-				return;
-			}
-
 			if (entry) {
 				loading = Foxtrick.util.note.createLoading(doc);
 				entry.insertBefore(loading, entry.firstChild);
@@ -904,28 +928,35 @@ Foxtrick.modules['YouthSkills'] = {
 
 			let skills;
 			try {
-				skills = await Foxtrick.api.hy.getYouthSkills();
+				// throws if HY is not available, unlike isHYUser
+				let userId = await Foxtrick.api.hy.getUserId();
+				if (Foxtrick.api.hy.isUserId(userId))
+					skills = await Foxtrick.api.hy.getYouthSkills();
 			}
 			catch (err) {
 				let { text, status } = err ||
 					{ status: 0, text: `unknown error: ${typeof err}` };
 				showError(text, status);
-				finalize(text);
+				finalize(''); // error already shown
+				return;
 			}
 
-			if (skills) {
-				// get a timer for some profiling as this module runs in async mode
-				const start = new Date().getTime();
-				try {
-					addSkills(skills);
-				}
-				catch (e) {
-					Foxtrick.log(e);
-				}
-				// last point in time
-				Foxtrick.log('YouthSkills:', new Date().getTime() - start, 'ms');
-				finalize(skills);
+			if (!skills) {
+				finalize(null, 'user');
+				return;
 			}
+
+			// get a timer for some profiling as this module runs in async mode
+			const start = new Date().getTime();
+			try {
+				addSkills(skills);
+			}
+			catch (e) {
+				Foxtrick.log(e);
+			}
+			// last point in time
+			Foxtrick.log('YouthSkills:', new Date().getTime() - start, 'ms');
+			finalize(skills);
 		});
 
 	},

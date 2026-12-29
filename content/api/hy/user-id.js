@@ -53,22 +53,16 @@ Foxtrick.api.hy.isUserId = function(userId) {
  *
  * Tries to fetch the user ID from HY.
  *
- * Will never reject
- *
  * userId is -1 if not a HY user
- * and null if request fails
+ * and null if the response is not readable
  *
  * @param  {number}   [teamId]   senior team ID to fetch data for
- * @return {Promise<number>}
+ * @return {Promise<number>}     rejects with { status, text }
  */
 Foxtrick.api.hy._fetchUserId = async (teamId) => {
-	let id = null;
-	try {
-		let resp = await Foxtrick.api.hy._fetchGeneric('userId', null, teamId);
-		id = parseInt(resp, 10);
-	}
-	catch (rej) {}
-	return id;
+	let resp = await Foxtrick.api.hy._fetchGeneric('userId', null, teamId);
+	let id = parseInt(resp, 10);
+	return Number.isNaN(id) ? null : id;
 };
 
 /**
@@ -76,13 +70,10 @@ Foxtrick.api.hy._fetchUserId = async (teamId) => {
  *
  * Gets HY user ID
  *
- * Will never reject
- *
  * userId is -1 if not a HY user
- * and null if request fails
  *
  * @param  {number}   [teamId]   senior team ID to fetch data for
- * @return {Promise<number>}
+ * @return {Promise<number>}     rejects with { status, text }
  */
 Foxtrick.api.hy.getUserId = function(teamId) {
 	const cache = this.USER_ID_CACHE;
@@ -92,12 +83,17 @@ Foxtrick.api.hy.getUserId = function(teamId) {
 /**
  * Async test whether the team's manager is HY user
  *
- * Will never reject
+ * Will never reject: false if request fails
  *
  * @param  {number}   [teamId]   senior team ID to check
  * @return {Promise<boolean>}
  */
 Foxtrick.api.hy.isHYUser = async (teamId) => {
-	let userId = await Foxtrick.api.hy.getUserId(teamId);
-	return Foxtrick.api.hy.isUserId(userId);
+	try {
+		let userId = await Foxtrick.api.hy.getUserId(teamId);
+		return Foxtrick.api.hy.isUserId(userId);
+	}
+	catch (rej) {
+		return false;
+	}
 };
