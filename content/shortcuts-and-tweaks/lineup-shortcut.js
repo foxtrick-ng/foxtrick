@@ -78,7 +78,10 @@ Foxtrick.modules['LineupShortcut'] = {
 		var hasTransfer = false;
 		for (var i = 0; i < matchTable.rows.length; i++) {
 			var row = matchTable.rows[i];
-			var link = row.cells[1].getElementsByTagName('a')[0];
+			var link = row.cells[1] && row.cells[1].querySelector('a');
+			if (!link)
+				continue;
+
 			var teamId = Foxtrick.util.id.getTeamIdFromUrl(link.href);
 			var matchId = Foxtrick.util.id.getMatchIdFromUrl(link.href);
 			link.href += '&HighlightPlayerID=' + playerId;
@@ -92,10 +95,18 @@ Foxtrick.modules['LineupShortcut'] = {
 			// helps distinguishing from hyphens in team names
 			var textTeams = link.textContent.split(/\u00a0-\u00a0/);
 
-			// title is `${HomeTeam}-${AwayTeam}`
-			var titleText = link.title;
+			// title is `${HomeTeam} - ${AwayTeam}`
+			const SEPARATOR = ' - ';
+			var titleText = link.title.replace(/\u00a0/g, ' ');
 			var homeIdx = titleText.indexOf(textTeams[0]);
-			var awayIdx = titleText.indexOf(textTeams[1]);
+
+			// home team name may contain the away team name, e.g. 'Ajax Fans - Ajax'
+			var homeEnd = homeIdx + textTeams[0].length;
+			var awayIdx = titleText.indexOf(SEPARATOR + textTeams[1], homeEnd);
+			if (awayIdx > -1)
+				awayIdx += SEPARATOR.length;
+			else
+				awayIdx = titleText.indexOf(textTeams[1], homeEnd);
 
 			var fullNames = [
 				// eslint-disable-next-line no-magic-numbers
