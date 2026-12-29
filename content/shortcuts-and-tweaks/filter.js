@@ -297,7 +297,7 @@ Foxtrick.modules.Filter = {
 							Foxtrick.log(new Error('not implemented'));
 					}
 				}
-				saveFilters(page, filters);
+				filterResults(page);
 			};
 		};
 
@@ -454,13 +454,13 @@ Foxtrick.modules.Filter = {
 			};
 		};
 
-		/** @type {Listener<HTMLInputElement, MouseEvent>} */
+		/**
+		 * Save displayed filters and apply them to the list
+		 *
+		 * @param {string} page
+		 */
 		// eslint-disable-next-line complexity
-		var filterResults = function() {
-			// eslint-disable-next-line no-invalid-this, consistent-this
-			var input = this;
-			var page = input.dataset.ftFilterPage;
-
+		var filterResults = function(page) {
 			// displayed values might differ from the saved ones,
 			// e. g. when a saved specialty is missing in the current list
 			var filters = readFilters(page);
@@ -604,9 +604,8 @@ Foxtrick.modules.Filter = {
 			let buttonFilter = doc.createElement('input');
 			buttonFilter.type = 'button';
 			buttonFilter.value = Foxtrick.L10n.getString('Filters.ok');
-			buttonFilter.dataset.ftFilterPage = page;
 			filterdiv.appendChild(buttonFilter);
-			Foxtrick.onClick(buttonFilter, filterResults);
+			Foxtrick.onClick(buttonFilter, () => filterResults(page));
 
 			let buttonClear = doc.createElement('input');
 			buttonClear.type = 'button';
