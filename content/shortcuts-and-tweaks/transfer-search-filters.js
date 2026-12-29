@@ -19,7 +19,6 @@ Foxtrick.modules.TransferSearchFilters = {
 		/**
 		 * @typedef TransferSearchFilterInput
 		 * @prop {string} $
-		 * @prop {boolean} [skill]
 		 * @prop {{ $: string, range: [number, number]}} [check]
 		 */
 
@@ -31,18 +30,18 @@ Foxtrick.modules.TransferSearchFilters = {
 			_02: { $: `#${MAIN}ddlAgeMin` },
 			_03: { $: `#${MAIN}ddlAgeMax` },
 
-			_04: { $: `#${MAIN}ddlSkill1`, skill: true },
-			_05: { $: `#${MAIN}ddlSkill1Min`, skill: true },
-			_06: { $: `#${MAIN}ddlSkill1Max`, skill: true },
-			_07: { $: `#${MAIN}ddlSkill2`, skill: true },
-			_08: { $: `#${MAIN}ddlSkill2Min`, skill: true },
-			_09: { $: `#${MAIN}ddlSkill2Max`, skill: true },
-			_10: { $: `#${MAIN}ddlSkill3`, skill: true },
-			_11: { $: `#${MAIN}ddlSkill3Min`, skill: true },
-			_12: { $: `#${MAIN}ddlSkill3Max`, skill: true },
-			_13: { $: `#${MAIN}ddlSkill4`, skill: true },
-			_14: { $: `#${MAIN}ddlSkill4Min`, skill: true },
-			_15: { $: `#${MAIN}ddlSkill4Max`, skill: true },
+			_04: { $: `#${MAIN}ddlSkill1` },
+			_05: { $: `#${MAIN}ddlSkill1Min` },
+			_06: { $: `#${MAIN}ddlSkill1Max` },
+			_07: { $: `#${MAIN}ddlSkill2` },
+			_08: { $: `#${MAIN}ddlSkill2Min` },
+			_09: { $: `#${MAIN}ddlSkill2Max` },
+			_10: { $: `#${MAIN}ddlSkill3` },
+			_11: { $: `#${MAIN}ddlSkill3Min` },
+			_12: { $: `#${MAIN}ddlSkill3Max` },
+			_13: { $: `#${MAIN}ddlSkill4` },
+			_14: { $: `#${MAIN}ddlSkill4Min` },
+			_15: { $: `#${MAIN}ddlSkill4Max` },
 
 			_16: {
 				$: `#${MAIN}ddlSpecialty`,
@@ -113,60 +112,43 @@ Foxtrick.modules.TransferSearchFilters = {
 		var NAME_PROMPT = Foxtrick.L10n.getString('TransferSearchFilters.enterName');
 		var DELETE_PROMPT = Foxtrick.L10n.getString('TransferSearchFilters.deleteFilter.ask');
 
+		// HT resets other fields when these change, so they must be filled first
+		const FILL_FIRST = ['_60', '_61'];
+
 		/**
-		 * @param  {string} selector
-		 * @return {Promise<void>}
+		 * Show the row of an additional skill (2-4) if HT keeps it hidden
+		 * @param {string} num
 		 */
-		var waitFor = function(selector) {
-			return new Promise((resolve) => {
-				let section = doc.querySelector('.transfer-search-table');
-				Foxtrick.onChange(section, () => {
-					if (doc.querySelector(selector)) {
-						resolve();
-						return true;
-					}
-					return void 0;
-				});
-			});
+		var showSkillRow = function(num) {
+			let row = doc.getElementById(`trSkill${num}`);
+			if (!row || doc.defaultView.getComputedStyle(row).display != 'none')
+				return;
+
+			let add = doc.getElementById(`lnkAddSkill${num}`);
+			add && add.click();
 		};
 
 		/**
 		 * @param  {string} xmlId
 		 * @param  {string} [value]
-		 * @return {Promise<HTMLInputElement[]>}
+		 * @return {HTMLInputElement[]}
 		 */
 		// eslint-disable-next-line complexity
-		var findFormElements = async function(xmlId, value) {
+		var findFormElements = function(xmlId, value) {
 			/** @type { HTMLElement[]} */
 			let more = [];
-
-			let isNum = !Number.isNaN(parseInt(value, 10));
 
 			let main = doc.getElementById(xmlId);
 			if (!main) {
 				let input = backwardCompatibleCodes[xmlId];
 				if (typeof input != 'undefined') {
 					main = doc.querySelector(input.$);
-					if (!main) {
-						if (input.skill && isNum && value != '0' && value != '-1') {
-							let [_, num] = input.$.match(/Skill(\d)/);
-
-							/** @type {HTMLAnchorElement} */
-							let add = doc.querySelector(`#${MAIN}lnkAddSkill${num}`);
-							if (add) {
-								add.click();
-								await waitFor(`#${MAIN}pnlSkill${num}`);
-							}
-
-							main = doc.querySelector(input.$);
-						}
-						else if (input.check && typeof value != 'undefined') {
-							let [start, end] = input.check.range;
-							for (let num of Foxtrick.range(start, end)) {
-								/** @type {HTMLInputElement} */
-								let el = doc.querySelector(`${input.check.$}${num}`);
-								el && more.push(el);
-							}
+					if (!main && input.check && typeof value != 'undefined') {
+						let [start, end] = input.check.range;
+						for (let num of Foxtrick.range(start, end)) {
+							/** @type {HTMLInputElement} */
+							let el = doc.querySelector(`${input.check.$}${num}`);
+							el && more.push(el);
 						}
 					}
 				}
@@ -180,13 +162,12 @@ Foxtrick.modules.TransferSearchFilters = {
 
 		/**
 		 * Serialize current form state to filter XML
-		 * @return {Promise<string>}
+		 * @return {string}
 		 */
-		var serializeForm = async function() {
+		var serializeForm = function() {
 			var formString = '<root>';
 			for (let i in backwardCompatibleCodes) {
-				// eslint-disable-next-line no-await-in-loop
-				let [el] = await findFormElements(i);
+				let [el] = findFormElements(i);
 				if (!el) {
 					formString += '<elem>';
 					formString += '<name>' + i + '</name>';
@@ -245,7 +226,7 @@ Foxtrick.modules.TransferSearchFilters = {
 		var addFilter = function(table, name) {
 			/** @type {Listener<HTMLElement,MouseEvent>} */
 			// eslint-disable-next-line complexity
-			var fillForm = async function() {
+			var fillForm = function() {
 				/** @type {string} */
 				var filter;
 
@@ -262,18 +243,27 @@ Foxtrick.modules.TransferSearchFilters = {
 					var dp = new target.ownerDocument.defaultView.DOMParser();
 					obj = dp.parseFromString(filter, 'text/xml');
 
-					var root = obj.firstChild;
+					let elems = [...obj.firstChild.childNodes];
+					let isFirst = child => FILL_FIRST.includes(child.childNodes[0].textContent);
+					let ordered = [
+						...elems.filter(isFirst),
+						...elems.filter(child => !isFirst(child)),
+					];
 
-					for (let child of root.childNodes) {
+					for (let child of ordered) {
 						let id = child.childNodes[0].textContent;
 
 						let value = '';
 						if (child.childNodes[1].childNodes.length > 0)
 							value = child.childNodes[1].textContent;
 
+						// must be visible before the values are set
+						let skillType = /ddlSkill([2-4])$/.exec((backwardCompatibleCodes[id] || {}).$);
+						if (skillType && value && value != '-1')
+							showSkillRow(skillType[1]);
+
 						// set the value in form
-						// eslint-disable-next-line no-await-in-loop
-						let els = await findFormElements(id, value);
+						let els = findFormElements(id, value);
 						if (els.length > 1) {
 							if (Number.isNaN(parseInt(value, 10)))
 								continue;
@@ -346,9 +336,9 @@ Foxtrick.modules.TransferSearchFilters = {
 			}
 
 			/** @type {Listener<HTMLElement,MouseEvent>} */
-			var saveFilter = async function() {
+			var saveFilter = function() {
 				try {
-					let xml = await serializeForm();
+					let xml = serializeForm();
 					Foxtrick.Prefs.setString(fName, xml);
 					link.dataset.filter = xml;
 				}
@@ -434,13 +424,13 @@ Foxtrick.modules.TransferSearchFilters = {
 
 		/** @type {Listener<HTMLElement,MouseEvent>} */
 		// eslint-disable-next-line complexity
-		var addNewFilter = async function(ev) {
+		var addNewFilter = function(ev) {
 			try {
 				var filtername = ev.view.prompt(NAME_PROMPT);
 				if (!filtername) // empty or cancelled
 					return;
 
-				var formString = await serializeForm();
+				var formString = serializeForm();
 
 				var bExists = false;
 				for (let name of Foxtrick.Prefs.getList('transferfilterlist')) {
