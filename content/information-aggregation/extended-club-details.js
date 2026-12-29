@@ -16,6 +16,19 @@ Foxtrick.modules.ExtendedClubDetails = {
 	/** links to senior club pages (both URL forms used by HT) */
 	TEAM_LINK_SELECTOR: 'a[href*="/Club/?TeamID="], a[href*="/Club/Default.aspx?TeamID="]',
 
+	/**
+	 * Match and Live pages: the team each team link was last processed for,
+	 * with or without a short name to show.
+	 * @type {WeakMap<HTMLAnchorElement, {teamId: number}>}
+	 */
+	matchLinks: new WeakMap(),
+
+	/**
+	 * Match and Live pages: the team link each label belongs to.
+	 * @type {WeakMap<Element, HTMLAnchorElement>}
+	 */
+	labelLinks: new WeakMap(),
+
 	/** @param {document} doc */
 	run: function(doc) {
 		const module = this;
@@ -29,18 +42,29 @@ Foxtrick.modules.ExtendedClubDetails = {
 			module.addShortTeamNameHeader(doc);
 		else if (Foxtrick.isPage(doc, 'match') || Foxtrick.isPage(doc, 'matchesLive'))
 			module.addShortTeamNamesMatch(doc);
+
+		// change() is not called on HT Live (excluded in entry.js) and the teams
+		// in the match box are replaced when switching between matches
+		if (Foxtrick.isPage(doc, 'matchesLive')) {
+			let liveApp = doc.querySelector('ng-app[app="live"]');
+			if (liveApp) {
+				Foxtrick.onChange(liveApp, doc => module.addShortTeamNamesMatch(doc),
+					{ attributes: true, attributeFilter: ['href'] });
+			}
+		}
 	},
 
 	/**
-	 * Match and Live pages are rendered/re-rendered dynamically (Angular), so team
+	 * The match page is rendered/re-rendered dynamically (Angular), so team
 	 * links may appear or be replaced after run() → re-run on DOM changes
-	 * (already processed links are marked, so this is idempotent).
+	 * (processed links are remembered, so this is idempotent).
+	 * Not called on HT Live, see run().
 	 * @param {document} doc
 	 */
 	change: function(doc) {
 		const module = this;
 
-		if (!Foxtrick.isPage(doc, ['match', 'matchesLive']))
+		if (!Foxtrick.isPage(doc, 'match'))
 			return;
 		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'ShortTeamName'))
 			module.addShortTeamNamesMatch(doc);
@@ -113,20 +137,22 @@ Foxtrick.modules.ExtendedClubDetails = {
 			let teamName = Foxtrick.Pages.All.getTeamNameFromBC(doc);
 
 			Foxtrick.stopObserver(doc);
+			try {
+				// 1) team name link in the page header (breadcrumbs)
+				let links = Foxtrick.Pages.All.getBreadCrumbs(doc) || [];
+				let link = Foxtrick.nth(a => Foxtrick.util.id.getTeamIdFromUrl(a.href) === teamId,
+					links);
+				if (link)
+					module.addTooltip(link, shortName);
 
-			// 1) team name link in the page header (breadcrumbs)
-			let links = Foxtrick.Pages.All.getBreadCrumbs(doc) || [];
-			let link = Foxtrick.nth(a => Foxtrick.util.id.getTeamIdFromUrl(a.href) === teamId,
-				links);
-			if (link)
-				module.addTooltip(link, shortName);
-
-			// 2) team name in div.teamNameTitle
-			let title = doc.querySelector('#mainBody div.teamNameTitle');
-			if (title)
-				module.addTooltipToTeamName(doc, title, teamName, shortName);
-
-			Foxtrick.startObserver(doc);
+				// 2) team name in div.teamNameTitle
+				let title = doc.querySelector('#mainBody div.teamNameTitle');
+				if (title)
+					module.addTooltipToTeamName(doc, title, teamName, shortName);
+			}
+			finally {
+				Foxtrick.startObserver(doc);
+			}
 		});
 	},
 
@@ -212,41 +238,45 @@ Foxtrick.modules.ExtendedClubDetails = {
 
 		module.fetchShortNames(doc, idParam, (shortNames, teamNames) => {
 			Foxtrick.stopObserver(doc);
+			try {
+				// main page header box "TeamName » ManagerName" (div.boxHead outside #mainBody):
+				// tooltip as on the club page. Sidebar boxes (team menu) are skipped:
+				// only the header with the "»" separator is used.
+				// Match by team name, longest first (one name may contain another).
+				let byLength = [...teamNames.entries()].sort((a, b) => b[1].length - a[1].length);
+				let header = Foxtrick.nth(el => el.textContent.includes('»'),
+					doc.querySelectorAll('div.boxHead'));
+				if (header) {
+					let text = header.textContent.split('»')[0];
+					let match = byLength.find(([, name]) => name && text.includes(name));
+					if (match && shortNames.has(match[0])) {
+						let [id, name] = match;
+						module.addTooltipToTeamName(doc, header, name, shortNames.get(id));
+					}
+				}
 
-			// main page header box "TeamName » ManagerName" (div.boxHead outside #mainBody):
-			// tooltip as on the club page. Sidebar boxes (team menu) are skipped:
-			// only the header with the "»" separator is used.
-			// Match by team name, longest first (one name may contain another).
-			let byLength = [...teamNames.entries()].sort((a, b) => b[1].length - a[1].length);
-			let header = Foxtrick.nth(el => el.textContent.includes('»'),
-				doc.querySelectorAll('div.boxHead'));
-			if (header) {
-				let text = header.textContent.split('»')[0];
-				let match = byLength.find(([, name]) => name && text.includes(name));
-				if (match && shortNames.has(match[0]))
-					module.addTooltipToTeamName(doc, header, match[1], shortNames.get(match[0]));
+				let links = main.querySelectorAll(module.TEAM_LINK_SELECTOR);
+				for (let link of Foxtrick.toArray(links)) {
+					// skip already processed and links inside box headers (handled above)
+					if (link.dataset.ftShortName || link.closest('div.boxHead'))
+						continue;
+
+					let id = Foxtrick.util.id.getTeamIdFromUrl(link.href);
+					let shortName = shortNames.get(id);
+					// only links showing the team name (skip images, icons, etc.)
+					if (!shortName || !link.textContent.trim())
+						continue;
+
+					link.dataset.ftShortName = '1';
+					let span = Foxtrick.createFeaturedElement(doc, module, 'span');
+					Foxtrick.addClass(span, 'ft-short-team-name');
+					span.textContent = ` (${shortName})`;
+					Foxtrick.insertAfter(span, link);
+				}
 			}
-
-			let links = main.querySelectorAll(module.TEAM_LINK_SELECTOR);
-			for (let link of Foxtrick.toArray(links)) {
-				// skip already processed and links inside box headers (handled above)
-				if (link.dataset.ftShortName || link.closest('div.boxHead'))
-					continue;
-
-				let id = Foxtrick.util.id.getTeamIdFromUrl(link.href);
-				let shortName = shortNames.get(id);
-				// only links showing the team name (skip images, icons, etc.)
-				if (!shortName || !link.textContent.trim())
-					continue;
-
-				link.dataset.ftShortName = '1';
-				let span = Foxtrick.createFeaturedElement(doc, module, 'span');
-				span.className = 'ft-short-team-name';
-				span.textContent = ` (${shortName})`;
-				Foxtrick.insertAfter(span, link);
+			finally {
+				Foxtrick.startObserver(doc);
 			}
-
-			Foxtrick.startObserver(doc);
 		});
 	},
 
@@ -254,30 +284,66 @@ Foxtrick.modules.ExtendedClubDetails = {
 	 * Match / Live page: show "(ShortTeamName)" on its own line under each team name
 	 * in div.box.matchinfo.
 	 * Senior teams only (links /Club/?TeamID=); one teamdetails request per team (session cache).
+	 *
+	 * On HT Live the box is updated when another match is selected: links may be replaced
+	 * or reused for other teams, so labels of the previous teams are removed.
 	 * @param {document} doc
 	 */
 	addShortTeamNamesMatch: function(doc) {
 		const module = this;
 
+		/**
+		 * @param  {HTMLAnchorElement} link
+		 * @return {number}            null if not a senior team link
+		 */
+		let getTeamId = link => link.matches(module.TEAM_LINK_SELECTOR) ?
+			Foxtrick.util.id.getTeamIdFromUrl(link.href) : null;
+
 		// there can be several div.box.matchinfo (e.g. added by other extensions);
 		// take the team links from all of them
-		let boxes = doc.querySelectorAll('div.box.matchinfo');
-		if (!boxes.length)
-			return;
+		let boxes = Foxtrick.toArray(doc.querySelectorAll('div.box.matchinfo'));
 
-		let links = Foxtrick.toArray(boxes)
+		let outdated = boxes
+			.flatMap(box => Foxtrick.toArray(box.querySelectorAll('.ft-short-team-name')))
+			.filter((label) => {
+				let link = module.labelLinks.get(label);
+				return !link || !link.isConnected ||
+					getTeamId(link) !== module.matchLinks.get(link).teamId;
+			});
+		if (outdated.length) {
+			Foxtrick.stopObserver(doc);
+			try {
+				for (let label of outdated) {
+					module.matchLinks.delete(module.labelLinks.get(label));
+					label.remove();
+				}
+			}
+			finally {
+				Foxtrick.startObserver(doc);
+			}
+		}
+
+		// skip links in the TeamPopupLinks menu
+		let links = boxes
 			.flatMap(box => Foxtrick.toArray(box.querySelectorAll(module.TEAM_LINK_SELECTOR)))
-			.filter(a => a.textContent.trim() && !a.dataset.ftShortName);
+			.filter(a => a.textContent.trim() && !Foxtrick.hasClass(a, 'ft-popup-list-link'));
 
 		for (let link of links) {
-			let teamId = Foxtrick.util.id.getTeamIdFromUrl(link.href);
-			if (!teamId)
+			let teamId = getTeamId(link);
+			let known = module.matchLinks.get(link);
+			if (!teamId || known && known.teamId === teamId)
 				continue;
 
-			link.dataset.ftShortName = '1';
+			let entry = { teamId };
+			module.matchLinks.set(link, entry);
 			module.fetchShortNames(doc, [['teamId', teamId]], (shortNames) => {
-				if (!link.isConnected)
+				// the link may be gone or show another team by now
+				if (module.matchLinks.get(link) !== entry)
 					return;
+				if (!link.isConnected || getTeamId(link) !== teamId) {
+					module.matchLinks.delete(link);
+					return;
+				}
 				let shortName = shortNames.get(teamId);
 				if (!shortName)
 					return;
@@ -285,12 +351,18 @@ Foxtrick.modules.ExtendedClubDetails = {
 				// inline <br> + span instead of a block <div>: a block followed by HT's own
 				// <br> (after the name / the ft-popup-span wrapper) produced an empty line
 				let span = Foxtrick.createFeaturedElement(doc, module, 'span');
-				span.className = 'ft-short-team-name';
+				Foxtrick.addClass(span, 'ft-short-team-name');
 				span.appendChild(doc.createElement('br'));
 				span.appendChild(doc.createTextNode(`(${shortName})`));
+				module.labelLinks.set(span, link);
+
 				Foxtrick.stopObserver(doc);
-				Foxtrick.insertAfter(span, link);
-				Foxtrick.startObserver(doc);
+				try {
+					Foxtrick.insertAfter(span, link);
+				}
+				finally {
+					Foxtrick.startObserver(doc);
+				}
 			});
 		}
 	},
