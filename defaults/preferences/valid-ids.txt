@@ -200,6 +200,7 @@ module.HideSignatures.enabled
 module.HighlightCupwins.HighlightCupsets.enabled
 module.HighlightCupwins.enabled
 module.HighlightOwnerless.enabled
+module.HistoryStats.ShowAll.enabled
 module.HistoryStats.enabled
 module.LargeFlags.enabled
 module.LastLogin.enabled
