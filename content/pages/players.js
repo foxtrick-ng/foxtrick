@@ -505,6 +505,7 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 			Foxtrick.util.api.retrieve(doc, args, { cache: 'session' }, callback);
 		}).catch(function(reason) {
 			Foxtrick.log('WARNING: currency.detect aborted:', reason);
+			callback(null);
 		});
 	};
 
