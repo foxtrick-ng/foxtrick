@@ -623,6 +623,7 @@ pref("extensions.foxtrick.prefs.module.SkillTable.youth.own.Last_stars", true);
 pref("extensions.foxtrick.prefs.module.SkillTable.youth.own.OwnerNotes", true);
 pref("extensions.foxtrick.prefs.module.SkillTable.youth.own.Passing", true);
 pref("extensions.foxtrick.prefs.module.SkillTable.youth.own.Player", true);
+pref("extensions.foxtrick.prefs.module.SkillTable.youth.own.PlayerCategory", false);
 pref("extensions.foxtrick.prefs.module.SkillTable.youth.own.PlayerId", false);
 pref("extensions.foxtrick.prefs.module.SkillTable.youth.own.Playmaking", true);
 pref("extensions.foxtrick.prefs.module.SkillTable.youth.own.Scoring", true);

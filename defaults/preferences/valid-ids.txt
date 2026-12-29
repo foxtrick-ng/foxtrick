@@ -751,6 +751,7 @@ module.SkillTable.youth.own.LeagueGoals
 module.SkillTable.youth.own.OwnerNotes
 module.SkillTable.youth.own.Passing
 module.SkillTable.youth.own.Player
+module.SkillTable.youth.own.PlayerCategory
 module.SkillTable.youth.own.Playmaking
 module.SkillTable.youth.own.Scoring
 module.SkillTable.youth.own.Set_pieces
@@ -906,6 +907,7 @@ oauth
 oldVersion
 oldWeek
 perpage
+playerfilters
 post_templates
 preferences.updated
 printDateFormat

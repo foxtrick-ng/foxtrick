@@ -645,7 +645,7 @@ Foxtrick.Prefs.isModuleOptionPermitted = async function(module, option) {
  */
 Foxtrick.Prefs.isPrefSetting = function(key) {
 	return key.indexOf('oauth') !== 0 &&
-		key.indexOf('transferfilter') !== 0 &&
+		key.indexOf('transferfilter') !== 0 && key.indexOf('playerfilters') !== 0 &&
 		key.indexOf('post_templates') !== 0 && key.indexOf('mail_templates') !== 0 &&
 		(key.indexOf('LinksCustom') !== 0 || key.indexOf('LinksCustom.enabled') === 0);
 };
