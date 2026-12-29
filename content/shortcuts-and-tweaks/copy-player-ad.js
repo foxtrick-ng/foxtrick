@@ -223,7 +223,11 @@ Foxtrick.modules.CopyPlayerAd = {
 				regex: '^[^\\d]+?\\.[^\\d]+?\\.[^\\d]+?\\.',
 				type: 'replace',
 				exec: (str) => {
-					const match = str.match('^(.+?\\.)\\s?(.+?\\..+?\\.)');
+					// player name with initials
+					if (str.includes('[playerid='))
+						return;
+
+					const match = str.match('^(.+?\\.)\\s?(.+)$');
 					if (match?.length == 3)
 						return `${match[1]}[br]${match[2]}`;
 				},
@@ -369,6 +373,7 @@ Foxtrick.modules.CopyPlayerAd = {
 						}
 
 						skill.hyIndex = skillMap[i];
+						skill.htMaxed = !!data.htMaxed?.[i];
 						inputSkills[i] = skill;
 					}
 
@@ -382,7 +387,7 @@ Foxtrick.modules.CopyPlayerAd = {
 						const isUnknown = !skill.valuesStr // nothing at all known about skill in ht
 						const hasAbility = Number.isFinite(parseInt(ability, 10));
 						const hasPotential = Number.isFinite(parseInt(potential, 10));
-						const isMaxed = hasAbility && hasPotential && hySkill?.maxed;
+						const isMaxed = hasAbility && hasPotential && (hySkill?.maxed || skill.htMaxed);
 
 						if (hySkill) {
 							if (hySkill.current)
@@ -414,7 +419,7 @@ Foxtrick.modules.CopyPlayerAd = {
 
 						if (hySkill?.top3)
 							cellContent = `[b]${cellContent}[/b]`;
-						if (hySkill?.maxed)
+						if (hySkill?.maxed || skill.htMaxed)
 							cellContent = `[i]${cellContent}[/i]`;
 
 						// add colours - css hack to style forum table cells
@@ -705,8 +710,24 @@ Foxtrick.modules.CopyPlayerAd = {
 			return; // nothing to do
 
 		// pull hyc data
-		if (data.isYouth)
-			await _hycInit();
+		if (data.isYouth) {
+			if (modifiers.some(({ name }) => name === 'hyc-specialty' || name === 'hyc-skills')) {
+				try {
+					await _hycInit();
+				}
+				catch (e) {
+					// go on without hyc data
+					Foxtrick.log(e);
+				}
+			}
+
+			// maxed state as shown by HT, in skills table row order
+			const order = [
+				'keeper', 'defending', 'playmaking', 'winger', 'passing', 'scoring', 'setPieces',
+			];
+			const skills = /** @type {YouthSkills} */ (Foxtrick.Pages.Player.getSkills(doc));
+			data.htMaxed = order.map(name => !!skills?.[name]?.maxed);
+		}
 
 		// apply FT presentation
 		el.classList.add('ft-dummy');
@@ -741,12 +762,13 @@ Foxtrick.modules.CopyPlayerAd = {
 			var byLine = doc.querySelector('.byline');
 
 			// add new lines before <p> so that textContent would have breaks
-			// at <p>s.
-			let byLinePars = byLine.getElementsByTagName('p');
+			// at <p>s. Use a copy, otherwise they add up on the page with every click.
+			let byLineCopy = /** @type {Element} */ (byLine.cloneNode(true));
+			let byLinePars = byLineCopy.querySelectorAll('p');
 			Foxtrick.forEach(function(p) {
 				p.parentNode.insertBefore(doc.createTextNode('\n'), p);
 			}, byLinePars);
-			ad += byLine.textContent.trim() + '\n\n';
+			ad += byLineCopy.textContent.trim() + '\n\n';
 
 			let nationality = Foxtrick.Pages.Player.getNationalityName(doc);
 			if (nationality)
@@ -1146,6 +1168,7 @@ Foxtrick.modules.CopyPlayerAd = {
 /**
  * @typedef {object} CopyPlayerAdModifierData
  * @property {string} attrName
+ * @property {boolean[]} [htMaxed] - Youth skills maxed in HT, in skills table row order.
  * @property {boolean} isYouth
  * @property {number|null} leagueId
  * @property {number} [lineNumber]
@@ -1156,6 +1179,7 @@ Foxtrick.modules.CopyPlayerAd = {
 
 /**
  * @typedef {object} UpdateAttributeData
+ * @property {boolean[]} [htMaxed] - Youth skills maxed in HT, in skills table row order.
  * @property {boolean} isYouth - Whether this is a youth player.
  * @property {number|null} leagueId - League ID of the player.
  * @property {string} locale - Locale code for localization.
@@ -1168,6 +1192,7 @@ Foxtrick.modules.CopyPlayerAd = {
  * @property {string} [ability] - Ability or undefined, e.g. '6'.
  * @property {string} [abilityDenom] - Ability demonimation, e.g. 'passable'.
  * @property {string} [denomStr] - Skill demonimations string, e.g. 'passable / unknown '.
+ * @property {boolean} [htMaxed] - Whether HT shows the skill as maxed.
  * @property {HYSkillIdx} [hyIndex] - Associated hyc skill id.
  * @property {string} [matched] - String matched from table.
  * @property {string} [name] - Skill name in table, e.g. 'Keeper.'
