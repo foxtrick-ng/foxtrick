@@ -307,10 +307,13 @@ Foxtrick.modules['ClubTheme'] = {
 	 * @return {string}
 	 */
 	buildPostHeaderCss: function(theme) {
+		// text colour set in the style attribute, e.g. custom user colours of StaffMarker
+		const OWN_COLOR = '[style^="color:" i], [style*=";color:" i], [style*=" color:" i]';
+
 		return [
 			`.cfHeader { background-color: ${theme.headerBg} !important; }`,
 			// popup links and staff markers have their own background and colours
-			'.cfHeader, .cfHeader a:not(.ft-popup-list a):not(.ft-staff-style) ' +
+			`.cfHeader, .cfHeader a:not(.ft-popup-list a):not(.ft-staff-style):not(${OWN_COLOR}) ` +
 				`{ color: ${theme.headerColor} !important; }`,
 			// a white and a black ring keep staff markers visible on any header colour
 			'.cfHeader a.ft-staff-style ' +
