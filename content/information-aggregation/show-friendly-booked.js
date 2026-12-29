@@ -49,8 +49,12 @@ Foxtrick.modules.ShowFriendlyBooked = {
 				Foxtrick.util.api.retrieve(doc, params, { cache: 'default' }, (xml, errorText) => {
 					if (!xml || errorText) {
 						destCell.textContent = Foxtrick.L10n.getString('status.error.abbr');
-						destCell.title = errorText;
+						// no error text if XML loading is disabled
+						destCell.title = errorText || Foxtrick.L10n.getString('status.error');
 						Foxtrick.log(errorText);
+
+						// allow retrying: teams already loaded come from cache
+						button.classList.remove('ft-show-friendlies-done');
 						return;
 					}
 
@@ -76,7 +80,7 @@ Foxtrick.modules.ShowFriendlyBooked = {
 			}
 		};
 
-		// header icon: yellow = active, grey = done (until page reload)
+		// header icon: yellow = active, grey = done (until page reload or a failed request)
 		let title = Foxtrick.L10n.getString(`${module.MODULE_NAME}.ShowFriendlies`);
 		let button = Foxtrick.util.copyButton.add(doc, title);
 		if (!button)
@@ -98,9 +102,9 @@ Foxtrick.modules.ShowFriendlyBooked = {
 			}
 		};
 
-		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'OnDemand'))
-			Foxtrick.onClick(button, run);
-		else
+		// needed without OnDemand as well, to retry after a failed request
+		Foxtrick.onClick(button, run);
+		if (!Foxtrick.Prefs.isModuleOptionEnabled(module, 'OnDemand'))
 			run();
 	},
 };
