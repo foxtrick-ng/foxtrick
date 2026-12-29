@@ -53,6 +53,11 @@ Foxtrick.modules['LinksMatch'] = {
 			teamId2: teamId2,
 		};
 
+		// HTO matches have their own ID numbering: links passing only the match ID
+		// would open an unrelated match (hidden in links.json via allow NOTEXISTS htomatch)
+		if (Foxtrick.Pages.Match.isHTOIntegrated(doc))
+			info.htoMatch = 1;
+
 		var subMenu = doc.querySelector('.subMenu');
 		var menuTeam = Foxtrick.util.id.findTeamId(subMenu) || Foxtrick.util.id.getOwnTeamId();
 		if (menuTeam == teamId2) {
