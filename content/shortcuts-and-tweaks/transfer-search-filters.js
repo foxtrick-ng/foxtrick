@@ -19,7 +19,6 @@ Foxtrick.modules.TransferSearchFilters = {
 		/**
 		 * @typedef TransferSearchFilterInput
 		 * @prop {string} $
-		 * @prop {boolean} [skill]
 		 * @prop {{ $: string, range: [number, number]}} [check]
 		 */
 
@@ -31,18 +30,18 @@ Foxtrick.modules.TransferSearchFilters = {
 			_02: { $: `#${MAIN}ddlAgeMin` },
 			_03: { $: `#${MAIN}ddlAgeMax` },
 
-			_04: { $: `#${MAIN}ddlSkill1`, skill: true },
-			_05: { $: `#${MAIN}ddlSkill1Min`, skill: true },
-			_06: { $: `#${MAIN}ddlSkill1Max`, skill: true },
-			_07: { $: `#${MAIN}ddlSkill2`, skill: true },
-			_08: { $: `#${MAIN}ddlSkill2Min`, skill: true },
-			_09: { $: `#${MAIN}ddlSkill2Max`, skill: true },
-			_10: { $: `#${MAIN}ddlSkill3`, skill: true },
-			_11: { $: `#${MAIN}ddlSkill3Min`, skill: true },
-			_12: { $: `#${MAIN}ddlSkill3Max`, skill: true },
-			_13: { $: `#${MAIN}ddlSkill4`, skill: true },
-			_14: { $: `#${MAIN}ddlSkill4Min`, skill: true },
-			_15: { $: `#${MAIN}ddlSkill4Max`, skill: true },
+			_04: { $: `#${MAIN}ddlSkill1` },
+			_05: { $: `#${MAIN}ddlSkill1Min` },
+			_06: { $: `#${MAIN}ddlSkill1Max` },
+			_07: { $: `#${MAIN}ddlSkill2` },
+			_08: { $: `#${MAIN}ddlSkill2Min` },
+			_09: { $: `#${MAIN}ddlSkill2Max` },
+			_10: { $: `#${MAIN}ddlSkill3` },
+			_11: { $: `#${MAIN}ddlSkill3Min` },
+			_12: { $: `#${MAIN}ddlSkill3Max` },
+			_13: { $: `#${MAIN}ddlSkill4` },
+			_14: { $: `#${MAIN}ddlSkill4Min` },
+			_15: { $: `#${MAIN}ddlSkill4Max` },
 
 			_16: {
 				$: `#${MAIN}ddlSpecialty`,
@@ -102,64 +101,55 @@ Foxtrick.modules.TransferSearchFilters = {
 			_57: { $: `#${FTPRE}_Skills_form_min` },
 			_58: { $: `#${FTPRE}_Skills_form_max` },
 			_59: { $: `#${FTPRE}_hideOrdinary_check` }, // deprecated
+
+			_60: { $: `#${MAIN}ddlSkillSearchType` },
+			_61: { $: `#${MAIN}ddlContinent` },
+			_62: { $: `#${MAIN}txtSalaryMin` },
+			_63: { $: `#${MAIN}txtSalaryMax` },
+			_64: { $: `#${MAIN}txtTransferCompareAvgMin` },
+			_65: { $: `#${MAIN}txtTransferCompareAvgMax` },
 		};
 		var NAME_PROMPT = Foxtrick.L10n.getString('TransferSearchFilters.enterName');
+		var NAME_EXISTS = Foxtrick.L10n.getString('Filters.nameExists');
 		var DELETE_PROMPT = Foxtrick.L10n.getString('TransferSearchFilters.deleteFilter.ask');
 
+		// HT resets other fields when these change, so they must be filled first
+		const FILL_FIRST = ['_60', '_61'];
+
 		/**
-		 * @param  {string} selector
-		 * @return {Promise<void>}
+		 * Show the row of an additional skill (2-4) if HT keeps it hidden
+		 * @param {string} num
 		 */
-		var waitFor = function(selector) {
-			return new Promise((resolve) => {
-				let section = doc.querySelector('.transfer-search-table');
-				Foxtrick.onChange(section, () => {
-					if (doc.querySelector(selector)) {
-						resolve();
-						return true;
-					}
-					return void 0;
-				});
-			});
+		var showSkillRow = function(num) {
+			let row = doc.getElementById(`trSkill${num}`);
+			if (!row || doc.defaultView.getComputedStyle(row).display != 'none')
+				return;
+
+			let add = doc.getElementById(`lnkAddSkill${num}`);
+			add && add.click();
 		};
 
 		/**
 		 * @param  {string} xmlId
 		 * @param  {string} [value]
-		 * @return {Promise<HTMLInputElement[]>}
+		 * @return {HTMLInputElement[]}
 		 */
 		// eslint-disable-next-line complexity
-		var findFormElements = async function(xmlId, value) {
+		var findFormElements = function(xmlId, value) {
 			/** @type { HTMLElement[]} */
 			let more = [];
-
-			let isNum = !Number.isNaN(parseInt(value, 10));
 
 			let main = doc.getElementById(xmlId);
 			if (!main) {
 				let input = backwardCompatibleCodes[xmlId];
 				if (typeof input != 'undefined') {
 					main = doc.querySelector(input.$);
-					if (!main) {
-						if (input.skill && isNum && value != '0' && value != '-1') {
-							let [_, num] = input.$.match(/Skill(\d)/);
-
-							/** @type {HTMLAnchorElement} */
-							let add = doc.querySelector(`#${MAIN}lnkAddSkill${num}`);
-							if (add) {
-								add.click();
-								await waitFor(`#${MAIN}pnlSkill${num}`);
-							}
-
-							main = doc.querySelector(input.$);
-						}
-						else if (input.check && typeof value != 'undefined') {
-							let [start, end] = input.check.range;
-							for (let num of Foxtrick.range(start, end)) {
-								/** @type {HTMLInputElement} */
-								let el = doc.querySelector(`${input.check.$}${num}`);
-								el && more.push(el);
-							}
+					if (!main && input.check && typeof value != 'undefined') {
+						let [start, end] = input.check.range;
+						for (let num of Foxtrick.range(start, end)) {
+							/** @type {HTMLInputElement} */
+							let el = doc.querySelector(`${input.check.$}${num}`);
+							el && more.push(el);
 						}
 					}
 				}
@@ -172,13 +162,96 @@ Foxtrick.modules.TransferSearchFilters = {
 		};
 
 		/**
+		 * Ask for a filter name until it is free or the prompt is cancelled
+		 * @param  {Window}                    win
+		 * @param  {string}                    current name offered in the prompt
+		 * @param  {function(string): boolean} isTaken
+		 * @return {string}                    null if empty, cancelled or unchanged
+		 */
+		var askName = function(win, current, isTaken) {
+			let name = win.prompt(NAME_PROMPT, current);
+			while (name && name !== current && isTaken(name))
+				name = win.prompt(`${NAME_EXISTS}\n${NAME_PROMPT}`, name);
+
+			return name && name !== current ? name : null;
+		};
+
+		/**
+		 * Escape text for use in filter XML
+		 * @param  {string} text
+		 * @return {string}
+		 */
+		var escapeXML = function(text) {
+			return text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+		};
+
+		/**
+		 * Serialize current form state to filter XML
+		 * @return {string}
+		 */
+		var serializeForm = function() {
+			var formString = '<root>';
+			for (let i in backwardCompatibleCodes) {
+				let [el] = findFormElements(i);
+				if (!el) {
+					formString += '<elem>';
+					formString += '<name>' + i + '</name>';
+					formString += '<value></value>';
+					formString += '</elem>';
+					continue;
+				}
+
+				if (el.type != 'radio' && el.type != 'checkbox') {
+					if (/\{/.test(el.value)) {
+						// don't save hidden imputs
+						continue;
+					}
+
+					formString += '<elem>';
+					formString += '<name>' + i + '</name>';
+					formString += '<value>' + escapeXML(el.value) + '</value>';
+					formString += '</elem>';
+				}
+
+				if (el.type == 'checkbox') {
+					formString += '<elem>';
+					formString += '<name>' + i + '</name>';
+					formString += '<value>' + el.checked + '</value>';
+					formString += '</elem>';
+				}
+			}
+			formString += '</root>';
+			return formString;
+		};
+
+		/**
+		 * name of the currently selected (loaded) filter
+		 * @type {string}
+		 */
+		var activeFilter = null;
+
+		/**
+		 * Mark filter as active: bold name + save button
+		 * @param {string} name
+		 */
+		var setActiveFilter = function(name) {
+			activeFilter = name;
+			let table = doc.getElementById('ft-transfer-search-filter-table');
+			if (!table)
+				return;
+
+			for (let row of table.querySelectorAll('tr'))
+				row.classList.toggle('ft-filter-active', row.id === `filter_${name}`);
+		};
+
+		/**
 		 * @param {HTMLElement} table
 		 * @param {string} name
 		 */
 		var addFilter = function(table, name) {
 			/** @type {Listener<HTMLElement,MouseEvent>} */
 			// eslint-disable-next-line complexity
-			var fillForm = async function() {
+			var fillForm = function() {
 				/** @type {string} */
 				var filter;
 
@@ -189,23 +262,33 @@ Foxtrick.modules.TransferSearchFilters = {
 					var target = this;
 
 					filter = target.dataset.filter;
+					setActiveFilter(name);
 
 					// parse it
 					var dp = new target.ownerDocument.defaultView.DOMParser();
 					obj = dp.parseFromString(filter, 'text/xml');
 
-					var root = obj.firstChild;
+					let elems = [...obj.firstChild.childNodes];
+					let isFirst = child => FILL_FIRST.includes(child.childNodes[0].textContent);
+					let ordered = [
+						...elems.filter(isFirst),
+						...elems.filter(child => !isFirst(child)),
+					];
 
-					for (let child of root.childNodes) {
+					for (let child of ordered) {
 						let id = child.childNodes[0].textContent;
 
 						let value = '';
 						if (child.childNodes[1].childNodes.length > 0)
 							value = child.childNodes[1].textContent;
 
+						// must be visible before the values are set
+						let skillType = /ddlSkill([2-4])$/.exec((backwardCompatibleCodes[id] || {}).$);
+						if (skillType && value && value != '-1')
+							showSkillRow(skillType[1]);
+
 						// set the value in form
-						// eslint-disable-next-line no-await-in-loop
-						let els = await findFormElements(id, value);
+						let els = findFormElements(id, value);
 						if (els.length > 1) {
 							if (Number.isNaN(parseInt(value, 10)))
 								continue;
@@ -259,29 +342,91 @@ Foxtrick.modules.TransferSearchFilters = {
 
 				if (Foxtrick.confirmDialog(DELETE_PROMPT)) {
 					Foxtrick.Prefs.delListPref('transferfilterlist', target.dataset.msg);
-					Foxtrick.Prefs.deleteValue('transferfilter.' + target.dataset.msg);
+					Foxtrick.Prefs.deleteValue(fName);
 					let el = doc.getElementById('filter_' + target.dataset.msg);
 					if (el)
 						el.remove();
+					if (activeFilter === target.dataset.msg)
+						activeFilter = null;
 				}
 			};
 
 			let fName = `transferfilter.${name}`;
 			var filter = Foxtrick.Prefs.getString(fName);
 			if (!filter) {
-				filter = Foxtrick.Prefs.getString(encodeURI(fName));
+				fName = encodeURI(fName);
+				filter = Foxtrick.Prefs.getString(fName);
 				if (!filter)
 					return;
 			}
+
+			/** @type {Listener<HTMLElement,MouseEvent>} */
+			var saveFilter = function() {
+				try {
+					let xml = serializeForm();
+					Foxtrick.Prefs.setString(fName, xml);
+					link.dataset.filter = xml;
+				}
+				catch (e) {
+					Foxtrick.log(e);
+				}
+			};
+
+			/** @type {Listener<HTMLElement,MouseEvent>} */
+			var renameFilter = function(ev) {
+				try {
+					let list = Foxtrick.Prefs.getList('transferfilterlist');
+					let index = list.indexOf(name);
+					let xml = Foxtrick.Prefs.getString(fName);
+					if (index == -1 || !xml)
+						return;
+
+					let newName = askName(ev.view, name, n => list.includes(n));
+					if (!newName)
+						return;
+
+					Foxtrick.Prefs.deleteValue(fName);
+					Foxtrick.Prefs.setString(`transferfilter.${newName}`, xml);
+					list[index] = newName;
+					Foxtrick.Prefs.populateList('transferfilterlist', list);
+
+					// rebuild the row in place
+					addFilter(table, newName);
+					tr.replaceWith(table.lastElementChild);
+
+					if (activeFilter === name)
+						setActiveFilter(newName);
+				}
+				catch (e) {
+					Foxtrick.log(e);
+				}
+			};
 
 			var tr = doc.createElement('tr');
 			tr.id = `filter_${name}`;
 			table.appendChild(tr);
 
+			var tdRename = doc.createElement('td');
 			var tdName = doc.createElement('td');
+			var tdSave = doc.createElement('td');
 			var tdRemove = doc.createElement('td');
+			tr.appendChild(tdRename);
 			tr.appendChild(tdName);
+			tr.appendChild(tdSave);
 			tr.appendChild(tdRemove);
+
+			var renamer = doc.createElement('div');
+			renamer.className = 'ft-filter-rename';
+			renamer.textContent = '\u270E';
+			renamer.title = NAME_PROMPT;
+			Foxtrick.onClick(renamer, renameFilter);
+			tdRename.appendChild(renamer);
+
+			var saver = doc.createElement('div');
+			saver.className = 'ft-filter-save';
+			saver.title = Foxtrick.L10n.getString('button.save');
+			Foxtrick.onClick(saver, saveFilter);
+			tdSave.appendChild(saver);
 
 			var link = doc.createElement('a');
 			link.className = 'ft-link';
@@ -292,70 +437,28 @@ Foxtrick.modules.TransferSearchFilters = {
 
 			var remover = doc.createElement('div');
 			remover.className = 'foxtrickRemove';
+			remover.title = Foxtrick.L10n.getString('button.remove');
 			remover.dataset.msg = name;
 			Foxtrick.onClick(remover, deleteFilter);
 			tdRemove.appendChild(remover);
 		};
 
 		/** @type {Listener<HTMLElement,MouseEvent>} */
-		// eslint-disable-next-line complexity
-		var addNewFilter = async function(ev) {
+		var addNewFilter = function(ev) {
 			try {
-				var filtername = ev.view.prompt(NAME_PROMPT);
-				if (filtername === '')
+				let isTaken = name => !!doc.getElementById(`filter_${name}`);
+				let filtername = askName(ev.view, '', isTaken);
+				if (!filtername)
 					return;
 
-				var formString = '<root>';
-				for (let i in backwardCompatibleCodes) {
-					// eslint-disable-next-line no-await-in-loop
-					let [el] = await findFormElements(i);
-					if (!el) {
-						formString += '<elem>';
-						formString += '<name>' + i + '</name>';
-						formString += '<value></value>';
-						formString += '</elem>';
-						continue;
-					}
-
-					if (el.type != 'radio' && el.type != 'checkbox') {
-						if (/\{/.test(el.value)) {
-							// don't save hidden imputs
-							continue;
-						}
-
-						formString += '<elem>';
-						formString += '<name>' + i + '</name>';
-						formString += '<value>' + el.value + '</value>';
-						formString += '</elem>';
-					}
-
-					if (el.type == 'checkbox') {
-						formString += '<elem>';
-						formString += '<name>' + i + '</name>';
-						formString += '<value>' + el.checked + '</value>';
-						formString += '</elem>';
-					}
-				}
-				formString += '</root>';
-
-				var bExists = false;
-				for (let name of Foxtrick.Prefs.getList('transferfilterlist')) {
-					if (name == filtername) {
-						bExists = true;
-						break;
-					}
-				}
-				Foxtrick.Prefs.setString('transferfilter.' + filtername, formString);
-				if (bExists) {
-					Foxtrick.Prefs.delListPref('transferfilterlist', filtername);
-					let el = doc.getElementById('filter_' + filtername);
-					if (el)
-						el.parentNode.removeChild(el);
-				}
+				Foxtrick.Prefs.setString('transferfilter.' + filtername, serializeForm());
 				Foxtrick.Prefs.addPrefToList('transferfilterlist', filtername);
 				let table = doc.getElementById('ft-transfer-search-filter-table');
 				if (table)
 					addFilter(table, filtername);
+
+				// the form now matches the new filter
+				setActiveFilter(filtername);
 			}
 			catch (e) {
 				Foxtrick.log(e);
@@ -382,6 +485,6 @@ Foxtrick.modules.TransferSearchFilters = {
 			addFilter(table, filter);
 
 		ownBoxBody.appendChild(table);
-		Foxtrick.addBoxToSidebar(doc, header, ownBoxBody, 1);
+		Foxtrick.addBoxToSidebar(doc, header, ownBoxBody, -1);
 	},
 };
