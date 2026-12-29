@@ -84,7 +84,9 @@ Foxtrick.modules.YouthPromotions = {
 		 * @return {Node}
 		 */
 		const getPromotionDate = (player) => {
-			let date = Foxtrick.util.time.addDaysToDate(today, player.canBePromotedIn);
+			let htDate = Foxtrick.util.time.addDaysToDate(today, player.canBePromotedIn);
+			// promotion is possible from midnight HT time, show it in user time
+			let date = Foxtrick.util.time.toUser(doc, htDate);
 			let span = doc.createElement('span');
 			span.textContent = Foxtrick.util.time.buildDate(date, { showTime: false });
 			span.title = Foxtrick.util.time.buildWeekdayDate(date);
