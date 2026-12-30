@@ -1589,6 +1589,8 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 							}
 						}, currentPara.childNodes);
 
+						// use the longest match: 'Northern Ireland' includes 'Ireland'
+						let matchLength = 0;
 						for (let j in Foxtrick.XMLData.League) {
 							// README: this will break with localized league names
 							let id = parseInt(j, 10);
@@ -1596,9 +1598,11 @@ Foxtrick.Pages.Players.getPlayerList = function(doc, callback, options) {
 							let leagueName = Foxtrick.L10n.getCountryNameNative(id).toLowerCase();
 							let countryName = Foxtrick.L10n.getCountryNameCountry(id).toLowerCase();
 							let ntName = Foxtrick.XMLData.getNTNameByLeagueId(id).toLowerCase();
-							if (leagueText.includes(countryName) || leagueText.includes(ntName) || leagueText.includes(leagueName)) {
-								player.currentLeagueId = id;
-								break;
+							for (let name of [countryName, ntName, leagueName]) {
+								if (name.length > matchLength && leagueText.includes(name)) {
+									player.currentLeagueId = id;
+									matchLength = name.length;
+								}
 							}
 						}
 					}

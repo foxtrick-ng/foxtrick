@@ -115,6 +115,7 @@ Foxtrick.modules.TeamStats = {
 			 * @prop {keyof methods} method
 			 * @prop {PAGE[]} pages
 			 * @prop {any} [value]
+			 * @prop {number} [count] number of players with a known value
 			 */
 
 			/**
@@ -156,14 +157,17 @@ Foxtrick.modules.TeamStats = {
 			];
 			/* eslint-enable max-len */
 
-			for (let opt of attributeOptions)
+			for (let opt of attributeOptions) {
 				opt.value = 0;
+				opt.count = 0;
+			}
 
 			const OLD_YOUTH_THRESHOLD = 19;
 			const MIN_LINEUP_CT = 9;
 
 			var numPlayers = 0;
 			var totalAge = 0;
+			var numAges = 0;
 			var older = 0;
 			var transferListed = 0;
 			var redCards = 0;
@@ -176,6 +180,9 @@ Foxtrick.modules.TeamStats = {
 			var totalAgreeability = 0;
 			var totalAggressiveness = 0;
 			var totalHonesty = 0;
+			var numAgreeability = 0;
+			var numAggressiveness = 0;
+			var numHonesty = 0;
 			var hasSpecialties = false;
 
 			/** @type {Record<string, number>} */
@@ -189,11 +196,13 @@ Foxtrick.modules.TeamStats = {
 
 				++numPlayers;
 
-				if (current.age)
+				if (current.age) {
 					totalAge += current.age.years * DAYS_IN_SEASON + current.age.days;
+					++numAges;
 
-				if (current.age.years >= OLD_YOUTH_THRESHOLD)
-					++older;
+					if (current.age.years >= OLD_YOUTH_THRESHOLD)
+						++older;
+				}
 
 				if (current.specialty) {
 					if (!specialties[current.specialty]) {
@@ -225,24 +234,33 @@ Foxtrick.modules.TeamStats = {
 				if (current.bruised)
 					++bruised;
 
-				if (typeof current.agreeability !== 'undefined')
+				if (typeof current.agreeability !== 'undefined') {
 					totalAgreeability += current.agreeability;
+					++numAgreeability;
+				}
 
-				if (typeof current.aggressiveness !== 'undefined')
+				if (typeof current.aggressiveness !== 'undefined') {
 					totalAggressiveness += current.aggressiveness;
+					++numAggressiveness;
+				}
 
-				if (typeof current.honesty !== 'undefined')
+				if (typeof current.honesty !== 'undefined') {
 					totalHonesty += current.honesty;
+					++numHonesty;
+				}
 
 
 				// sum attributeOptions values
 				for (let opt of attributeOptions) {
 					if (!Foxtrick.isPage(doc, opt.pages))
 						continue;
-					if (typeof current[opt.property] == 'undefined')
+
+					let val = current[opt.property];
+					if (typeof val == 'undefined' || val === null || Number.isNaN(val))
 						continue;
 
-					opt.value += current[opt.property];
+					opt.value += val;
+					++opt.count;
 				}
 			}
 
@@ -366,7 +384,7 @@ Foxtrick.modules.TeamStats = {
 					}
 
 					if (totalAge) {
-						let avgAge = Math.round(totalAge / numPlayers);
+						let avgAge = Math.round(totalAge / numAges);
 						let avgYears = Math.floor(avgAge / DAYS_IN_SEASON);
 						let avgDays = avgAge % DAYS_IN_SEASON;
 						let agel10n = Foxtrick.L10n.getString('Age');
@@ -399,7 +417,11 @@ Foxtrick.modules.TeamStats = {
 					if (!Foxtrick.Pages.Players.isPropertyInList(playerList, opt.property))
 						continue;
 
-					let text = methods[opt.method](opt.value, numPlayers);
+					// known for hidden players only
+					if (!opt.count)
+						continue;
+
+					let text = methods[opt.method](opt.value, opt.count);
 					addRow(opt.category, Foxtrick.L10n.getString(opt.name), text);
 				}
 
@@ -429,8 +451,12 @@ Foxtrick.modules.TeamStats = {
 					if (props.every(p => Foxtrick.Pages.Players.isPropertyInList(playerList, p))) {
 						let l10n = props.map(k => k.slice(0, 1).toUpperCase() + k.slice(1));
 						let totals = [totalAggressiveness, totalAgreeability, totalHonesty];
-						let avgs = totals.map(t => Math.round(t / numPlayers));
+						let counts = [numAggressiveness, numAgreeability, numHonesty];
+						let avgs = totals.map((t, i) => Math.round(t / counts[i]));
 						for (let [i, prop] of props.entries()) {
+							if (!counts[i])
+								continue;
+
 							let lKey = l10n[i];
 							let avg = avgs[i];
 
@@ -507,13 +533,17 @@ Foxtrick.modules.TeamStats = {
 					if (Foxtrick.Pages.Players.isPropertyInList(playerList, 'currentLeagueId') ||
 					    Foxtrick.Pages.Players.isPropertyInList(playerList, 'countryId')) {
 
+						let cli =
+							Foxtrick.Pages.Players.isPropertyInList(playerList, 'currentLeagueId');
+
 						/** @type {Record<number, number>} */
 						let leageCounts = {};
 						for (let player of playerList) {
 							if (player.hidden)
 								continue;
 
-							let id = player.currentLeagueId || player.countryId;
+							// README: league IDs and country IDs must not be mixed
+							let id = cli ? player.currentLeagueId : player.countryId;
 							if (typeof id !== 'undefined') {
 								if (typeof leageCounts[id] === 'undefined')
 									leageCounts[id] = 1;
@@ -523,9 +553,6 @@ Foxtrick.modules.TeamStats = {
 						}
 						let isCountry = true;
 						let category = 'Nationality';
-						let cli =
-							Foxtrick.Pages.Players.isPropertyInList(playerList, 'currentLeagueId');
-
 						if (cli) {
 							isCountry = false;
 							category = 'Current_league';
@@ -574,7 +601,8 @@ Foxtrick.modules.TeamStats = {
 				}
 				catch (e) {
 					Foxtrick.log(e);
-					boxBody.removeChild(loading);
+					if (loading)
+						loading.remove();
 				}
 			};
 
