@@ -16,10 +16,14 @@ Foxtrick.modules.MatchPlayerColouring = {
 	run: function(doc) {
 		this.color(doc);
 		if (Foxtrick.isPage(doc, 'matchesLive')) {
+			var watchedHighlight = null;
 			var watchHighlights = function(doc) {
 				var highlight = doc.querySelector('.liveTabsContainer');
-				if (highlight)
-					Foxtrick.onChange(highlight, this.color.bind(this));
+				if (!highlight || highlight === watchedHighlight)
+					return;
+
+				watchedHighlight = highlight;
+				Foxtrick.onChange(highlight, this.color.bind(this));
 			};
 
 			var react = function(doc) {
@@ -27,14 +31,34 @@ Foxtrick.modules.MatchPlayerColouring = {
 				watchHighlights.bind(this)(doc);
 			};
 
+			// a match may already be open on page load
+			watchHighlights.bind(this)(doc);
+
 			var livereportsContainer = Foxtrick.Pages.Match.getLiveContainer(doc);
 			if (livereportsContainer)
 				Foxtrick.onChange(livereportsContainer, react.bind(this), { subtree: false });
 		}
 	},
 
+	/**
+	 * Test whether the displayed match is a youth match.
+	 *
+	 * HT Live shows any match under the same URL,
+	 * so the link of the opened match is used there instead.
+	 *
+	 * @param  {document} doc
+	 * @return {boolean}
+	 */
+	isYouthMatch: function(doc) {
+		if (!Foxtrick.isPage(doc, 'matchesLive'))
+			return Foxtrick.Pages.Match.isYouth(doc);
+
+		var link = doc.querySelector('.liveResult a');
+		return !!link && /isYouth=true|SourceSystem=Youth/i.test(link.href);
+	},
+
 	getPlayerClass: function(doc, home) {
-		var isYouth = Foxtrick.Pages.Match.isYouth(doc);
+		var isYouth = this.isYouthMatch(doc);
 		//Retrieve teams id
 		var myTeamId = null;
 		if (Foxtrick.Prefs.isModuleOptionEnabled('MatchPlayerColouring',
@@ -44,12 +68,12 @@ Foxtrick.modules.MatchPlayerColouring = {
 
 		if (home) {
 			var homeTeamId = Foxtrick.Pages.Match.getHomeTeamId(doc);
-			return (myTeamId == homeTeamId) ? 'ft-match-player-mine' :
+			return (myTeamId && myTeamId == homeTeamId) ? 'ft-match-player-mine' :
 				'ft-match-player-home';
 		}
 		else {
 			var awayTeamId = Foxtrick.Pages.Match.getAwayTeamId(doc);
-			return (myTeamId == awayTeamId) ? 'ft-match-player-mine' :
+			return (myTeamId && myTeamId == awayTeamId) ? 'ft-match-player-mine' :
 			'ft-match-player-away';
 		}
 	},
