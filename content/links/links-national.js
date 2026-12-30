@@ -57,7 +57,7 @@ Foxtrick.modules.LinksNational = {
 				type: 'trackernationalteamlink',
 				module: 'LinksTracker',
 			};
-			types.push(tracker);
+			types.unshift(tracker);
 		}
 
 		return { types, info };
