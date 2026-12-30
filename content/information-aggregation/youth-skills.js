@@ -304,6 +304,15 @@ Foxtrick.modules['YouthSkills'] = {
 				Foxtrick.addClass(hyBar, `bar-level ft-bar ft-bar-${name}`);
 				hyBar.style.width = `${widthNeeded}px`;
 
+				// mirror HT: every bar layer carries its own copy of the denomination,
+				// clipped to the layer width, so the label stays readable on top
+				let denomination = [...bar.querySelectorAll('.bar-denomination')].pop();
+				if (denomination && denomination.textContent) {
+					let label = hyBar.appendChild(doc.createElement('span'));
+					label.className = 'bar-denomination';
+					label.textContent = denomination.textContent;
+				}
+
 				let target;
 
 				switch (name) {

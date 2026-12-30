@@ -24,6 +24,12 @@
 .ht-bar .ft-bar-hy-cur {
 	background-color: hsl(0, 100%, calc(112/256*100%));
 }
+.ht-bar .ft-bar .bar-denomination {
+	color: #000;
+}
+.ht-bar .ft-bar-hy-cur .bar-denomination {
+	color: #fff;
+}
 
 .ft-skillbar-bg {
 	background: url(chrome://foxtrick/content/resources/img/skillbars/bg.png) top left no-repeat;
