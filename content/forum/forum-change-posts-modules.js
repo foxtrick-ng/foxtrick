@@ -101,6 +101,8 @@ Foxtrick.modules['ForumAlterHeaderLine'] = {
 
 		'TruncateLongNick', 'TruncateLeagueName', 'HideOldTime',
 
+		'HideFlagsInForumHeader', 'HideLeagueInForumHeader',
+
 		'SmallHeaderFont',
 
 		'ShortPostId',
@@ -114,6 +116,8 @@ Foxtrick.modules['ForumAlterHeaderLine'] = {
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_Single.css',
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_CheckDesign.css',
 		null, null, null,
+		Foxtrick.InternalPath + 'resources/css/fixes/HideFlagsInForumHeader.css',
+		Foxtrick.InternalPath + 'resources/css/fixes/HideLeagueInForumHeader.css',
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_Smallsize_Single.css',
 		null,
 		Foxtrick.InternalPath + 'resources/css/fixes/Forum_Header_RemoveSupporterStar.css',
