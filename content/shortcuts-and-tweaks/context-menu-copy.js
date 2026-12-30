@@ -10,16 +10,23 @@
 	if (Foxtrick.platform == 'Android')
 		return;
 
+	const MODULE_PREF = 'module.ContextMenuCopy.enabled';
+
+	// only values that differ from the defaults are stored
+	var isDisabled = function(prefs) {
+		return prefs.disableTemporary === true || prefs[MODULE_PREF] === false;
+	};
+
 	var getDisabled = function(callback) {
-		chrome.storage.local.get('disableTemporary', function(prefs) {
+		chrome.storage.local.get(['disableTemporary', MODULE_PREF], function(prefs) {
 			var error = chrome.runtime.lastError;
 			if (error) {
-				Foxtrick.log('ContextMenuCopy: failed to read disableTemporary:', error);
+				Foxtrick.log('ContextMenuCopy: failed to read preferences:', error);
 				callback(true);
 				return;
 			}
 
-			callback(prefs.disableTemporary === true);
+			callback(isDisabled(prefs));
 		});
 	};
 
@@ -53,7 +60,11 @@
 
 	var watchDisablePreference = function(entries) {
 		chrome.storage.onChanged.addListener((changes, areaName) => {
-			if (areaName === 'local' && changes.disableTemporary?.newValue === true)
+			if (areaName !== 'local')
+				return;
+
+			if (changes.disableTemporary?.newValue === true ||
+			    changes[MODULE_PREF]?.newValue === false)
 				removeAllMenus(entries);
 		});
 
@@ -63,18 +74,31 @@
 		});
 	};
 
+	var lastRequest = 0;
+
+	// every step is asynchronous: only the latest request may populate the menu,
+	// otherwise quick successive clicks mix or duplicate their entries
 	var replaceMenus = function(entries, populate) {
+		const request = ++lastRequest;
+		const isStale = () => request !== lastRequest;
+
 		getDisabled(disabled => {
+			if (isStale())
+				return;
+
 			if (disabled) {
 				removeAllMenus(entries);
 				return;
 			}
 
 			removeAllMenus(entries, success => {
-				if (!success)
+				if (!success || isStale())
 					return;
 
 				getDisabled(disabled => {
+					if (isStale())
+						return;
+
 					if (disabled) {
 						removeAllMenus(entries);
 						return;
@@ -178,7 +202,7 @@
 		MODULE_CATEGORY: Foxtrick.moduleCategories.SHORTCUTS_AND_TWEAKS,
 		OUTSIDE_MAINBODY: true,
 		PAGES: ['all'],
-		OPTIONS: ['Id', 'Link', 'HtMl', 'Table'],
+		OPTIONS: ['Id', 'Link', 'external', 'HtMl', 'Table'],
 
 		onLoad: function(document) {
 			var entries = contextEntries;
@@ -196,6 +220,10 @@
 									removeAllMenus(entries);
 									return;
 								}
+
+								// menu entry left from a previous click
+								if (entry.copyText == null)
+									return;
 
 								// FIXME copying from background
 								// does not work in WebExt
@@ -269,23 +297,23 @@
 		run: function(doc) {
 			var entries = contextEntries;
 			var collectData = function(node) {
-				try {
-					var type;
-					for (type in entries) {
-						entries[type].copyText = null;
-						if (Foxtrick.Prefs.isModuleOptionEnabled('ContextMenuCopy',
-						    entries[type].option)) {
+				for (let type in entries) {
+					let entry = entries[type];
+					entry.copyText = null;
 
-							var markupObj = entries[type].func(node);
-							if (markupObj !== null) {
-								entries[type].title = markupObj.copyTitle;
-								entries[type].copyText = markupObj.markup;
-							}
+					if (!Foxtrick.Prefs.isModuleOptionEnabled('ContextMenuCopy', entry.option))
+						continue;
+
+					try {
+						let markupObj = entry.func(node);
+						if (markupObj && markupObj.markup) {
+							entry.title = markupObj.copyTitle;
+							entry.copyText = markupObj.markup;
 						}
 					}
-				}
-				catch (e) {
-					Foxtrick.log(e);
+					catch (e) {
+						Foxtrick.log(e);
+					}
 				}
 			};
 
@@ -323,7 +351,11 @@
 					if (Foxtrick.Manifest.manifest_version == 3) {
 						chrome.runtime.onMessage.addListener((msg) => {
 							if (msg?.type === 'ft-context-menu-copy') {
-								Foxtrick.copy(doc, contextEntries[msg.menuId].copyText);
+								// the menu may still show entries from a previous click
+								let copyText = contextEntries[msg.menuId]?.copyText;
+								if (copyText != null)
+									Foxtrick.copy(doc, copyText);
+
 								return false;
 							}
 						});

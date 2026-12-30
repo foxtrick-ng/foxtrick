@@ -593,11 +593,10 @@ Foxtrick.util.htMl.getId = function(node) {
  * @return {FTCopyResult}
  */
 Foxtrick.util.htMl.getLink = function(el, options) {
-	let node = Foxtrick.util.htMl._findNode(el);
-	if (node.nodeName.toLowerCase() !== 'a')
+	// the clicked element may be nested in the link at any depth
+	let link = /** @type {HTMLAnchorElement} */ (el.closest('a'));
+	if (!link)
 		return null;
-
-	let link = /** @type {HTMLAnchorElement} */ (node);
 
 	/** @type {FTCopyOpts} */
 	let opts = {
