@@ -19,8 +19,15 @@ Foxtrick.modules['NewMail'] = {
 	CSS: Foxtrick.InternalPath + 'resources/css/new-mail.css',
 
 	// eslint-disable-next-line complexity
-	exec: function(doc, mailCount, forumCount) {
+	exec: function(doc, mailCount, forumCount, wasLoggedIn) {
 		const MODULE = this;
+
+		// remember logouts, so the first page after login can catch up on forum replies
+		if (!Foxtrick.Pages.All.isLoggedIn(doc)) {
+			Foxtrick.sessionSet('newMailLoggedIn', false);
+			return;
+		}
+		Foxtrick.sessionSet('newMailLoggedIn', true);
 
 		const MAIL_URL = doc.location.origin + '/MyHattrick/Inbox/';
 		const FORUM_URL = doc.location.origin + '/Forum/?actionType=refresh';
@@ -72,33 +79,37 @@ Foxtrick.modules['NewMail'] = {
 		// new forum message
 		var newForumCount = 0;
 
+		// unread forum replies are shown as a badge inside the Forum menu link
 		let forum = menu.querySelector('a[href^="/Forum/"]');
+		let forumBadge = forum && forum.querySelector('.unread-badge');
+		if (forumBadge) {
+			let count = forumBadge.textContent.match(/\d+/);
+			newForumCount = count ? parseInt(count[0], 10) : 0;
+		}
 
-		if (forum && forum.textContent.indexOf('(') > -1) {
-			// has new message, no span this time, we need to add it
-			newForumCount = Number(forum.textContent.match(/\d+/)[0]);
-		}
-		else {
-			// no new forum messages
-			newForumCount = 0;
-		}
+		// supporters get live forum reply notifications from TickerAlert;
+		// NewMail only catches up on replies received while logged out
+		let isForumInTickerAlert = Foxtrick.util.layout.isSupporter(doc)
+			&& Foxtrick.Prefs.isModuleEnabled('TickerAlert')
+			&& Foxtrick.Prefs.getBool('module.TickerAlert.forum.enabled');
 
 		Foxtrick.sessionSet('forumCount', newForumCount);
-		if (Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyForum')
-			&& newForumCount > oldForumCount) {
-
-			let forumL10n = Foxtrick.L10n.getString('notify.newMail', newForumCount);
+		let hasNewForum = newForumCount > oldForumCount
+			&& (!isForumInTickerAlert || !wasLoggedIn);
+		if (hasNewForum && Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyForum')) {
+			let forumL10n = Foxtrick.L10n.getString('notify.newForumMessage', newForumCount);
 			let forumMsg = forumL10n.replace(/%s/, newForumCount);
 
 			Foxtrick.util.notify.create(forumMsg, FORUM_URL, FORUM_OPTS)
 				.catch(e => e.message != Foxtrick.TIMEOUT_ERROR ? Promise.reject(e) : e)
 				.catch(Foxtrick.catch(MODULE));
+		}
 
-			// play sound if enabled
-			if (Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyForumSound')) {
-				let sound = Foxtrick.Prefs.getString('module.NewMail.NotifyForumSound_text');
+		// play sound if enabled, independently of the notification
+		if (hasNewForum && Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyForumSound')) {
+			let sound = Foxtrick.Prefs.getString('module.NewMail.NotifyForumSound_text');
+			if (sound)
 				Foxtrick.playSound(sound);
-			}
 		}
 		// Foxtrick.log('oldCount', oldCount)
 		// Foxtrick.log('newCount', newForumCount, newMailCount)
@@ -107,7 +118,11 @@ Foxtrick.modules['NewMail'] = {
 	run: function(doc) {
 		const MODULE = this;
 
-		Promise.all([Foxtrick.session.get('mailCount'), Foxtrick.session.get('forumCount')])
+		Promise.all([
+			Foxtrick.session.get('mailCount'),
+			Foxtrick.session.get('forumCount'),
+			Foxtrick.session.get('newMailLoggedIn'),
+		])
 			.then(function(args) {
 				args.unshift(doc);
 				MODULE.exec.apply(MODULE, args);
