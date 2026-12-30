@@ -71,43 +71,45 @@ Foxtrick.modules['ExtraShortcuts'] = {
 			anchor.className = 'ft_extra-shortcuts';
 			anchor.href = link.link;
 
-			let img1 = doc.createElement('img');
-			img1.setAttribute('class', link.imgClass);
-			img1.src = '/Img/Icons/transparent.gif';
-			img1.title = Foxtrick.L10n.getString('ExtraShortcuts.' + link.property);
-			img1.alt = Foxtrick.L10n.getString('ExtraShortcuts.' + link.property);
-			img1 = Foxtrick.makeFeaturedElement(img1, module);
-
-			anchor.appendChild(img1);
-			if (Foxtrick.Prefs.isModuleOptionEnabled('ExtraShortcuts', 'AddLeft'))
-				targetNode.insertBefore(anchor, targetNode.firstChild);
-			else if (targetNode.lastChild.nodeName == 'BR')
-				targetNode.insertBefore(anchor, targetNode.lastChild);
-			else
-				targetNode.appendChild(anchor);
+			module.addIcon(doc, targetNode, anchor, link.imgClass, link.property);
 		}
 
 		if (Foxtrick.Prefs.isModuleOptionEnabled('ExtraShortcuts', 'FoxTrickPrefs')) {
 			let link = doc.createElement('a');
 			link.className = 'ft_extra-shortcuts ft-link';
 			Foxtrick.onClick(link, () => Foxtrick.Prefs.show('#tab=on_page'));
-			let img1 = doc.createElement('img');
-			img1.setAttribute('class', 'ftSCFtPrefs');
-			img1.src = '/Img/Icons/transparent.gif';
-			img1.title = Foxtrick.L10n.getString('ExtraShortcuts.ftprefs');
-			img1.alt = Foxtrick.L10n.getString('ExtraShortcuts.ftprefs');
-			img1 = Foxtrick.makeFeaturedElement(img1, module);
-
-			link.appendChild(img1);
-			if (Foxtrick.Prefs.isModuleOptionEnabled('ExtraShortcuts', 'AddLeft'))
-				targetNode.insertBefore(link, targetNode.firstChild);
-			else if (targetNode.lastChild.nodeName == 'BR')
-				targetNode.insertBefore(link, targetNode.lastChild);
-			else
-				targetNode.appendChild(link);
+			module.addIcon(doc, targetNode, link, 'ftSCFtPrefs', 'ftprefs');
 		}
 
 		module.addChangeLink(doc, targetNode);
+	},
+
+	/**
+	 * Add an icon to the link and insert the link into the icon container.
+	 *
+	 * @param {document}          doc
+	 * @param {Element}           container
+	 * @param {HTMLAnchorElement} link
+	 * @param {string}            imgClass
+	 * @param {string}            property  l10n key suffix
+	 */
+	addIcon: function(doc, container, link, imgClass, property) {
+		const module = this;
+
+		let img = doc.createElement('img');
+		img.className = imgClass;
+		img.src = '/Img/Icons/transparent.gif';
+		img.title = img.alt = Foxtrick.L10n.getString('ExtraShortcuts.' + property);
+		Foxtrick.makeFeaturedElement(img, module);
+		link.appendChild(img);
+
+		let last = container.lastChild;
+		if (Foxtrick.Prefs.isModuleOptionEnabled('ExtraShortcuts', 'AddLeft'))
+			container.insertBefore(link, container.firstChild);
+		else if (last && last.nodeName == 'BR')
+			container.insertBefore(link, last);
+		else
+			container.appendChild(link);
 	},
 
 	/**
