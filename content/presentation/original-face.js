@@ -24,7 +24,7 @@ Foxtrick.modules['OriginalFace'] = {
 
 				let imgs = doc.querySelectorAll('img[src*="/Img/Avatar"]');
 				for (let img of imgs)
-					img.src = img.src.replace(/y_/, '');
+					img.src = img.src.replace(/\/y_/, '/');
 			}
 		}
 	},
