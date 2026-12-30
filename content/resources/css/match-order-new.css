@@ -1,10 +1,86 @@
 #ft_simulation_ratings-new {
 
 	bottom: 0;
-	padding: 10px 20px;
-	background-color: #3f7136;
+	padding: 0;
+	/* header: HT box header colour, follows the club theme (HT defines the
+	   variable in :root, a club theme overrides it on body) */
+	background-color: var(--ht-color-box-header-base);
 	color: white;
 	position:relative;
 	transform:none;
-	max-width:610px;
+	box-sizing: border-box;
+	/* same width as the HT left column (.htbox-left with the bench box) */
+	width: 650px;
+	/* the gap above comes from the box above (lineup page: the bench, whose
+	   6px bottom margin Hattrick also uses between the field and the bench) */
+	margin-top: 0;
+}
+
+#ft_simulation_ratings-new h2 {
+	margin: 0;
+	/* same height as the HT bench box header, content centred vertically */
+	box-sizing: border-box;
+	height: 26px;
+	/* logical: room for the arrow on the left in right-to-left languages */
+	padding-block: 0;
+	padding-inline: 8px 20px;
+	/* no light line of HT headings below the header, as in the bench box */
+	border-bottom: 0;
+	color: var(--ht-color-box-header-on);
+}
+
+/* Foxtrick icon and title centred vertically, title about where HT headers
+   with an icon have it (37px); also inside the span that Foxtrick.onClick
+   wraps the content of a clickable header in (e.g. BoxExpander) */
+#ft_simulation_ratings-new h2,
+#ft_simulation_ratings-new h2 > span:not(.ft-icon-header) {
+	display: flex;
+	align-items: center;
+	column-gap: 12px;
+}
+
+#ft_simulation_ratings-new h2 .ft-icon-header {
+	display: block;
+}
+
+/* the FT glyph of the icon font drawn as a mask in the title colour: text
+   snaps to whole screen pixels, so the glyph was off centre by an amount
+   depending on the zoom level, while an image box stays centred */
+#ft_simulation_ratings-new h2 .ft-icon-header::before {
+	--ft-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath transform='matrix(1 0 0 -1 0 960)' d='M164 144v608h290V631H280V509h116V387H280V144zM512 631v121h348V631H744V144H628v487zM27 960C12 960 0 947 0 932V-36C0-51 12-64 27-64H997c15 0 27 13 27 28V932c0 15-12 28-27 28zM48 911H976V-15H48z'/%3E%3C/svg%3E");
+	content: "" / "FT";
+	display: block;
+	width: 1.05em;
+	height: 1.05em;
+	padding: 0;
+	background-color: currentColor;
+	-webkit-mask: var(--ft-icon) center / 100% 100% no-repeat;
+	mask: var(--ft-icon) center / 100% 100% no-repeat;
+}
+
+/* expander arrow (BoxExpander): in the header corner (left one in
+   right-to-left languages), centred vertically (26px header, 14px arrow);
+   Hattrick's -26px top margin of .h2-links expects its own h2 spacing */
+#ft_simulation_ratings-new > .h2-links {
+	position: absolute;
+	top: 6px;
+	inset-inline-end: 10px;
+	margin: 0;
+}
+
+/* body: same dark green as the HT bench box */
+#ft_simulation_ratings-new .ft-ratings-columns {
+	padding: 10px 20px;
+	background-color: #40823c;
+	display: flex;
+	align-items: flex-start;
+	column-gap: 30px;
+}
+
+#ft_simulation_ratings-new .ft-ratings-columns table {
+	flex: 1 1 0;
+}
+
+#ft_simulation_ratings-new .ft-ratings-columns table:empty {
+	display: none;
 }

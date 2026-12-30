@@ -18,6 +18,8 @@ Foxtrick.modules.MatchOrderNew = {
 		'creatively', 'longshots',
 	],
 
+	SECOND_COLUMN_RATINGS: ['VnukStats', 'HTitaVal', 'GardierStats'],
+
 	/** @param {document} doc */
 	run: function(doc) {
 		const module = this;
@@ -47,14 +49,31 @@ Foxtrick.modules.MatchOrderNew = {
 			ratingsDiv.appendChild(ratingsLabel).textContent =
 				Foxtrick.L10n.getString('matchOrder.ratings');
 
+			// Foxtrick icon before the title, as in Foxtrick's sidebar boxes
+			let icon = doc.createElement('span');
+			icon.className = 'ft-icon-header';
+			ratingsLabel.prepend(icon);
+
+			let columns = doc.createElement('div');
+			columns.className = 'ft-ratings-columns';
+			ratingsDiv.appendChild(columns);
+
 			ratingsTable = doc.createElement('table');
-			ratingsDiv.appendChild(ratingsTable).id = TABLE_ID;
+			columns.appendChild(ratingsTable).id = TABLE_ID;
+
+			let secondTable = doc.createElement('table');
+			columns.appendChild(secondTable).id = TABLE_ID + '2';
 
 			let scope = doc.querySelector('ng-app');
 
 			// let content = scope.querySelector('.mo-field .htbox-content');
 
-			scope.appendChild(ratingsDiv);
+			// lineup page: below the bench in Hattrick's left column, so that
+			// the ratings move up with a collapsed bench; match simulator
+			// (MatchID=0): at the end of the app, below Hattrick's sandbox box
+			const isSimulator = Foxtrick.getUrlParam(doc.location.href, 'MatchID') === '0';
+			let leftColumn = isSimulator ? null : scope.querySelector('.htbox-left');
+			(leftColumn || scope).appendChild(ratingsDiv);
 
 			return ratingsTable;
 		};
@@ -84,7 +103,8 @@ Foxtrick.modules.MatchOrderNew = {
 			var tactics = module.TACTIC_NAMES[tacticType.value];
 
 			var tLevelSpan = doc.querySelector('.mo-field-rating-predicitons-tactic span');
-			var tacticLevel = Foxtrick.L10n.getLevelFromText(tLevelSpan.textContent.trim());
+			var tacticLevel = tLevelSpan ?
+				Foxtrick.L10n.getLevelFromText(tLevelSpan.textContent.trim()) : 0;
 
 			var ratingsTable = ensureTable();
 			var newTable = ratingsTable.cloneNode(false);
@@ -93,12 +113,22 @@ Foxtrick.modules.MatchOrderNew = {
 			    ratings[3], ratings[0], ratings[1], ratings[2], ratings[4], ratings[5], ratings[6],
 			    [tactics, ''], [tacticLevel, ''], false);
 
+			// ratings after PeasoStats go to the second column
+			var secondTable = ratingsTable.nextElementSibling;
+			var newSecondTable = secondTable.cloneNode(false);
+			for (let row of [...newTable.rows]) {
+				if (module.SECOND_COLUMN_RATINGS.includes(row.dataset.rating))
+					newSecondTable.appendChild(row);
+			}
+
 			ratingsTable.parentNode.replaceChild(newTable, ratingsTable);
+			secondTable.parentNode.replaceChild(newSecondTable, secondTable);
 		};
 
-		var addUpdateListener = (function() {
-			const LINEUP_Q = '.mo-field-view-lineup, .htbox-left[ng-class*="mo-field-view-lineup"]';
+		const LINEUP_Q = '.mo-field-view-lineup, .htbox-left[ng-class*="mo-field-view-lineup"]';
+		const HOLDER_Q = '.mo-field-rating-predicitons-holder';
 
+		var addUpdateListener = (function() {
 			var lineups = new WeakSet();
 			var holders = new WeakSet();
 
@@ -114,7 +144,7 @@ Foxtrick.modules.MatchOrderNew = {
 					return;
 				}
 
-				let predictionsHolder = doc.querySelector('.mo-field-rating-predicitons-holder');
+				let predictionsHolder = doc.querySelector(HOLDER_Q);
 				if (!predictionsHolder)
 					return;
 
@@ -131,15 +161,36 @@ Foxtrick.modules.MatchOrderNew = {
 		if (!ngContainer)
 			return;
 
+		// whether there is something for addUpdateListener to observe already
+		let isLineupLoaded = function() {
+			let lineupView = doc.querySelector(LINEUP_Q);
+			if (!lineupView)
+				return false;
+
+			return !Foxtrick.hasClass(lineupView, 'mo-field-view-lineup') ||
+				!!doc.querySelector(HOLDER_Q);
+		};
+
+		let wizards = new WeakSet();
 		let pageLoadListener = function(doc) {
 			let wizard = doc.querySelector('.ht-tabs-wizard');
 			if (!wizard)
 				return false;
 
-			Foxtrick.onClick(wizard, addUpdateListener);
+			if (!wizards.has(wizard)) {
+				wizards.add(wizard);
+
+				// delegated listener: onClick would turn all tabs into a single button
+				Foxtrick.listen(wizard, 'click', addUpdateListener);
+			}
+
 			addUpdateListener();
-			return true;
+			return isLineupLoaded();
 		};
+
+		// the app may be rendered already
+		if (pageLoadListener(doc))
+			return;
 
 		Foxtrick.onChange(ngContainer, pageLoadListener, { childList: true, subtree: true });
 	},

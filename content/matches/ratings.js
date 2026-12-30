@@ -9,7 +9,7 @@
 Foxtrick.modules['Ratings'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.MATCHES,
 	PAGES: ['match'],
-	OPTIONS: ['HideAverages', 'HatStats', 'HatStatsDetailed', 'LoddarStats', 'PeasoStats',
+	OPTIONS: ['HatStats', 'HatStatsDetailed', 'LoddarStats', 'PeasoStats',
 		'VnukStats', 'HTitaVal', 'GardierStats'],
 	ratingDefs: {}, // will be filled in initOptions
 	copy: function(div) {
@@ -55,7 +55,7 @@ Foxtrick.modules['Ratings'] = {
 
 		this.initHtRatings();
 
-		for (var k = 1; k < this.OPTIONS.length; ++k) {
+		for (var k = 0; k < this.OPTIONS.length; ++k) {
 			var selectedRating = this.OPTIONS[k];
 
 			if (!Foxtrick.Prefs.isModuleOptionEnabled('Ratings', selectedRating))
@@ -63,6 +63,7 @@ Foxtrick.modules['Ratings'] = {
 
 			var row = Foxtrick.insertFeaturedRow(table, this, -1);
 			row.className = 'ft_rating_table_row';
+			row.dataset.rating = selectedRating;
 
 			var cell = row.insertCell(0);
 			cell.className = 'ch';
