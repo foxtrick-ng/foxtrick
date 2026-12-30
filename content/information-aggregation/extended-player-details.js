@@ -14,10 +14,12 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 
 	run: function(doc) {
 		var module = this;
+		module.injuryAge(doc);
+
 		if (Foxtrick.Pages.Player.wasFired(doc))
 			return;
 
-		this.playerJoined(doc);
+		this.playerJoined(doc).catch(Foxtrick.catch(module));
 
 		// experiment: add language
 		if (!Foxtrick.Prefs.isModuleOptionEnabled('ExtendedPlayerDetails', 'Language'))
@@ -25,6 +27,9 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 
 		let id = Foxtrick.Pages.Player.getId(doc);
 		let targetNode = doc.querySelector('#mainBody .byline');
+		if (!targetNode)
+			return;
+
 		Foxtrick.Pages.Player.getPlayer(doc, id, (player) => {
 			if (!player || !player.playerLanguage)
 				return;
@@ -64,6 +69,9 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 		}
 
 		var joinedEl = table.querySelector('.shy');
+		if (!joinedEl)
+			return;
+
 		let dateObj = Foxtrick.util.time.getDateFromText(joinedEl.textContent);
 		if (!dateObj) {
 			Foxtrick.log('Could no parse .shy time');
@@ -87,6 +95,73 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 		joinedEl.appendChild(doc.createTextNode(')'));
 
 		Foxtrick.makeFeaturedElement(joinedEl, module);
+	},
+
+	/** @param {document} doc */
+	change: function(doc) {
+		this.injuryAge(doc);
+	},
+
+	/**
+	 * Add player age column to injury history table
+	 * @param {document} doc
+	 */
+	injuryAge: function(doc) {
+		const module = this;
+		const DAYS_IN_YEAR = 112;
+
+		let table = /** @type {HTMLTableElement} */ (doc.getElementById('injuryHistory'));
+		// change() fires on every DOM mutation: handle the table only once,
+		// so that no duplicate CHPP requests are sent while waiting for the response
+		if (!table || table.dataset.ftInjuryAge)
+			return;
+
+		let id = parseInt(Foxtrick.getUrlParam(doc.URL, 'playerId'), 10);
+		let htDate = Foxtrick.util.time.getDate(doc);
+		if (!id || !htDate)
+			return;
+
+		table.dataset.ftInjuryAge = '1';
+
+		// exact age (years + days) is needed to compute the age at injury date
+		/** @type {CHPPParams} */
+		let args = [['file', 'playerdetails'], ['version', '3.3'], ['playerId', id]];
+		Foxtrick.util.api.retrieve(doc, args, { cache: 'session' }, (xml, errorText) => {
+			if (!xml || errorText) {
+				Foxtrick.log(errorText);
+				return;
+			}
+			if (table.querySelector('.ft-injury-age'))
+				return;
+
+			let { MSECS_IN_DAY } = Foxtrick.util.time;
+			let now = new Date(htDate.getFullYear(), htDate.getMonth(), htDate.getDate());
+			let ageDays = xml.num('Age') * DAYS_IN_YEAR + xml.num('AgeDays');
+
+			let headRow = table.tHead && table.tHead.rows[0];
+			if (headRow && headRow.cells.length > 1) {
+				let th = doc.createElement('th');
+				th.textContent = Foxtrick.L10n.getString('Age');
+				Foxtrick.makeFeaturedElement(th, module);
+				Foxtrick.addClass(th, 'ft-injury-age');
+				headRow.insertBefore(th, headRow.cells[1]);
+			}
+
+			for (let row of table.tBodies[0].rows) {
+				let dateCell = row.cells[0];
+				let td = doc.createElement('td');
+				Foxtrick.addClass(td, 'left ft-injury-age');
+				Foxtrick.makeFeaturedElement(td, module);
+
+				let dateText = dateCell && dateCell.firstChild ? dateCell.firstChild.textContent.trim() : '';
+				let date = dateText ? Foxtrick.util.time.getDateFromText(dateText) : null;
+				if (date) {
+					let daysAgo = Math.round((now.getTime() - date.getTime()) / MSECS_IN_DAY);
+					td.textContent = String(Math.floor((ageDays - daysAgo) / DAYS_IN_YEAR));
+				}
+				row.insertBefore(td, row.cells[1]);
+			}
+		});
 	},
 };
 
@@ -136,13 +211,15 @@ Foxtrick.modules['ExtendedPlayerDetailsWage'] = {
 			/** @type {HTMLSpanElement} */
 			let wageSpan;
 			if ((wageSpan = wageCell.querySelector('span[title]'))) {
-				let amount = wageCell.firstChild.textContent;
-				if (wageSpan.title.match(/\[.+\]/)) // ht localisation bug?
-					wageString = wageSpan.title.replace(/\[.+\]/, currencyStr);
-				else
-					wageString = wageSpan.title.replace(/[\d\s]+/, amount);
+				// 3+ digits: skip the bonus percentage, currency is optional
+				let amountRe = new RegExp(`\\d(?:[\\s.,]?\\d){2,}(?:\\s*${symbolReStr})?`);
+				if (/\[.+\]/.test(wageSpan.title)) // ht localisation bug?
+					amountRe = /\[.+\]/;
+
+				wageString = wageSpan.title.replace(amountRe, () => currencyStr);
 			}
 
+			// wageFull is undefined if there is no amount in the tooltip
 			var [wagePre, wageFull] = wageString.split(currencyRe);
 
 			if (wageWOBonus || seasonWage)
@@ -163,8 +240,10 @@ Foxtrick.modules['ExtendedPlayerDetailsWage'] = {
 					});
 				}
 
-				if (wagePre.trim() !== '')
-					wageCell.textContent = `${wagePre}${NBSP}${currencyStr} `;
+				if (wageFull === undefined)
+					wageCell.appendChild(doc.createTextNode(' ')); // keep HT text
+				else if (wagePre.trim() !== '')
+					wageCell.textContent = `${wagePre.trimEnd()}${NBSP}${currencyStr} `;
 				else
 					wageCell.textContent = `${currencyStr} `;
 
@@ -176,26 +255,27 @@ Foxtrick.modules['ExtendedPlayerDetailsWage'] = {
 				Foxtrick.makeFeaturedElement(baseSpan, module);
 
 				wageCell.appendChild(baseSpan);
-				wageCell.appendChild(doc.createTextNode(wageFull));
+				if (wageFull)
+					wageCell.appendChild(doc.createTextNode(wageFull));
 			}
 
 			if (seasonWage) {
-				let wageSeason = total * 16;
+				let wageSeason = total * Foxtrick.util.time.WEEKS_IN_SEASON;
 				let wageSeasonStr = Foxtrick.formatNumber(wageSeason, NBSP);
 				let perseason = Foxtrick.L10n.getString('ExtendedPlayerDetails.perseason');
 
 				let spanSeason = doc.createElement('span');
 				spanSeason.id = 'ft_seasonwage';
-				spanSeason.textContent = wageSeasonStr + ' ' + symbol + perseason;
+				spanSeason.textContent = wageSeasonStr + NBSP + symbol + perseason;
 				Foxtrick.makeFeaturedElement(spanSeason, module);
 
 				wageCell.appendChild(doc.createElement('br'));
 				wageCell.appendChild(spanSeason);
 			}
 
-		}).catch(function(reason) {
+		}, function(reason) {
 			Foxtrick.log('WARNING: currency.detect aborted:', reason);
-		});
+		}).catch(Foxtrick.catch(module));
 
 	},
 };
