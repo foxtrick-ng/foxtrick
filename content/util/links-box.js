@@ -18,13 +18,33 @@ if (!Foxtrick.util)
 if (!Foxtrick.util.links)
 	Foxtrick.util.links = {};
 
+Foxtrick.util.links.DEFAULT_ICON = 'resources/img/browse.png';
+
+/**
+ * Get icon URL for a custom link.
+ *
+ * Falls back to the default icon, also when its full URL was saved in prefs:
+ * extension URLs differ between browsers and installations.
+ *
+ * @param  {string} imgSrc
+ * @return {string}
+ */
+Foxtrick.util.links.getIconSrc = function(imgSrc) {
+	const DEFAULT_ICON = Foxtrick.util.links.DEFAULT_ICON;
+
+	// undefined is a string here: comes from prefs
+	if (!imgSrc || imgSrc === 'null' || imgSrc === 'undefined' || imgSrc.endsWith(DEFAULT_ICON))
+		return Foxtrick.InternalPath + DEFAULT_ICON;
+
+	return imgSrc;
+};
+
 /**
  * @param {HTMLElement} ownBoxBody
  * @param {string}      customLinkSet
  * @param {LinkArgs}    info
- * @param {boolean}     hasNewSidebar
  */
-Foxtrick.util.links.add = function(ownBoxBody, customLinkSet, info, hasNewSidebar) {
+Foxtrick.util.links.add = function(ownBoxBody, customLinkSet, info) {
 	try {
 		var doc = ownBoxBody.ownerDocument;
 
@@ -67,22 +87,17 @@ Foxtrick.util.links.add = function(ownBoxBody, customLinkSet, info, hasNewSideba
 
 		Foxtrick.stopObserver(doc);
 
-		const l10nBoxHeader = Foxtrick.L10n.getString('links.boxheader');
 		const l10nCustomLinkTitle = Foxtrick.L10n.getString('links.custom.addpersonallink');
 		const l10nRemoveTitle = Foxtrick.L10n.getString('links.custom.remove');
 
-		let sidebarCls = hasNewSidebar ? 'div.ft-newSidebarBox' : 'div.sidebarBox';
-		let headerTag = hasNewSidebar ? 'h4' : 'h2';
-		let allDivs = doc.querySelectorAll(sidebarCls);
-		Foxtrick.any(function(sidebar) {
-			let header = sidebar.querySelector(headerTag);
-			if (header.textContent != l10nBoxHeader)
-				return false;
+		// the box may be in any column: start from our own content
+		let box = ownBoxBody.closest('#ft-links-box');
+		let header = box && box.querySelector('h2, h4');
+		if (header) {
 			let parentNode = /**@type {HTMLElement}*/(header.parentNode);
 			parentNode.setAttribute('aria-label', parentNode.title = l10nCustomLinkTitle);
 			Foxtrick.onClick(parentNode, headerClick);
-			return true;
-		}, allDivs);
+		}
 
 		let allLinks = ownBoxBody.querySelectorAll('a');
 		let containers = Foxtrick.map(function(link) {
@@ -157,10 +172,7 @@ Foxtrick.util.links.showLinks = function(doc, ownBoxBody, linkSet) {
 			let icon = doc.createElement('img');
 			icon.alt = title;
 			icon.className = 'ft-link-icon';
-
-			// undefined is a string here: comes from prefs
-			if (imgSrc && imgSrc !== 'null' && imgSrc !== 'undefined')
-				icon.src = imgSrc;
+			icon.src = Foxtrick.util.links.getIconSrc(imgSrc);
 
 			a.appendChild(icon);
 
@@ -232,7 +244,7 @@ Foxtrick.util.links.showEdit = function(doc, ownBoxBody, linkSet) {
 
 			let imgPre = {
 				id: 'ft-link-img-preview',
-				src: Foxtrick.InternalPath + 'resources/img/browse.png',
+				src: Foxtrick.util.links.getIconSrc(''),
 			};
 			Foxtrick.addImage(doc, editDiv, imgPre, selectLabel);
 		}
@@ -415,9 +427,7 @@ Foxtrick.util.links.copyOldLink = function() {
 		let preview = doc.querySelector('#ft-link-img-preview');
 
 		let imgSrc = Foxtrick.Prefs.getString(fullKey + '.img');
-		if (imgSrc && imgSrc !== 'null' && imgSrc !== 'undefined')
-			preview.src = imgSrc;
-
+		preview.src = Foxtrick.util.links.getIconSrc(imgSrc);
 	}
 	catch (e) {
 		Foxtrick.log(e);
@@ -440,16 +450,25 @@ Foxtrick.util.links.saveMyLink = function() {
 			doc.querySelector('#ft-link-title-input'),
 		];
 
-		let url = urlInput.value;
-		let title = titleInput.value;
+		let url = urlInput.value.trim();
+		let title = titleInput.value.trim();
+
+		// links without title or URL are never displayed
+		if (!url || !title) {
+			(title ? urlInput : titleInput).focus();
+			return;
+		}
 
 		/** @type {HTMLImageElement} */
 		let inputImg = doc.querySelector('#ft-link-img-preview');
 		let imgSrc = inputImg.src;
+		if (imgSrc.endsWith(Foxtrick.util.links.DEFAULT_ICON))
+			imgSrc = '';
 
 		Foxtrick.Prefs.setString(fullKey + '.href', url);
 		Foxtrick.Prefs.setString(fullKey + '.title', title);
-		Foxtrick.Prefs.setString(fullKey + '.img', imgSrc);
+		if (imgSrc)
+			Foxtrick.Prefs.setString(fullKey + '.img', imgSrc);
 
 		/** @type {CustomLinkDefinition} */
 		let link = {
@@ -525,6 +544,10 @@ Foxtrick.util.links.createImageLoader = function(doc) {
 
 	/** @param {string} url */
 	var handleUrl = function(url) {
+		// failed to load or too large
+		if (!url)
+			return;
+
 		/** @type {HTMLImageElement} */
 		let div = doc.querySelector('#ft-link-img-preview');
 		div.src = url;
@@ -594,8 +617,7 @@ Foxtrick.util.links.createLinkRow = function(doc, link) {
 	let icon = doc.createElement('img');
 	icon.alt = title;
 	icon.className = 'ft-links-custom-icon-edit';
-	if (imgSrc && imgSrc !== 'null' && imgSrc !== 'undefined')
-		icon.src = imgSrc;
+	icon.src = Foxtrick.util.links.getIconSrc(imgSrc);
 
 	let a = doc.createElement('a');
 	a.title = title;
@@ -741,7 +763,7 @@ Foxtrick.util.links.run = function(doc, module) {
 
 		// append custom links last
 		let customLinkSet = o.customLinkSet || module.MODULE_NAME;
-		Foxtrick.util.links.add(box, customLinkSet, info, o.hasNewSidebar);
+		Foxtrick.util.links.add(box, customLinkSet, info);
 
 	}).catch(Foxtrick.catch('links.run.custom'));
 

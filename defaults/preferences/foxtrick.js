@@ -199,7 +199,6 @@ pref("extensions.foxtrick.prefs.module.LargeFlags.enabled", false);
 pref("extensions.foxtrick.prefs.module.LastLogin.enabled", true);
 pref("extensions.foxtrick.prefs.module.LineupShortcut.enabled", true);
 pref("extensions.foxtrick.prefs.module.Links.feedsList", "https://foxtrick-ng.github.io/foxtrick/links.json");
-pref("extensions.foxtrick.prefs.module.Links.ReuseTab.enabled", false);
 pref("extensions.foxtrick.prefs.module.LinksAchievements.enabled", true);
 pref("extensions.foxtrick.prefs.module.LinksAlliances.enabled", true);
 pref("extensions.foxtrick.prefs.module.LinksArena.enabled", true);
