@@ -54,6 +54,7 @@ Foxtrick.htPages = {
 	'youthOldSeries'            : '/World/Series/YouthOldSeries.aspx',
 	'nextSeries'                : '/World/Series/NextSeason.aspx',
 	'country'                   : '/World/Leagues/League.aspx',
+	'leagueHistory'             : '/World/Leagues/History.aspx',
 	'region'                    : '/World/Regions/Region.aspx',
 	'regionOverview'            : '/World/Regions/(Default.aspx|?|$)',
 	'challenges'                : '/Club/Challenges/(Default.aspx|?|$)',

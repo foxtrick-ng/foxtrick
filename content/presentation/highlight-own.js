@@ -21,7 +21,7 @@ Foxtrick.modules.HighlightOwn = {
 		'series', 'youthSeries', 'youthOldSeries', 'youthFixtures',
 		'ladders', 'trials',
 		'teamRankings', 'history', 'tacticsRoom', 'arena', 'fans', 'matchesArchive', 'transfer',
-		'country', 'cupOverview', 'cup', 'hattrickMasters', 'regionOverview',
+		'country', 'leagueHistory', 'cupOverview', 'cup', 'hattrickMasters', 'regionOverview',
 		'election', 'electionHistory', 'ntFormerCoaches',
 		'search', 'federationMembers',
 		'supported', 'supporters',
@@ -92,9 +92,16 @@ Foxtrick.modules.HighlightOwn = {
 			row: 'tr',
 		},
 		{
-			pages: ['history'],
+			pages: ['history', 'leagueHistory'],
 			selector: '#mainBody .feedItem table',
 			type: 'team',
+			row: 'tr',
+		},
+		{
+			// hall of fame
+			pages: ['leagueHistory'],
+			selector: '#mainBody .feedItem table',
+			type: 'manager',
 			row: 'tr',
 		},
 		{
