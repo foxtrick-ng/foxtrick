@@ -33,6 +33,9 @@ Foxtrick.modules.CountryList = {
 		var ddlSide = /** @type {HTMLSelectElement} */
 			(doc.getElementById('ctl00_ctl00_CPContent_CPSidebar_ucLeagues2_ddlLeagues'));
 
+		var ddlSupporters = /** @type {HTMLSelectElement} */
+			(doc.getElementById('ctl00_ctl00_CPContent_CPSidebar_ucLeaguesDropDown_ddlLeagues'));
+
 		var ddlDrop = /** @type {HTMLSelectElement} */
 			(Foxtrick.getMBElement(doc, 'ucLeaguesDropdown_ddlLeagues'));
 
@@ -64,6 +67,8 @@ Foxtrick.modules.CountryList = {
 			trainingStats: [[ddl, 1]],
 			statsArena: [[ddlDrop, 3]],
 			challenges: [[poolCountry, 2], [poolCountries, 0]],
+			supported: [[ddlSupporters, 5]],
+			supporters: [[ddlSupporters, 5]],
 		};
 		/* eslint-enable no-magic-numbers */
 
