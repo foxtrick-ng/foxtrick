@@ -22,7 +22,7 @@ Foxtrick.modules.HighlightOwn = {
 		'ladders', 'trials',
 		'teamRankings', 'history', 'tacticsRoom', 'arena', 'fans', 'matchesArchive', 'transfer',
 		'country', 'cupOverview', 'cup', 'hattrickMasters', 'regionOverview',
-		'election', 'electionHistory',
+		'election', 'electionHistory', 'ntFormerCoaches',
 		'search', 'federationMembers',
 		'supported', 'supporters',
 		'transferSearchResult', 'playerDetails', 'ntPlayers', 'ntProspects',
@@ -178,6 +178,12 @@ Foxtrick.modules.HighlightOwn = {
 		{
 			pages: ['electionHistory'],
 			selector: '#mainBody table.indent',
+			type: 'manager',
+			row: 'tr',
+		},
+		{
+			pages: ['ntFormerCoaches'],
+			selector: '#mainBody table',
 			type: 'manager',
 			row: 'tr',
 		},
