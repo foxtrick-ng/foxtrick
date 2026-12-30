@@ -67,9 +67,8 @@ Foxtrick.modules['NewMail'] = {
 		let hasNewInbox = inbox > (oldMailCount.inbox || 0);
 
 		Foxtrick.sessionSet('mailCount', { messages, inbox });
-		if (Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyMail')
-			&& (hasNewMessages || hasNewInbox)) {
-
+		let hasNewMail = hasNewMessages || hasNewInbox;
+		if (hasNewMail && Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyMail')) {
 			let mailL10n = Foxtrick.L10n.getString('notify.newMail', newMailCount);
 			let mailMsg = mailL10n.replace(/%s/, newMailCount);
 
@@ -79,12 +78,13 @@ Foxtrick.modules['NewMail'] = {
 			Foxtrick.util.notify.create(mailMsg, mailUrl, MAIL_OPTS)
 				.catch(e => e.message != Foxtrick.TIMEOUT_ERROR ? Promise.reject(e) : e)
 				.catch(Foxtrick.catch(MODULE));
+		}
 
-			// play sound if enabled
-			if (Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyMailSound')) {
-				let sound = Foxtrick.Prefs.getString('module.NewMail.NotifyMailSound_text');
+		// play sound if enabled, independently of the notification
+		if (hasNewMail && Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyMailSound')) {
+			let sound = Foxtrick.Prefs.getString('module.NewMail.NotifyMailSound_text');
+			if (sound)
 				Foxtrick.playSound(sound);
-			}
 		}
 
 		// new forum message
