@@ -30,6 +30,11 @@
 	background-image: url('chrome://foxtrick/content/resources/img/shortcuts/foxtrick.png');
 }
 
+/* ChangeLink disabled: hide the native HT link for editing shortcuts */
+#scSettingsLink.ft-changeLink-hidden {
+	display: none !important;
+}
+
 /*non supporter ads moved left to make space for 2 ft icons */
 html[dir="ltr"] #shortcutsNoSupporter ~ a[target="_blank"][href^="http"] img{
 	margin-right: 200px  !important;

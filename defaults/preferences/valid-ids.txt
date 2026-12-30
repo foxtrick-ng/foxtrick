@@ -102,6 +102,7 @@ module.ExtraPlayerInfo.Language.enabled
 module.ExtraPlayerInfo.enabled
 module.ExtraShortcuts.AddLeft.enabled
 module.ExtraShortcuts.AddSpace.enabled
+module.ExtraShortcuts.ChangeLink.enabled
 module.ExtraShortcuts.FoxTrickPrefs.enabled
 module.ExtraShortcuts.ManageCHPP.enabled
 module.ExtraShortcuts.Prefs.enabled

@@ -1,9 +1,29 @@
-#scSettingsLink
-{display:none;}
+/* native HT link, moved into the icon container by ExtraShortcuts.
+HT toggles it on hover: keep its space reserved so that icons do not jump */
+#scSettingsLink.ft-changeLink {
+	display: inline-block !important;
+	visibility: hidden !important;
+	opacity: 1 !important;
+	position: static !important;
+	float: none !important;
+	margin: 0 4px !important;
+}
+.scContainer:hover #scSettingsLink.ft-changeLink,
+.scContainerNoSupporter:hover #scSettingsLink.ft-changeLink {
+	visibility: visible !important;
+}
+#scSettingsLink.ft-changeLink,
+#scSettingsLink.ft-changeLink a {
+	color: inherit !important;
+	font-size: 12px !important;
+}
 
 div#shortcuts,
 div#shortcuts div.scContainer
 {width: 324px;}
+html[dir="ltr"][data-theme="standard"] div#shortcuts,
+html[dir="ltr"][data-theme="standard"] div#shortcuts div.scContainer
+{width: 480px;}
 html[data-theme="simple"] div#shortcuts,
 html[data-theme="simple"] div#shortcuts div.scContainer
 {width: 500px;}
@@ -19,8 +39,9 @@ html[data-theme="simple"] div#shortcutsNoSupporter div.scContainerNoSupporter
 html[data-theme="simple"] #ticker, html[data-theme="simple"] #ticker div {
 	width: 280px;
 }
-html[dir="ltr"][data-theme="standard"] #ticker { left: 235px; }
-html[dir="ltr"][data-theme="simple"] #ticker { left: 165px; }
+html[dir="ltr"][data-theme="simple"] #ticker, html[dir="ltr"][data-theme="simple"] #ticker div {
+	width: 380px;
+}
 html[dir="rtl"][data-theme="standard"] #ticker { left: 360px; }
 html[dir="rtl"][data-theme="simple"] #ticker { left: 540px; }
 
