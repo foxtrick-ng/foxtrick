@@ -670,11 +670,20 @@ Foxtrick.modules['MatchOrderInterface'] = {
 			getPlayers();
 
 			/** @type {CHPPParams} */
-			var avatarsParams = [
-				['file', (isYouth ? 'youth' : '') + 'avatars'],
+			const seniorAvatarsParams = [
+				['file', 'avatars'],
 				['version', '1.1'],
-				[(isYouth ? 'youthT' : 't') + 'eamId', teamId],
+				['teamId', teamId],
 			];
+
+			/** @type {CHPPParams} */
+			const youthAvatarsParams = [
+				['file', 'youthavatars'],
+				['version', '1.2'],
+				['youthTeamId', teamId],
+			];
+
+			var avatarsParams = isYouth ? youthAvatarsParams : seniorAvatarsParams;
 			avatarsParamsString = JSON.stringify(avatarsParams); // save as string (immutable)
 
 			getAvatars = function(avatarsParams, opts) {
@@ -696,7 +705,8 @@ Foxtrick.modules['MatchOrderInterface'] = {
 						checkImages(doc, field, avatarsXml, getID, 3, rec);
 				});
 			};
-			getAvatars(avatarsParams);
+			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'ShowFaces'))
+				getAvatars(avatarsParams);
 
 			// eslint-disable-next-line complexity
 			var waitForInterface = function() {
