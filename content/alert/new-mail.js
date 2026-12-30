@@ -94,22 +94,22 @@ Foxtrick.modules['NewMail'] = {
 			&& Foxtrick.Prefs.getBool('module.TickerAlert.forum.enabled');
 
 		Foxtrick.sessionSet('forumCount', newForumCount);
-		if (Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyForum')
-			&& newForumCount > oldForumCount
-			&& (!isForumInTickerAlert || !wasLoggedIn)) {
-
+		let hasNewForum = newForumCount > oldForumCount
+			&& (!isForumInTickerAlert || !wasLoggedIn);
+		if (hasNewForum && Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyForum')) {
 			let forumL10n = Foxtrick.L10n.getString('notify.newForumMessage', newForumCount);
 			let forumMsg = forumL10n.replace(/%s/, newForumCount);
 
 			Foxtrick.util.notify.create(forumMsg, FORUM_URL, FORUM_OPTS)
 				.catch(e => e.message != Foxtrick.TIMEOUT_ERROR ? Promise.reject(e) : e)
 				.catch(Foxtrick.catch(MODULE));
+		}
 
-			// play sound if enabled
-			if (Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyForumSound')) {
-				let sound = Foxtrick.Prefs.getString('module.NewMail.NotifyForumSound_text');
+		// play sound if enabled, independently of the notification
+		if (hasNewForum && Foxtrick.Prefs.isModuleOptionEnabled('NewMail', 'NotifyForumSound')) {
+			let sound = Foxtrick.Prefs.getString('module.NewMail.NotifyForumSound_text');
+			if (sound)
 				Foxtrick.playSound(sound);
-			}
 		}
 		// Foxtrick.log('oldCount', oldCount)
 		// Foxtrick.log('newCount', newForumCount, newMailCount)
