@@ -24,6 +24,7 @@ Foxtrick.modules.HighlightOwn = {
 		'country', 'cupOverview', 'cup', 'hattrickMasters', 'regionOverview',
 		'election', 'electionHistory',
 		'search', 'federationMembers',
+		'supported', 'supporters',
 		'transferSearchResult', 'playerDetails', 'ntPlayers', 'ntProspects',
 		'match', 'matchesLatest', 'matchesHistory',
 	],
@@ -204,6 +205,13 @@ Foxtrick.modules.HighlightOwn = {
 			pages: ['federationMembers'],
 			selector: '#mainBody table',
 			type: 'manager',
+			row: 'tr',
+		},
+		{
+			// clubs with most supporters
+			pages: ['supported', 'supporters'],
+			selector: '#sidebar .sidebarBox table',
+			type: 'team',
 			row: 'tr',
 		},
 		{
