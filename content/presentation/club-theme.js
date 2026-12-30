@@ -97,9 +97,14 @@ Foxtrick.modules['ClubTheme'] = {
 		if (/^\/Community\//i.test(path))
 			return 'Community';
 		if (/^\/Club\//i.test(path)) {
+			let teamId = Foxtrick.Pages.All.getTeamId(doc);
+
+			// e.g. matches of national teams: shown with the menu of the national team
+			if (Foxtrick.util.id.isNTId(teamId))
+				return 'World';
+
 			// e.g. national team tournaments in the Arena Hub: shown with the World menu
-			if (Foxtrick.Pages.All.getTeamId(doc) === null &&
-			    doc.querySelector('.subMenu a[href="/World/" i]'))
+			if (teamId === null && doc.querySelector('.subMenu a[href="/World/" i]'))
 				return 'World';
 
 			return Foxtrick.Pages.All.isOwn(doc) ? 'Club' : null;
