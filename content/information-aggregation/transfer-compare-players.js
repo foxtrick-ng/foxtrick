@@ -48,7 +48,7 @@ Foxtrick.modules.TransferComparePlayers = {
 					return;
 
 				let headerRow = hTable.rows[0];
-				if (headerRow.cells.length < 2)
+				if (!headerRow || headerRow.cells.length < 2)
 					return;
 			}
 
@@ -64,15 +64,21 @@ Foxtrick.modules.TransferComparePlayers = {
 				if (ct < 3)
 					return;
 
-				let currCell = hTable.rows[1].cells[3];
-				let currMatch = currCell && currCell.firstChild &&
-					currCell.firstChild.textContent.match(/\D+$/);
-				if (!currMatch) {
+				// price may be missing in some rows: use the first one with a currency
+				let curr = '';
+				for (let row of [...hTable.rows].slice(1)) {
+					let currCell = row.cells[3];
+					let currMatch = currCell && currCell.firstChild &&
+						currCell.firstChild.textContent.trim().match(/\d\s*(\D+)$/);
+					if (currMatch) {
+						curr = currMatch[1].trim();
+						break;
+					}
+				}
+				if (!curr) {
 					Foxtrick.log('TransferComparePlayers: currency not found');
 					return;
 				}
-
-				let curr = currMatch[0].trim();
 
 				if (isHistory) {
 					let headerRow = hTable.rows[0];
@@ -183,7 +189,9 @@ Foxtrick.modules.TransferComparePlayers = {
 					Foxtrick.makeFeaturedElement(ageCell, module);
 
 					// README: user time only => +-1 day
-					let trDate = Foxtrick.util.time.getDateFromText(transferRow.cells[0].textContent);
+					// fetchDate has no time, so ignore transfer time as well
+					let dateText = transferRow.cells[0].textContent;
+					let trDate = Foxtrick.util.time.getDateFromText(dateText, null, true);
 					if (!trDate)
 						continue;
 
