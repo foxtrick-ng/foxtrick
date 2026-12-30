@@ -96,8 +96,14 @@ Foxtrick.modules['ClubTheme'] = {
 			return 'World';
 		if (/^\/Community\//i.test(path))
 			return 'Community';
-		if (/^\/Club\//i.test(path))
+		if (/^\/Club\//i.test(path)) {
+			// e.g. national team tournaments in the Arena Hub: shown with the World menu
+			if (Foxtrick.Pages.All.getTeamId(doc) === null &&
+			    doc.querySelector('.subMenu a[href="/World/" i]'))
+				return 'World';
+
 			return Foxtrick.Pages.All.isOwn(doc) ? 'Club' : null;
+		}
 
 		return 'Other';
 	},
