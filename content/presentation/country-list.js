@@ -153,7 +153,21 @@ Foxtrick.modules.CountryList = {
 		var id = selectbox.id;
 		var value = selectbox.value;
 		var end = selectbox.options.length - (Number(skipLast) || 0);
-		var options = [...selectbox.options].slice(start, end);
+		var allOptions = [...selectbox.options];
+
+		// HT separates special leagues with a disabled option,
+		// sort only the countries below it
+		let separator = allOptions.slice(0, end).map(opt => opt.disabled).lastIndexOf(true);
+		if (separator != -1)
+			start = separator + 1;
+
+		var options = allOptions.slice(start, end);
+
+		// HT repeats the highlighted country right below the separator, keep it on top
+		let sortStart = start;
+		let [top] = options;
+		if (separator != -1 && top && options.slice(1).some(opt => opt.value === top.value))
+			sortStart++;
 
 		Foxtrick.log('id:', id, 'start:', start, 'end:', end);
 		Foxtrick.makeFeaturedElement(selectbox, module);
@@ -187,20 +201,29 @@ Foxtrick.modules.CountryList = {
 			opt.text = newName;
 		}
 
+		let hasTop = sortStart > start;
+		let sorted = options.slice(sortStart - start);
+
 		/** @type {[string, string][]} */
-		let pairs = options.map(opt => [opt.value || '-1', opt.text.trim() || '-1']);
+		let pairs = sorted.map(opt => [opt.value || '-1', opt.text.trim() || '-1']);
 		pairs.sort((a, b) => a[1].localeCompare(b[1], 'sv'));
 
-		for (let [i, opt] of options.entries()) {
+		for (let [i, opt] of sorted.entries()) {
 			let pair = pairs[i];
 			let [val, text] = pair;
 
 			opt.value = val;
 			opt.text = text;
 
+			// show the highlighted country only once, on top
+			opt.hidden = hasTop && val === top.value;
+
 			if (val == value)
-				selectbox.selectedIndex = i + start;
+				selectbox.selectedIndex = i + sortStart;
 		}
+
+		if (hasTop && top.value == value)
+			selectbox.selectedIndex = start;
 	},
 
 	/** @param {document} doc */
