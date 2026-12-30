@@ -142,8 +142,8 @@ Foxtrick.modules['LinksYouthTraining'] = {
 
 		var youthTeamId = Foxtrick.Pages.All.getTeamIdFromBC(doc);
 		var trTypes = doc.querySelectorAll('#mainBody table.form select');
-		var training1 = trTypes[0].value;
-		var training2 = trTypes[1].value;
+		var training1 = trTypes[0] ? trTypes[0].value : void 0;
+		var training2 = trTypes[1] ? trTypes[1].value : void 0;
 
 		var info = {
 			teamId: teamId,
