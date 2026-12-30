@@ -15,7 +15,7 @@ Foxtrick.modules.ShowLineupSet = {
 		'series', 'youthSeries',
 		'tournaments', 'tournamentsHistory', 'ladders',
 		'oldSeries', 'marathon', 'seriesHistoryNew',
-		'topScorers',
+		'topScorers', 'region', 'statsSeries',
 	],
 	OPTIONS: ['LineupSet', 'Ownerless', 'Standing', 'Winning'],
 	NICE: -2, // before ReLiveLinks
@@ -44,6 +44,16 @@ Foxtrick.modules.ShowLineupSet = {
 		const module = this;
 		const isRTL = Foxtrick.util.layout.isRtl(doc);
 
+		// no fixture/result tables on these pages: own team only
+		if (Foxtrick.isPage(doc, 'region') || Foxtrick.isPage(doc, 'statsSeries')) {
+			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'Standing')) {
+				module.detectOwnTeam(doc);
+				if (Foxtrick.isPage(doc, 'region'))
+					module.stripeRegionTables(doc);
+			}
+			return;
+		}
+
 		var leagueTable = doc.querySelector('#mainBody table');
 		if (!leagueTable) {
 			Foxtrick.log('league table not found. Tournament has not started yet?');
@@ -57,31 +67,29 @@ Foxtrick.modules.ShowLineupSet = {
 		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'LineupSet') &&
 		    Foxtrick.isPage(doc, 'series')) {
 
+			// archived series have no news feed
 			let newsFeed = Foxtrick.Pages.Series.getNewsFeed(doc);
-			if (!newsFeed) {
-				// archived series
-				return;
+			if (newsFeed) {
+				let items = newsFeed.getElementsByClassName('feedItem');
+
+				/**
+				 * check whether an item is a set-lineup item, if is, return team
+				 * name, otherwise return null
+				 *
+				 * @param  {Element} item
+				 * @return {string}
+				 */
+				let getLineupTeam = function(item) {
+					let teamLinks = item.querySelectorAll('a[href*="TeamID="]');
+					if (teamLinks.length == 2)
+						return teamLinks[0].textContent.trim();
+
+					return null;
+				};
+
+				lineupSet = Foxtrick.map(getLineupTeam, items);
+				lineupSet = Foxtrick.filter(n => n != null, lineupSet);
 			}
-
-			let items = newsFeed.getElementsByClassName('feedItem');
-
-			/**
-			 * check whether an item is a set-lineup item, if is, return team
-			 * name, otherwise return null
-			 *
-			 * @param  {Element} item
-			 * @return {string}
-			 */
-			let getLineupTeam = function(item) {
-				let teamLinks = item.querySelectorAll('a[href*="TeamID="]');
-				if (teamLinks.length == 2)
-					return teamLinks[0].textContent.trim();
-
-				return null;
-			};
-
-			lineupSet = Foxtrick.map(getLineupTeam, items);
-			lineupSet = Foxtrick.filter(n => n != null, lineupSet);
 		}
 
 		// check ownerless teams
@@ -200,8 +208,13 @@ Foxtrick.modules.ShowLineupSet = {
 		let ownTeamReText = `TeamID=${ownTeamId}(?!\\d)`; // lookahead to ignore longer IDs;
 		let ownTeamRe = new RegExp(ownTeamReText, 'i');
 
+		// series stats tables are sortable tables without 'indent'
+		let selector = Foxtrick.isPage(doc, 'statsSeries') ?
+			'#mainBody table.tablesorter' :
+			'#mainBody table.indent';
+
 		/** @type {Iterable<HTMLTableElement>} */
-		let tables = doc.querySelectorAll('#mainBody table.indent');
+		let tables = doc.querySelectorAll(selector);
 
 		// skip fixture/result tables
 		tables = Foxtrick.filter(function(t) {
@@ -225,5 +238,28 @@ Foxtrick.modules.ShowLineupSet = {
 			}
 		}
 
+	},
+
+	/**
+	 * add HT odd/even row styles to region ranking tables, which lack them
+	 *
+	 * @param {document} doc
+	 */
+	stripeRegionTables: function(doc) {
+		const module = this;
+
+		/** @type {NodeListOf<HTMLTableElement>} */
+		let tables = doc.querySelectorAll('#mainBody table.indent');
+		for (let table of tables) {
+			// team rows only: the header row has no team link
+			let rows = Foxtrick.filter(r => !!r.querySelector('a[href*="TeamID="]'), table.rows);
+			let striped = Foxtrick.any(r => Foxtrick.hasClass(r, 'odd') ||
+				Foxtrick.hasClass(r, 'even'), rows);
+			if (!rows.length || striped)
+				continue;
+
+			rows.forEach((row, i) => Foxtrick.addClass(row, i % 2 ? 'even' : 'odd'));
+			Foxtrick.makeFeaturedElement(table, module);
+		}
 	},
 };
