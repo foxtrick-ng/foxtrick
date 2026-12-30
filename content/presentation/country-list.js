@@ -12,10 +12,10 @@ Foxtrick.modules.CountryList = {
 	OPTIONS: [
 		'SelectBoxes',
 		['Flags', 'FlagSort'],
-		'UseEnglish',
+		'OwnCountryOnTop',
 		'TeamPage', 'ManagerPage', 'HideFlagOntop',
 	],
-	CSS: Foxtrick.InternalPath + 'resources/css/CountyList.css',
+	RADIO_OPTIONS: ['NamesNative', 'NamesEnglish', 'NamesLocal'],
 
 	/** @param {document} doc */
 	// eslint-disable-next-line complexity
@@ -33,6 +33,9 @@ Foxtrick.modules.CountryList = {
 		var ddlSide = /** @type {HTMLSelectElement} */
 			(doc.getElementById('ctl00_ctl00_CPContent_CPSidebar_ucLeagues2_ddlLeagues'));
 
+		var ddlSupporters = /** @type {HTMLSelectElement} */
+			(doc.getElementById('ctl00_ctl00_CPContent_CPSidebar_ucLeaguesDropDown_ddlLeagues'));
+
 		var ddlDrop = /** @type {HTMLSelectElement} */
 			(Foxtrick.getMBElement(doc, 'ucLeaguesDropdown_ddlLeagues'));
 
@@ -45,12 +48,13 @@ Foxtrick.modules.CountryList = {
 			(Foxtrick.getMBElement(doc, 'ddlPoolCountries'));
 
 		var change = Foxtrick.Prefs.isModuleOptionEnabled(module, 'SelectBoxes');
+		var ownOnTop = Foxtrick.Prefs.isModuleOptionEnabled(module, 'OwnCountryOnTop');
 
-		/** @typedef {[HTMLSelectElement, number]|[HTMLSelectElement, number, number]} CListArg */
+		/** @typedef {[HTMLSelectElement, number]} CListArg */
 		/** @type {Partial<Record<PAGE, CListArg[]>>} */
 		/* eslint-disable no-magic-numbers */
 		var pageMap = {
-			transferSearchForm: [[ddlBornIn, 2]],
+			transferSearchForm: [[ddlBornIn, 1]],
 			country: [[ddlDrop, 2]],
 			htPress: [[ddlSide, 3]],
 			statsTransfersBuyers: [[lgs, 3]],
@@ -62,7 +66,9 @@ Foxtrick.modules.CountryList = {
 			statsBookmarks: [[ddl, 3]],
 			trainingStats: [[ddl, 1]],
 			statsArena: [[ddlDrop, 3]],
-			challenges: [[poolCountry, 2], [poolCountries, 0, 1]],
+			challenges: [[poolCountry, 2], [poolCountries, 0]],
+			supported: [[ddlSupporters, 5]],
+			supporters: [[ddlSupporters, 5]],
 		};
 		/* eslint-enable no-magic-numbers */
 
@@ -76,11 +82,14 @@ Foxtrick.modules.CountryList = {
 					// eslint-disable-next-line prefer-spread
 					module._changelist.apply(module, def);
 			}
-			else {
-				for (let def of defs) {
-					let [s] = def;
-					module._activate(s);
-				}
+
+			if (ownOnTop) {
+				for (let [s] of defs)
+					module._hideDuplicate(s);
+
+				// HT does not highlight the own country here
+				if (p == 'transferSearchForm')
+					module._moveOwnCountry(ddlBornIn);
 			}
 
 			break;
@@ -116,10 +125,6 @@ Foxtrick.modules.CountryList = {
 		if (!league)
 			return;
 
-		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'HideFlagOntop'))
-			league.setAttribute('style', 'display:none');
-
-		Foxtrick.log(league.href);
 		let leagueId = Foxtrick.getUrlParam(league.href, 'leagueId');
 		if (!leagueId)
 			return;
@@ -128,36 +133,61 @@ Foxtrick.modules.CountryList = {
 		if (newName === 'New Moon')
 			return;
 
-		league.firstElementChild.setAttribute('title', newName);
-
 		let byline = doc.querySelector('.byline');
+		if (!byline)
+			return;
+
+		if (league.firstElementChild)
+			league.firstElementChild.setAttribute('title', newName);
+
 		let a = Foxtrick.createFeaturedElement(doc, module, 'a');
 		byline.insertBefore(a, byline.firstChild);
 		a.id = 'ft_cntr_fix';
 		a.href = league.href;
 		a.textContent = newName;
 		byline.insertBefore(doc.createTextNode(', '), a.nextSibling);
+
+		// hide the flag only if the text link replaces it
+		if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'HideFlagOntop'))
+			league.style.display = 'none';
 	},
 
 	/**
 	 * @param {HTMLSelectElement} selectbox
 	 * @param {number} start
-	 * @param {number} [skipLast]
 	 */
 	// eslint-disable-next-line complexity
-	_changelist: function(selectbox, start, skipLast) {
+	_changelist: function(selectbox, start) {
 		const module = this;
 		if (!selectbox)
 			return;
 
 		var id = selectbox.id;
 		var value = selectbox.value;
-		var end = selectbox.options.length - (Number(skipLast) || 0);
-		var options = [...selectbox.options].slice(start, end);
+		var allOptions = [...selectbox.options];
+		var end = allOptions.length;
+
+		// friendly pool: HT adds an empty option at the end until a country is selected
+		let last = allOptions[end - 1];
+		if (last && !last.text.trim())
+			end--;
+
+		// HT separates special leagues with a disabled option,
+		// sort only the countries below it
+		let separator = allOptions.slice(0, end).map(opt => opt.disabled).lastIndexOf(true);
+		if (separator != -1)
+			start = separator + 1;
+
+		var options = allOptions.slice(start, end);
+
+		// HT repeats the highlighted country right below the separator, keep it on top
+		let sortStart = start;
+		let [top] = options;
+		if (separator != -1 && top && options.slice(1).some(opt => opt.value === top.value))
+			sortStart++;
 
 		Foxtrick.log('id:', id, 'start:', start, 'end:', end);
 		Foxtrick.makeFeaturedElement(selectbox, module);
-		selectbox.style.display = 'inline';
 
 		for (let opt of options) {
 			let leagueId;
@@ -187,11 +217,13 @@ Foxtrick.modules.CountryList = {
 			opt.text = newName;
 		}
 
+		let sorted = options.slice(sortStart - start);
+
 		/** @type {[string, string][]} */
-		let pairs = options.map(opt => [opt.value || '-1', opt.text.trim() || '-1']);
+		let pairs = sorted.map(opt => [opt.value || '-1', opt.text.trim() || '-1']);
 		pairs.sort((a, b) => a[1].localeCompare(b[1], 'sv'));
 
-		for (let [i, opt] of options.entries()) {
+		for (let [i, opt] of sorted.entries()) {
 			let pair = pairs[i];
 			let [val, text] = pair;
 
@@ -199,8 +231,67 @@ Foxtrick.modules.CountryList = {
 			opt.text = text;
 
 			if (val == value)
-				selectbox.selectedIndex = i + start;
+				selectbox.selectedIndex = i + sortStart;
 		}
+	},
+
+	/**
+	 * Show the country HT highlights below the separator only once, on top.
+	 *
+	 * @param {HTMLSelectElement} selectbox
+	 */
+	_hideDuplicate: function(selectbox) {
+		if (!selectbox)
+			return;
+
+		let options = [...selectbox.options];
+		let separator = options.map(opt => opt.disabled).lastIndexOf(true);
+		if (separator == -1)
+			return;
+
+		let top = options[separator + 1];
+		if (!top)
+			return;
+
+		let duplicates = options.slice(separator + 2).filter(opt => opt.value === top.value);
+		if (!duplicates.length)
+			return;
+
+		for (let opt of duplicates)
+			opt.hidden = true;
+
+		if (selectbox.value === top.value)
+			selectbox.selectedIndex = separator + 1;
+	},
+
+	/**
+	 * Move the user's own country above all other countries,
+	 * right below the static options (e.g. 'Any country').
+	 *
+	 * @param {HTMLSelectElement} selectbox select box with country IDs as values
+	 */
+	_moveOwnCountry: function(selectbox) {
+		const module = this;
+		if (!selectbox)
+			return;
+
+		let leagueId = Foxtrick.util.id.getOwnLeagueId();
+		let countryId = Foxtrick.XMLData.getCountryIdByLeagueId(leagueId);
+		if (!countryId)
+			return;
+
+		let options = [...selectbox.options];
+		let first = options.find(opt => parseInt(opt.value, 10) > 0);
+		let own = options.find(opt => parseInt(opt.value, 10) === countryId);
+		if (!own || own === first)
+			return;
+
+		// moving a selected option resets the selection
+		let { value } = selectbox;
+		first.before(own);
+		selectbox.value = value;
+
+		Foxtrick.makeFeaturedElement(selectbox, module);
 	},
 
 	/** @param {document} doc */
@@ -229,6 +320,9 @@ Foxtrick.modules.CountryList = {
 				continue;
 
 			let img = flag.querySelector('img');
+			if (!img)
+				continue;
+
 			img.alt = img.title = newName;
 
 			if (flag.previousElementSibling.nodeName === 'P') {
@@ -257,14 +351,5 @@ Foxtrick.modules.CountryList = {
 				insertBefore.before(...interleaved);
 			}
 		}
-	},
-
-	/** @param {HTMLSelectElement} selectbox */
-	_activate: function(selectbox) {
-		if (!selectbox)
-			return;
-
-		selectbox.style.display = 'inline';
-		Foxtrick.log('country select activated.\n');
 	},
 };

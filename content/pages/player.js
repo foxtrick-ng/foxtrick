@@ -143,7 +143,7 @@ Foxtrick.Pages.Player.getNationalityName = function(doc) {
 	try {
 		var id = this.getNationalityId(doc);
 		if (id)
-			name = Foxtrick.L10n.getCountryNameNative(id);
+			name = Foxtrick.L10n.getCountryNameCountry(id);
 	}
 	catch (e) {
 		Foxtrick.log(e);
