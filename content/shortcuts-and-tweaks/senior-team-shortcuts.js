@@ -28,25 +28,34 @@ Foxtrick.modules['SeniorTeamShortCuts'] = {
 			return;
 
 		// queryselector excludes any ft boxes
-		var blHeaders = [...boxLeft.querySelectorAll('.subMenuBox:not([id^="ft-"]) li')];
+		/** @type {HTMLAnchorElement[]} */
 		var blLinks = [...boxLeft.querySelectorAll('.subMenuBox:not([id^="ft-"]) a')];
 
-		var pos1 = -1, pos2 = -1;
-		for (let [idx, blLink] of blLinks.entries()) {
-			if (pos1 == -1) {
-				//@ts-ignore-error
-				if (/\/Club\/(Players\/\?TeamID|NationalTeam\/NTPlayers)/i.test(blLink.href))
-					pos1 = idx;
-			}
-			//@ts-ignore-error
-			if (pos2 == -1 && /\/Club\/Matches\/\?TeamID/i.test(blLink.href))
-				pos2 = idx;
-		}
+		var playersLink = blLinks.find(link =>
+			/\/Club\/(Players\/\?TeamID|NationalTeam\/NTPlayers)/i.test(link.href));
+		var matchesLink = blLinks.find(link => /\/Club\/Matches\/\?TeamID/i.test(link.href));
 
-		if (pos1 == -1) {
+		if (!playersLink) {
 			// not a team leftbox
 			return;
 		}
+
+		/**
+		 * add a menu item below the one containing the link
+		 * @param {HTMLLIElement} item
+		 * @param {HTMLAnchorElement} [link]
+		 */
+		var insertBelow = function(item, link) {
+			let menuItem = link && link.closest('li');
+			if (menuItem) {
+				Foxtrick.insertAfter(item, menuItem);
+				return;
+			}
+
+			let list = boxLeft.querySelector('.subMenuBox:not([id^="ft-"]) ul');
+			if (list)
+				list.appendChild(item);
+		};
 
 		// last lineup
 		var li = Foxtrick.createFeaturedElement(doc, this, 'li');
@@ -57,10 +66,7 @@ Foxtrick.modules['SeniorTeamShortCuts'] = {
 		lastmatchlink.id = 'foxtrick_content_lastmatch';
 		li.appendChild(lastmatchlink);
 
-		if (pos2 > -1)
-			Foxtrick.insertAfter(li, blHeaders[pos2]);
-		else
-			blHeaders[0].parentNode.appendChild(li);
+		insertBelow(li, matchesLink);
 
 		// NTs no longer have coaches, it seems
 		if (Foxtrick.util.id.isNTId(teamId))
@@ -76,9 +82,6 @@ Foxtrick.modules['SeniorTeamShortCuts'] = {
 		coachlink.id = 'foxtrick_content_coach';
 		li2.appendChild(coachlink);
 
-		if (pos1 > -1)
-			Foxtrick.insertAfter(li2, blHeaders[pos1]);
-		else
-			blHeaders[0].parentNode.appendChild(li2);
+		insertBelow(li2, playersLink);
 	},
 };
