@@ -379,13 +379,16 @@ Foxtrick.modules['ForumChangePosts'] = {
 						spoiler_hidden.id = 'spoilhid_quoteNum' + numSpoilerQuotes;
 						spoiler_hidden.className = 'spoiler hidden';
 						spoiler_hidden.appendChild(Foxtrick.cloneElement(node, true));
-						node.parentNode.insertBefore(spoiler_show, node.nestSibling);
+						node.parentNode.insertBefore(spoiler_show, node);
 						node.parentNode.removeChild(node);
 						spoilers.push([spoiler_show, spoiler_hidden]);
 
 					}
 					else {
-						var quoteNodes = node.getElementsByClassName('quote');
+						// static list of direct child quotes only: hiding removes them from the page
+						var quoteNodes = Foxtrick.filter(function(quote) {
+							return quote.parentNode.closest('.quote, .message') === node;
+						}, node.getElementsByClassName('quote'));
 						for (var j = 0; j < quoteNodes.length; ++j)
 							getQuotes(quoteNodes[j], level + 1, spoilers);
 					}
