@@ -57,13 +57,13 @@ Foxtrick.modules['TeamPopupLinks'] = {
 		Challenge: {
 			linkByTeam: '/Club/?teamId=[teamid]&make_challenge',
 			linkByUser: '/Club/Manager/?userId=[userid]&redir_to_challenge=true',
+			hideForOwn: true,
 		},
 		Achievements: {
 			linkByTeam: '/Club/Manager/?teamId=[teamid]&redir_to_achievements=true',
 			linkByUser: '/Club/Manager/?userId=[userid]&redir_to_achievements=true',
 		},
 		Coach: {
-			ownLink: '/Club/Training/?redir_to_coach=true',
 			linkByTeam: '/Club/Players/?teamId=[teamid]&redir_to_coach=true',
 			linkByUser: '/Club/Manager/?userId=[userid]&redir_to_coach=true',
 		},
@@ -196,6 +196,7 @@ Foxtrick.modules['TeamPopupLinks'] = {
 
 		var sUrl = doc.URL;
 		var ownTeamId = Foxtrick.util.id.getOwnTeamId();
+		var ownUserId = Foxtrick.Pages.All.getUserId(doc);
 		var curTeamId = Foxtrick.Pages.All.getTeamId(doc);
 		/* eslint-disable-next-line no-unused-vars */
 		var hasScroll = Foxtrick.util.layout.mainBodyHasScroll(doc);
@@ -354,6 +355,12 @@ Foxtrick.modules['TeamPopupLinks'] = {
 							if (isEnabledWithinContext(link, showMore)) {
 								let def = links[link];
 								let own = teamId == ownTeamId;
+
+								// popups opened from a manager link have no teamId
+								let self = own || userId && userId == ownUserId;
+								if (def.hideForOwn && self)
+									continue;
+
 								addItem(link, own, teamId, userId, userName, def.ownLink,
 								        def.linkByTeam, def.linkByNationalTeam, def.linkByUser, def.linkByUserName);
 							}
