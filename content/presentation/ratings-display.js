@@ -7,7 +7,7 @@
 
 Foxtrick.modules.RatingsDisplay = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.PRESENTATION,
-	PAGES: ['statsSeries', 'match'],
+	PAGES: ['statsSeries', 'statsCountry', 'match'],
 
 	RADIO_OPTIONS: ['DenominationsRange', 'HatStats', 'HTSums'],
 	NICE: 1, // after ratings modules: ratings, att-vs-def, htms-prediction
@@ -58,10 +58,10 @@ Foxtrick.modules.RatingsDisplay = {
 					let val = parseInt(valueTd.textContent, 10);
 
 					if (DISPLAY_DENOM) {
-						let float = Foxtrick.Math.hsToFloat(val, true).toFixed(2);
-						val = parseFloat(float);
+						valueTd.textContent = Foxtrick.Math.hsToFloat(val, true).toFixed(2);
+						return;
 					}
-					else if (DISPLAY_HS) {
+					if (DISPLAY_HS) {
 						if (i === 1 || averageTable && i >= rows.length - AVERAGE_ROWS.length) {
 							// midfield and averages
 							val *= SUBSECTOR_CT;
@@ -84,60 +84,81 @@ Foxtrick.modules.RatingsDisplay = {
 
 			let mainBody = doc.getElementById('mainBody');
 
+			const COLUMNS = 4; // total, def, mid, att
+
+			/**
+			 * Average of the available ratings, null if there are none
+			 *
+			 * @param  {number[]} values
+			 * @return {number}
+			 */
+			var getAverage = function(values) {
+				if (!values.length)
+					return null;
+
+				return values.reduce((sum, val) => sum + val, 0) / values.length;
+			};
+
+			/**
+			 * Like Foxtrick.Math.hsToFloat but keeps the fraction of an average
+			 *
+			 * @param  {number} avg
+			 * @return {number}
+			 */
+			var averageToDenom = function(avg) {
+				const SUBLEVELS = 4;
+				return avg ? (avg - 1) / SUBLEVELS + 1 : 0;
+			};
+
 			var addRatingsAvgs = function() {
 				let ratingsTable = mainBody.querySelector('table');
 				if (!ratingsTable)
 					return;
 
-				let averagesMax = [0, 0, 0, 0]; // total, def, mid, att
-				let averagesAvg = [0, 0, 0, 0]; // total, def, mid, att
+				/** @type {number[][]} */
+				let ratingsMax = Array.from({ length: COLUMNS }, () => []);
+				/** @type {number[][]} */
+				let ratingsAvg = Array.from({ length: COLUMNS }, () => []);
 
 				const MID_VS_ATT_DEF = 3;
 				const SECTION_COUNT = 3;
 				const ATT_DEF_FACTOR = SECTION_COUNT * MID_VS_ATT_DEF;
 				const MID_FACTOR = ATT_DEF_FACTOR / MID_VS_ATT_DEF;
 
-				let failure = false;
-				Foxtrick.forEach(function(row, _, rows) {
+				Foxtrick.forEach(function(row) {
 					Foxtrick.forEach(function(cell, j) {
 						Foxtrick.addClass(cell, 'ft-dummy');
 
-						let elMax = cell.querySelector('a');
-						let elAvg = cell.querySelectorAll('span')[1];
-						let valMax = elMax ? parseInt(elMax.textContent, 10) : 0;
-						let valAvg = elAvg ? parseInt(elAvg.textContent, 10) : 0;
+						// total weighs 9 (3 x def, 3 x mid, 3 x forward), individual cells 3
+						let factor = j === 0 ? ATT_DEF_FACTOR : MID_FACTOR;
 
-						averagesMax[j] += valMax / rows.length;
-						averagesAvg[j] += valAvg / rows.length;
-
-						if (!elMax || !elAvg) {
-							failure = true;
-							return;
-						}
-
-						if (DISPLAY_DENOM) {
-							elMax.textContent = Foxtrick.Math.hsToFloat(valMax, true).toFixed(2);
-							elAvg.textContent = Foxtrick.Math.hsToFloat(valAvg, true).toFixed(2);
-						}
-						else if (DISPLAY_HS) {
-							if (j === 0) {
-								// the total average cell,
-								// multiply by 9 (3 x def, 3x mid, 3x forward)
-								elMax.textContent = String(valMax * ATT_DEF_FACTOR);
-								elAvg.textContent = String(valAvg * ATT_DEF_FACTOR);
+						/**
+						 * @param {Element}  el
+						 * @param {number[]} ratings
+						 */
+						let convert = function(el, ratings) {
+							let val = el ? parseInt(el.textContent, 10) : NaN;
+							if (isNaN(val)) {
+								// no rating, does not count towards the average
+								return;
 							}
-							else {
-								// individual cells for def, mid, fw ...
-								// each entry has a weight of 3
-								// -> multiply by 3
-								elMax.textContent = String(valMax * MID_FACTOR);
-								elAvg.textContent = String(valAvg * MID_FACTOR);
-							}
-						}
-					}, Foxtrick.toArray(row.cells).slice(2)); // skip first two columns
+
+							ratings.push(val);
+
+							if (DISPLAY_DENOM)
+								el.textContent = Foxtrick.Math.hsToFloat(val, true).toFixed(2);
+							else if (DISPLAY_HS)
+								el.textContent = String(val * factor);
+						};
+
+						convert(cell.querySelector('a'), ratingsMax[j]);
+						convert(cell.querySelectorAll('span')[1], ratingsAvg[j]);
+					}, Foxtrick.toArray(row.cells).slice(2, 2 + COLUMNS)); // skip first two columns
 				}, Foxtrick.toArray(ratingsTable.rows).slice(1)); // skip header
 
-				if (failure) {
+				let averagesMax = ratingsMax.map(getAverage);
+				let averagesAvg = ratingsAvg.map(getAverage);
+				if (averagesMax.concat(averagesAvg).every(avg => avg === null)) {
 					Foxtrick.log('failed to parse ratings display avgs');
 					return;
 				}
@@ -147,10 +168,6 @@ Foxtrick.modules.RatingsDisplay = {
 				Foxtrick.makeFeaturedElement(tbody, module);
 				Foxtrick.addClass(tbody, 'strong');
 
-				let sep = tbody.insertRow(-1).insertCell(-1);
-				sep.textContent = '\u00a0';
-				sep.setAttribute('style', 'visibility:hidden;');
-
 				let row = tbody.insertRow(-1);
 				row.insertCell(-1).setAttribute('style', 'visibility:hidden;');
 				row.insertCell(-1).textContent = Foxtrick.L10n.getString('rating.average');
@@ -164,60 +181,66 @@ Foxtrick.modules.RatingsDisplay = {
 					let spanMax = cell.appendChild(doc.createElement('span'));
 					spanMax.className = 'maxStat';
 
-					let avgText, maxText;
-					if (DISPLAY_DENOM) {
-						avgText = Foxtrick.Math.hsToFloat(averagesAvg[cells], true).toFixed(2);
-						maxText = Foxtrick.Math.hsToFloat(averagesMax[cells], true).toFixed(2);
-					}
-					else if (DISPLAY_HS) {
-						// the total average cell, multiply by 9 (3 x def, 3x mid, 3x forward)
-						if (cells === 0) {
-							avgText = (averagesAvg[cells] * ATT_DEF_FACTOR).toFixed(1);
-							maxText = (averagesMax[cells] * ATT_DEF_FACTOR).toFixed(1);
-						}
-						else {
-							// individual cells for def, mid, fw ... each entry has a weight of 3
-							// -> multiply by 3
-							avgText = (averagesAvg[cells] * MID_FACTOR).toFixed(1);
-							maxText = (averagesMax[cells] * MID_FACTOR).toFixed(1);
-						}
-					}
-					else {
+					let factor = cells === 0 ? ATT_DEF_FACTOR : MID_FACTOR;
+
+					/**
+					 * @param  {number} avg
+					 * @return {string}
+					 */
+					let format = function(avg) {
+						if (avg === null)
+							return '-';
+
+						if (DISPLAY_DENOM)
+							return averageToDenom(avg).toFixed(2);
+
+						if (DISPLAY_HS)
+							return (avg * factor).toFixed(1);
+
 						// plain HT sums
-						avgText = averagesAvg[cells].toFixed(2);
-						maxText = averagesMax[cells].toFixed(2);
-					}
-					spanAvg.textContent = avgText;
-					spanMax.textContent = maxText;
+						return avg.toFixed(2);
+					};
+
+					spanAvg.textContent = format(averagesAvg[cells]);
+					spanMax.textContent = format(averagesMax[cells]);
 				}
 			};
 
 			var addStarAvgs = function() {
-				let averagesMax = [0, 0, 0, 0]; // total, def, mid, att
-				let averagesAvg = [0, 0, 0, 0]; // total, def, mid, att
+				/** @type {number[][]} */
+				let ratingsMax = Array.from({ length: COLUMNS }, () => []);
+				/** @type {number[][]} */
+				let ratingsAvg = Array.from({ length: COLUMNS }, () => []);
 				let starsTable = mainBody.querySelectorAll('table')[1];
 				if (!starsTable)
 					return;
 
-				Foxtrick.forEach(function(row, _, rows) {
+				Foxtrick.forEach(function(row) {
 					Foxtrick.forEach(function(cell, j) {
-						let elMax = cell.querySelector('a');
-						let elAvg = cell.querySelectorAll('span')[1];
-						let valMax = elMax ? parseFloat(elMax.textContent.replace(',', '.')) : 0;
-						let valAvg = elAvg ? parseFloat(elAvg.textContent.replace(',', '.')) : 0;
-						averagesMax[j] += valMax / rows.length;
-						averagesAvg[j] += valAvg / rows.length;
-					}, Foxtrick.toArray(row.cells).slice(2)); // skip first two columns
+						/**
+						 * @param {Element}  el
+						 * @param {number[]} ratings
+						 */
+						let collect = function(el, ratings) {
+							let val = el ? parseFloat(el.textContent.replace(',', '.')) : NaN;
+							if (!isNaN(val))
+								ratings.push(val);
+						};
+
+						collect(cell.querySelector('a'), ratingsMax[j]);
+						collect(cell.querySelectorAll('span')[1], ratingsAvg[j]);
+					}, Foxtrick.toArray(row.cells).slice(2, 2 + COLUMNS)); // skip first two columns
 				}, Foxtrick.toArray(starsTable.rows).slice(1)); // skip header
+
+				let averagesMax = ratingsMax.map(getAverage);
+				let averagesAvg = ratingsAvg.map(getAverage);
+				if (averagesMax.concat(averagesAvg).every(avg => avg === null))
+					return;
 
 				let tbody = starsTable.appendChild(doc.createElement('tbody'));
 				Foxtrick.makeFeaturedElement(tbody, module);
 				Foxtrick.addClass(tbody, 'strong');
 
-				let sep = tbody.insertRow(-1).insertCell(-1);
-				sep.textContent = '\u00a0';
-				sep.setAttribute('style', 'visibility:hidden;');
-
 				let row = tbody.insertRow(-1);
 				row.insertCell(-1).setAttribute('style', 'visibility:hidden;');
 				row.insertCell(-1).textContent = Foxtrick.L10n.getString('rating.average');
@@ -228,8 +251,8 @@ Foxtrick.modules.RatingsDisplay = {
 					spanAvg.className = 'avgStat hidden';
 					let spanMax = cell.appendChild(doc.createElement('span'));
 					spanMax.className = 'maxStat';
-					spanAvg.textContent = averagesAvg[cells].toFixed(2);
-					spanMax.textContent = averagesMax[cells].toFixed(2);
+					spanAvg.textContent = averagesAvg[cells]?.toFixed(2) ?? '-';
+					spanMax.textContent = averagesMax[cells]?.toFixed(2) ?? '-';
 				}
 			};
 
@@ -239,7 +262,7 @@ Foxtrick.modules.RatingsDisplay = {
 
 		if (Foxtrick.isPage(doc, 'match'))
 			doMatchReport();
-		else if (Foxtrick.isPage(doc, 'statsSeries'))
+		else if (Foxtrick.isPage(doc, ['statsSeries', 'statsCountry']))
 			doSeriesStats();
 	},
 };
