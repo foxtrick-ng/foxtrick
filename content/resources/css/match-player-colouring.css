@@ -29,6 +29,19 @@
 	color: white;
 }
 
+.ft-match-player-mine {
+	color: white;
+	border: 1px solid #4F739A;
+	background-color: #4F739A;
+}
+.live-scoreboard-teamname.live-scoreboard-teamname.ft-match-player-mine {
+	color: white !important; /* HTs 🥴 */
+}
+
+.ft-match-player-mine:hover {
+	color: white;
+}
+
 .ft-match-player-hl {
 	background-color: hsl(270, 40%, 40%);
 	color: white;
