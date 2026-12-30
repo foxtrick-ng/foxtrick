@@ -1,0 +1,5 @@
+/* price difference tooltip in player page transfers (HT wage hover info style) */
+.ft-transfer-diff {
+	border-bottom: 1px dashed black;
+	cursor: help;
+}
