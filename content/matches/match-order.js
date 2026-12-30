@@ -705,7 +705,8 @@ Foxtrick.modules['MatchOrderInterface'] = {
 						checkImages(doc, field, avatarsXml, getID, 3, rec);
 				});
 			};
-			getAvatars(avatarsParams);
+			if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'ShowFaces'))
+				getAvatars(avatarsParams);
 
 			// eslint-disable-next-line complexity
 			var waitForInterface = function() {
