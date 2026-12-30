@@ -150,6 +150,10 @@ Foxtrick.modules['HeaderToggle'] = {
 
 	/** @param {document} doc */
 	run: function(doc) {
+		// replaced by BoxExpander: with both enabled, some headers would get two arrows
+		if (Foxtrick.Prefs.isModuleEnabled('BoxExpander'))
+			return;
+
 		// add listener to all h2s in mainBody
 		let h2s = [...doc.querySelectorAll('#mainBody h2')];
 		for (let h2 of h2s.filter(h => !h.matches('.htbox-header') && !!h.closest('ng-app')))
