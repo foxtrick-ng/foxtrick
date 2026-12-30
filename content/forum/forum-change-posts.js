@@ -58,7 +58,7 @@ Foxtrick.modules['ForumChangePosts'] = {
 
 					copy_style = ev.target.getAttribute('copy_style');
 					if (copy_style == 'last')
-						Foxtrick.Prefs.getString('CopyPostingStyle');
+						copy_style = Foxtrick.Prefs.getString('CopyPostingStyle') || 'ht-ml';
 					else
 						Foxtrick.Prefs.setString('CopyPostingStyle', copy_style);
 				}
@@ -108,18 +108,28 @@ Foxtrick.modules['ForumChangePosts'] = {
 				var time = '';
 				// time unaltered
 				if (date.search(/\d+:\d+/) === 0) {
-					var cur_time = doc.getElementById('time').textContent;
+					var time_el = doc.getElementById('time');
+					var cur_time = time_el ? time_el.textContent : '';
 					var hi = cur_time.search(/\d+:\d+/);
 					time = date;
-					date = cur_time.substring(0, hi);
+					if (hi > 0) {
+						date = cur_time.substring(0, hi);
+					}
+					else {
+						// no HT clock on the page
+						var today = Foxtrick.util.time.getDate(doc);
+						date = Foxtrick.util.time.buildDate(today, { showTime: false }) + ' ';
+					}
 				}
-				// date hidden by forumalterheaderline
+				// time hidden by forumalterheaderline: date in a span, time in its title
 				else if (!/\d+:\d+/.test(date)) {
-					var span = header_right.getElementsByTagName('span')[0];
-					if (span)
-						time = span.title;
-					else
-						time = date;
+					var span = Foxtrick.nth(function(node) {
+						return node.nodeName === 'SPAN' && /\d+[:.]\d+/.test(node.title);
+					}, header_right.childNodes);
+					if (span) {
+						date = span.textContent.trim() + ' ';
+						time = span.title.trim();
+					}
 				}
 				var fulldate = date + time;
 
