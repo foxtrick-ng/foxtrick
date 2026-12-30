@@ -24,8 +24,15 @@ Foxtrick.modules['LinksCountry'] = {
 	},
 
 	links: function(doc) {
-		var flag = doc.getElementsByClassName('flag')[0];
-		var leagueId = Foxtrick.util.id.findLeagueId(flag.parentNode);
+		var leagueId = Number(Foxtrick.getUrlParam(doc.location.href, 'leagueId'));
+		if (!leagueId) {
+			// no ID in the address, use the country flag
+			let flag = doc.querySelector('#mainBody .flag');
+			leagueId = Foxtrick.util.id.findLeagueId(flag && flag.parentElement);
+		}
+
+		if (!leagueId)
+			return null;
 
 		// get English name
 		var englishName = Foxtrick.L10n.getCountryNameEnglish(leagueId);
