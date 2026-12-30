@@ -457,7 +457,6 @@ module.Ratings.GardierStats.enabled
 module.Ratings.HTitaVal.enabled
 module.Ratings.HatStats.enabled
 module.Ratings.HatStatsDetailed.enabled
-module.Ratings.HideAverages.enabled
 module.Ratings.LoddarStats.enabled
 module.Ratings.PeasoStats.enabled
 module.Ratings.VnukStats.enabled

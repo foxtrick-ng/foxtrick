@@ -103,7 +103,8 @@ Foxtrick.modules.MatchOrderNew = {
 			var tactics = module.TACTIC_NAMES[tacticType.value];
 
 			var tLevelSpan = doc.querySelector('.mo-field-rating-predicitons-tactic span');
-			var tacticLevel = Foxtrick.L10n.getLevelFromText(tLevelSpan.textContent.trim());
+			var tacticLevel = tLevelSpan ?
+				Foxtrick.L10n.getLevelFromText(tLevelSpan.textContent.trim()) : 0;
 
 			var ratingsTable = ensureTable();
 			var newTable = ratingsTable.cloneNode(false);
@@ -124,9 +125,10 @@ Foxtrick.modules.MatchOrderNew = {
 			secondTable.parentNode.replaceChild(newSecondTable, secondTable);
 		};
 
-		var addUpdateListener = (function() {
-			const LINEUP_Q = '.mo-field-view-lineup, .htbox-left[ng-class*="mo-field-view-lineup"]';
+		const LINEUP_Q = '.mo-field-view-lineup, .htbox-left[ng-class*="mo-field-view-lineup"]';
+		const HOLDER_Q = '.mo-field-rating-predicitons-holder';
 
+		var addUpdateListener = (function() {
 			var lineups = new WeakSet();
 			var holders = new WeakSet();
 
@@ -142,7 +144,7 @@ Foxtrick.modules.MatchOrderNew = {
 					return;
 				}
 
-				let predictionsHolder = doc.querySelector('.mo-field-rating-predicitons-holder');
+				let predictionsHolder = doc.querySelector(HOLDER_Q);
 				if (!predictionsHolder)
 					return;
 
@@ -159,15 +161,36 @@ Foxtrick.modules.MatchOrderNew = {
 		if (!ngContainer)
 			return;
 
+		// whether there is something for addUpdateListener to observe already
+		let isLineupLoaded = function() {
+			let lineupView = doc.querySelector(LINEUP_Q);
+			if (!lineupView)
+				return false;
+
+			return !Foxtrick.hasClass(lineupView, 'mo-field-view-lineup') ||
+				!!doc.querySelector(HOLDER_Q);
+		};
+
+		let wizards = new WeakSet();
 		let pageLoadListener = function(doc) {
 			let wizard = doc.querySelector('.ht-tabs-wizard');
 			if (!wizard)
 				return false;
 
-			Foxtrick.onClick(wizard, addUpdateListener);
+			if (!wizards.has(wizard)) {
+				wizards.add(wizard);
+
+				// delegated listener: onClick would turn all tabs into a single button
+				Foxtrick.listen(wizard, 'click', addUpdateListener);
+			}
+
 			addUpdateListener();
-			return true;
+			return isLineupLoaded();
 		};
+
+		// the app may be rendered already
+		if (pageLoadListener(doc))
+			return;
 
 		Foxtrick.onChange(ngContainer, pageLoadListener, { childList: true, subtree: true });
 	},
