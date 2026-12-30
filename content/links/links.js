@@ -21,7 +21,6 @@ Foxtrick.modules.Links = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.LINKS,
 	CORE_MODULE: true,
 	PAGES: ['all'],
-	OPTIONS: ['ReuseTab'],
 
 	CACHE_MSECS: Foxtrick.util.time.MSECS_IN_DAY,
 
@@ -137,6 +136,19 @@ Foxtrick.modules.Links = {
 				/** @type {LinkKey} */
 				for (let key in links) {
 					let link = links[key];
+
+					// a single invalid entry must not disable all other links
+					if (!link || typeof link !== 'object') {
+						Foxtrick.log('Skipping invalid link:', key);
+						continue;
+					}
+
+					if (typeof link.title !== 'string')
+						link.title = String(link.shorttitle || key);
+
+					if (link.img && typeof link.img !== 'string')
+						delete link.img;
+
 					if (link.img) {
 						if (link.img.startsWith('resources')) {
 							// add path to internal images
@@ -148,6 +160,11 @@ Foxtrick.modules.Links = {
 					/** @type {LinkType} */
 					for (let type in link) {
 						if (/link/.test(type)) {
+							if (!link[type] || typeof link[type].url !== 'string') {
+								Foxtrick.log('Skipping invalid link type:', key, type);
+								continue;
+							}
+
 							link[type].url = Foxtrick.util.sanitize.parseUrl(link[type].url);
 							if (typeof collection[type] === 'undefined')
 								collection[type] = {};
@@ -380,10 +397,9 @@ Foxtrick.modules.Links = {
 				let result = false;
 				for (let c of conds) {
 					let [type, ...rest] = c;
-					let filter = COMPARE[type];
 
 					// @ts-ignore recursive type fail
-					result = result || filter(...rest);
+					result = result || COMPARE[type](...rest);
 				}
 
 				return result;
@@ -405,10 +421,9 @@ Foxtrick.modules.Links = {
 				let result = true;
 				for (let c of conds) {
 					let [type, ...rest] = c;
-					let filter = COMPARE[type];
 
 					// @ts-ignore recursive type fail
-					result = result && filter(...rest);
+					result = result && COMPARE[type](...rest);
 				}
 
 				return result;
@@ -423,13 +438,32 @@ Foxtrick.modules.Links = {
 			},
 		};
 
+		/**
+		 * Test whether every [tag] in the URL template has a value
+		 *
+		 * @param  {string}  urlTmpl
+		 * @return {boolean}
+		 */
+		var hasAllTags = function(urlTmpl) {
+			let known = Object.keys(args).filter((arg) => {
+				let val = args[arg];
+				return val !== null && typeof val !== 'undefined' && !Number.isNaN(val);
+			}).map(arg => arg.toLowerCase());
+
+			let tags = urlTmpl.match(/\[\w+\]/g) || [];
+			return tags.every(tag => known.includes(tag.slice(1, -1).toLowerCase()));
+		};
+
 		/** @type {LinkDefinitionMap} */
 		let linkDefs = collection[type];
 		if (!linkDefs)
 			return [];
 
-		/** @type {{ anchor: HTMLAnchorElement, obj: LinkDefinitionProps }[]} */
-		let links = Object.entries(linkDefs).map(([linkKey, linkDef]) => {
+		/**
+		 * @param  {[string, any]} entry
+		 * @return {{ anchor: HTMLAnchorElement, obj: LinkDefinitionProps }}
+		 */
+		var makeLink = function([linkKey, linkDef]) {
 			/** @type {LinkDefinitionSubs} */
 			let subs = linkDef;
 			let sub = subs[type];
@@ -480,6 +514,9 @@ Foxtrick.modules.Links = {
 			if (!allowed)
 				return void 0;
 
+			if (!hasAllTags(urlTmpl))
+				return void 0;
+
 			let url = Foxtrick.util.links.makeUrl(urlTmpl, args);
 			if (!url)
 				return void 0;
@@ -488,7 +525,16 @@ Foxtrick.modules.Links = {
 				anchor: makeAnchorElement(props, url, linkKey),
 				obj: props,
 			};
+		};
 
+		let links = Object.entries(linkDefs).map((entry) => {
+			try {
+				return makeLink(entry);
+			}
+			catch (e) {
+				Foxtrick.log('Failed to create link:', entry[0], e);
+				return void 0;
+			}
 		}).filter(Boolean);
 
 		links.sort((a, b) => {

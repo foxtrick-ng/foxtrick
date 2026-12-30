@@ -720,6 +720,10 @@ Foxtrick.util.load.filePickerForDataUrl = function(doc, callback) {
 		// eslint-disable-next-line no-invalid-this
 		var win = this.ownerDocument.defaultView, file = this.files[0];
 
+		// file selection cancelled
+		if (!file)
+			return;
+
 		/** @type {FileReader} */
 		var reader;
 
