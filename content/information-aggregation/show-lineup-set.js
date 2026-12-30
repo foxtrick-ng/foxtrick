@@ -85,16 +85,21 @@ Foxtrick.modules.ShowLineupSet = {
 		}
 
 		// check ownerless teams
-		// get bots/ownerless
-		let botLinks = leagueTable.querySelectorAll('a.shy');
+		// get bots/ownerless: there may be more than one standings table
+		let botLinks = doc.querySelectorAll('#mainBody table a.shy');
 		var bots = Foxtrick.map(n => n.textContent, botLinks);
 
 		/**
 		 * @param  {HTMLAnchorElement}          matchLink
-		 * @return {[HTMLElement, HTMLElement]}           wrapped team names
+		 * @return {?[HTMLElement, HTMLElement]}          wrapped team names
 		 */
 		var splitMatchLink = function(matchLink) {
 			var teams = matchLink.textContent.split('\u00a0-\u00a0');
+			if (teams.length != 2)
+				teams = matchLink.textContent.split(/\s-\s/);
+			if (teams.length != 2)
+				return null; // cannot tell the teams apart
+
 			var teamNode0 = doc.createElement('span');
 			teamNode0.textContent = teams[0];
 			var teamNode1 = doc.createElement('span');
@@ -104,7 +109,13 @@ Foxtrick.modules.ShowLineupSet = {
 			matchLink.appendChild(teamNode0);
 			matchLink.appendChild(doc.createTextNode('\u00a0-\u00a0'));
 			matchLink.appendChild(teamNode1);
-			Foxtrick.makeFeaturedElement(matchLink, module);
+
+			// don't feature the link itself: that would change its title,
+			// which is needed in markTeams and may be processed again in change()
+			for (let teamNode of [teamNode0, teamNode1]) {
+				teamNode.title = matchLink.title;
+				Foxtrick.makeFeaturedElement(teamNode, module);
+			}
 
 			return [teamNode0, teamNode1];
 		};
@@ -152,6 +163,9 @@ Foxtrick.modules.ShowLineupSet = {
 
 				let link = row.querySelector('a');
 				let teams = splitMatchLink(link);
+				if (!teams)
+					continue;
+
 				let [home, away] = teams;
 
 				if (Foxtrick.Prefs.isModuleOptionEnabled(module, 'Ownerless'))
@@ -217,7 +231,9 @@ Foxtrick.modules.ShowLineupSet = {
 					if (!ownTeamRe.test(link.href))
 						continue;
 
-					Foxtrick.makeFeaturedElement(row, module);
+					// change() may process the same row again
+					if (!row.title.startsWith(`${module.MODULE_NAME} (`))
+						Foxtrick.makeFeaturedElement(row, module);
 
 					for (let cell of Foxtrick.toArray(row.cells))
 						Foxtrick.addClass(cell, 'bold');
