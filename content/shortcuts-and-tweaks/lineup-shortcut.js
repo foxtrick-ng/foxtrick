@@ -72,7 +72,7 @@ Foxtrick.modules['LineupShortcut'] = {
 
 		var isLegacy = Foxtrick.Pages.All.isLegacy(doc);
 
-		/** @type {{row: HTMLTableRowElement, matchId: number, fullNames: string[]}[]} */
+		/** @type {{row: HTMLTableRowElement, matchId: number, sourceSystem: string, fullNames: string[]}[]} */
 		var otherTeamRows = [];
 
 		var hasTransfer = false;
@@ -84,6 +84,7 @@ Foxtrick.modules['LineupShortcut'] = {
 
 			var teamId = Foxtrick.util.id.getTeamIdFromUrl(link.href);
 			var matchId = Foxtrick.util.id.getMatchIdFromUrl(link.href);
+			var sourceSystem = Foxtrick.getUrlParam(link.href, 'SourceSystem') || 'Hattrick';
 			link.href += '&HighlightPlayerID=' + playerId;
 
 			// FIXME: this is bound to break
@@ -116,12 +117,19 @@ Foxtrick.modules['LineupShortcut'] = {
 
 			var hasMatch = false;
 
+			// HT keeps the team name from the day of the match,
+			// so a renamed national team is recognized by its opponent
+			var oldNtType = null;
+			if (leagueId && sourceSystem.toLowerCase() === 'htointegrated')
+				oldNtType = this._Get_NT_Type(fullNames);
+
 			var opts;
 			if (Foxtrick.has(fullNames, teamName)) {
 				if (!hasTransfer) {
 					opts = {
 						type: 'normal',
 						matchId: matchId,
+						sourceSystem: sourceSystem,
 						playerId: playerId,
 						teamId: teamId,
 					};
@@ -149,18 +157,48 @@ Foxtrick.modules['LineupShortcut'] = {
 				this._Add_Lineup_Link(doc, row, opts);
 				hasMatch = true;
 			}
+			else if (oldNtType) {
+				opts = {
+					type: oldNtType,
+					matchId: matchId,
+					playerId: playerId,
+					teamId: oldNtType === 'NT' ? ntId : u21Id,
+				};
+				this._Add_Lineup_Link(doc, row, opts);
+				hasMatch = true;
+			}
 			if (!hasMatch) {
 				hasTransfer = true;
 
 				// legacy (classic) view only: matches of other teams
 				// are linked once their team ids are resolved
 				if (isLegacy)
-					otherTeamRows.push({ row, matchId, fullNames });
+					otherTeamRows.push({ row, matchId, sourceSystem, fullNames });
 			}
 		}
 
 		if (otherTeamRows.length)
 			this._Add_Other_Team_Links(doc, otherTeamRows, playerId, teamName);
+	},
+
+	/**
+	 * Get the national team type of a match from its team names.
+	 *
+	 * @param  {string[]} fullNames
+	 * @return {string}             NT|U21 or null if neither team is a known national team
+	 */
+	_Get_NT_Type: function(fullNames) {
+		const U21_PREFIX = 'U21 ';
+		let teams = Foxtrick.XMLData.nationalTeamsJSON.HattrickData.NationalTeams;
+		let ntNames = Foxtrick.map(team => team.NationalTeamName, teams);
+
+		for (let name of fullNames) {
+			if (Foxtrick.has(ntNames, name))
+				return 'NT';
+			if (name.startsWith(U21_PREFIX) && Foxtrick.has(ntNames, name.slice(U21_PREFIX.length)))
+				return 'U21';
+		}
+		return null;
 	},
 
 	/**
@@ -170,7 +208,7 @@ Foxtrick.modules['LineupShortcut'] = {
 	 * If a team cannot be resolved unambiguously, the link is added without TeamId.
 	 *
 	 * @param {document} doc
-	 * @param {{row: HTMLTableRowElement, matchId: number, fullNames: string[]}[]} rows
+	 * @param {{row: HTMLTableRowElement, matchId: number, sourceSystem: string, fullNames: string[]}[]} rows
 	 * @param {number} playerId
 	 * @param {string} teamName current team name
 	 */
@@ -204,11 +242,11 @@ Foxtrick.modules['LineupShortcut'] = {
 				}
 			}
 
-			for (const { row, matchId, fullNames } of rows) {
+			for (const { row, matchId, sourceSystem, fullNames } of rows) {
 				const candidates = fullNames.filter(name => name !== teamName && teams.has(name));
 
-				/** @type {{type: string, matchId: number, playerId: number, teamId?: number}} */
-				const opts = { type: 'normal', matchId, playerId };
+				/** @type {{type: string, matchId: number, sourceSystem: string, playerId: number, teamId?: number}} */
+				const opts = { type: 'normal', matchId, sourceSystem, playerId };
 				if (candidates.length === 1) {
 					const teamId = teams.get(candidates[0]);
 					if (teamId)
@@ -257,10 +295,12 @@ Foxtrick.modules['LineupShortcut'] = {
 	/**
 	 * {type: NT|U21|Youth|normal, matchId, teamId, playerId, youthTeamId: number}
 	 * teamId is optional: when undefined, TeamId is omitted from the link
+	 * sourceSystem is optional: only used for type normal, defaults to Hattrick
 	 * @param {document}            doc
 	 * @param {HTMLTableRowElement} row
 	 * @param {object}              opts {type: NT|U21|Youth|normal,
-	 *                                    matchId, teamId?, playerId, youthTeamId: number}
+	 *                                    matchId, teamId?, playerId, youthTeamId: number,
+	 *                                    sourceSystem?: string}
 	 */
 	_Add_Lineup_Link: function(doc, row, opts) {
 		//the link is: /Club/Matches/MatchLineup.aspx?MatchID=<opts.matchId>&TeamID=<opts.teamId>
@@ -282,7 +322,7 @@ Foxtrick.modules['LineupShortcut'] = {
 			    link.href = url + '&SourceSystem=HTOIntegrated#tab2';
 			    break;
 		    default:
-			    link.href = url + '&SourceSystem=Hattrick#tab2';
+			    link.href = url + '&SourceSystem=' + (opts.sourceSystem || 'Hattrick') + '#tab2';
 			    break;
 		}
 		var src = '';
