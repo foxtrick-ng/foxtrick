@@ -888,7 +888,7 @@ Foxtrick.Pages.Match.makeAvatar = function(shirtDiv, avatarXml, scale) {
 			continue;
 
 		if (Foxtrick.Prefs.isModuleOptionEnabled('OriginalFace', 'ColouredYouth'))
-			src = src.replace(/y_/, '');
+			src = src.replace(/\/y_/, '/');
 
 		// use protocol agnostic URLs
 		src = src.replace(/^https?:/, '');
