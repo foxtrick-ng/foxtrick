@@ -19,7 +19,7 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 		if (Foxtrick.Pages.Player.wasFired(doc))
 			return;
 
-		this.playerJoined(doc);
+		this.playerJoined(doc).catch(Foxtrick.catch(module));
 
 		// experiment: add language
 		if (!Foxtrick.Prefs.isModuleOptionEnabled('ExtendedPlayerDetails', 'Language'))
@@ -27,6 +27,9 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 
 		let id = Foxtrick.Pages.Player.getId(doc);
 		let targetNode = doc.querySelector('#mainBody .byline');
+		if (!targetNode)
+			return;
+
 		Foxtrick.Pages.Player.getPlayer(doc, id, (player) => {
 			if (!player || !player.playerLanguage)
 				return;
@@ -66,6 +69,9 @@ Foxtrick.modules['ExtendedPlayerDetails'] = {
 		}
 
 		var joinedEl = table.querySelector('.shy');
+		if (!joinedEl)
+			return;
+
 		let dateObj = Foxtrick.util.time.getDateFromText(joinedEl.textContent);
 		if (!dateObj) {
 			Foxtrick.log('Could no parse .shy time');
@@ -205,13 +211,15 @@ Foxtrick.modules['ExtendedPlayerDetailsWage'] = {
 			/** @type {HTMLSpanElement} */
 			let wageSpan;
 			if ((wageSpan = wageCell.querySelector('span[title]'))) {
-				let amount = wageCell.firstChild.textContent;
-				if (wageSpan.title.match(/\[.+\]/)) // ht localisation bug?
-					wageString = wageSpan.title.replace(/\[.+\]/, currencyStr);
-				else
-					wageString = wageSpan.title.replace(/[\d\s]+/, amount);
+				// 3+ digits: skip the bonus percentage, currency is optional
+				let amountRe = new RegExp(`\\d(?:[\\s.,]?\\d){2,}(?:\\s*${symbolReStr})?`);
+				if (/\[.+\]/.test(wageSpan.title)) // ht localisation bug?
+					amountRe = /\[.+\]/;
+
+				wageString = wageSpan.title.replace(amountRe, () => currencyStr);
 			}
 
+			// wageFull is undefined if there is no amount in the tooltip
 			var [wagePre, wageFull] = wageString.split(currencyRe);
 
 			if (wageWOBonus || seasonWage)
@@ -232,8 +240,10 @@ Foxtrick.modules['ExtendedPlayerDetailsWage'] = {
 					});
 				}
 
-				if (wagePre.trim() !== '')
-					wageCell.textContent = `${wagePre}${NBSP}${currencyStr} `;
+				if (wageFull === undefined)
+					wageCell.appendChild(doc.createTextNode(' ')); // keep HT text
+				else if (wagePre.trim() !== '')
+					wageCell.textContent = `${wagePre.trimEnd()}${NBSP}${currencyStr} `;
 				else
 					wageCell.textContent = `${currencyStr} `;
 
@@ -245,26 +255,27 @@ Foxtrick.modules['ExtendedPlayerDetailsWage'] = {
 				Foxtrick.makeFeaturedElement(baseSpan, module);
 
 				wageCell.appendChild(baseSpan);
-				wageCell.appendChild(doc.createTextNode(wageFull));
+				if (wageFull)
+					wageCell.appendChild(doc.createTextNode(wageFull));
 			}
 
 			if (seasonWage) {
-				let wageSeason = total * 16;
+				let wageSeason = total * Foxtrick.util.time.WEEKS_IN_SEASON;
 				let wageSeasonStr = Foxtrick.formatNumber(wageSeason, NBSP);
 				let perseason = Foxtrick.L10n.getString('ExtendedPlayerDetails.perseason');
 
 				let spanSeason = doc.createElement('span');
 				spanSeason.id = 'ft_seasonwage';
-				spanSeason.textContent = wageSeasonStr + ' ' + symbol + perseason;
+				spanSeason.textContent = wageSeasonStr + NBSP + symbol + perseason;
 				Foxtrick.makeFeaturedElement(spanSeason, module);
 
 				wageCell.appendChild(doc.createElement('br'));
 				wageCell.appendChild(spanSeason);
 			}
 
-		}).catch(function(reason) {
+		}, function(reason) {
 			Foxtrick.log('WARNING: currency.detect aborted:', reason);
-		});
+		}).catch(Foxtrick.catch(module));
 
 	},
 };
