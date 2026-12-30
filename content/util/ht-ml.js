@@ -801,8 +801,9 @@ Foxtrick.util.htMl._getMarkupRec = function(arg, def, opts) {
 		// svg description, useless in HT
 		return '';
 	}
-	else if (el && nodeName === 'blockquote' && el.className === 'spoiler') {
-		// skip spoiler teasers
+	else if (el && nodeName === 'blockquote' && !el.id.startsWith('spoilhid_') &&
+	         (el.className === 'spoiler' || el.id.startsWith('spoilshow_'))) {
+		// skip spoiler teasers, but not the content of open spoilers
 		return '';
 	}
 

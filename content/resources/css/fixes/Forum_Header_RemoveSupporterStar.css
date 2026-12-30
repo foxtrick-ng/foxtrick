@@ -1,4 +1,4 @@
-#aspnetForm[action*="Read.aspx"] .cfHeader img[src^="/Img/Icons/supporter_"],
-#aspnetForm[action*="Read.aspx"] .cfHeader img[src^="/Img/icons/supporter_"] {
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) .cfHeader img[src^="/Img/Icons/supporter_"],
+#aspnetForm:is([action*="Read.aspx"], [action*="Write.aspx"]) .cfHeader img[src^="/Img/icons/supporter_"] {
 	display:none;
 }

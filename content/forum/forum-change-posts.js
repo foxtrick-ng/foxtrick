@@ -8,7 +8,7 @@
 
 Foxtrick.modules['ForumChangePosts'] = {
 	CORE_MODULE: true,
-	PAGES: ['forumViewThread'],
+	PAGES: ['forumViewThread', 'forumWritePost'],
 	CSS: Foxtrick.InternalPath + 'resources/css/forum-change-post.css',
 
 	/* eslint-disable complexity */
@@ -58,7 +58,7 @@ Foxtrick.modules['ForumChangePosts'] = {
 
 					copy_style = ev.target.getAttribute('copy_style');
 					if (copy_style == 'last')
-						Foxtrick.Prefs.getString('CopyPostingStyle');
+						copy_style = Foxtrick.Prefs.getString('CopyPostingStyle') || 'ht-ml';
 					else
 						Foxtrick.Prefs.setString('CopyPostingStyle', copy_style);
 				}
@@ -108,18 +108,28 @@ Foxtrick.modules['ForumChangePosts'] = {
 				var time = '';
 				// time unaltered
 				if (date.search(/\d+:\d+/) === 0) {
-					var cur_time = doc.getElementById('time').textContent;
+					var time_el = doc.getElementById('time');
+					var cur_time = time_el ? time_el.textContent : '';
 					var hi = cur_time.search(/\d+:\d+/);
 					time = date;
-					date = cur_time.substring(0, hi);
+					if (hi > 0) {
+						date = cur_time.substring(0, hi);
+					}
+					else {
+						// no HT clock on the page
+						var today = Foxtrick.util.time.getDate(doc);
+						date = Foxtrick.util.time.buildDate(today, { showTime: false }) + ' ';
+					}
 				}
-				// date hidden by forumalterheaderline
+				// time hidden by forumalterheaderline: date in a span, time in its title
 				else if (!/\d+:\d+/.test(date)) {
-					var span = header_right.getElementsByTagName('span')[0];
-					if (span)
-						time = span.title;
-					else
-						time = date;
+					var span = Foxtrick.nth(function(node) {
+						return node.nodeName === 'SPAN' && /\d+[:.]\d+/.test(node.title);
+					}, header_right.childNodes);
+					if (span) {
+						date = span.textContent.trim() + ' ';
+						time = span.title.trim();
+					}
 				}
 				var fulldate = date + time;
 
@@ -369,13 +379,16 @@ Foxtrick.modules['ForumChangePosts'] = {
 						spoiler_hidden.id = 'spoilhid_quoteNum' + numSpoilerQuotes;
 						spoiler_hidden.className = 'spoiler hidden';
 						spoiler_hidden.appendChild(Foxtrick.cloneElement(node, true));
-						node.parentNode.insertBefore(spoiler_show, node.nestSibling);
+						node.parentNode.insertBefore(spoiler_show, node);
 						node.parentNode.removeChild(node);
 						spoilers.push([spoiler_show, spoiler_hidden]);
 
 					}
 					else {
-						var quoteNodes = node.getElementsByClassName('quote');
+						// static list of direct child quotes only: hiding removes them from the page
+						var quoteNodes = Foxtrick.filter(function(quote) {
+							return quote.parentNode.closest('.quote, .message') === node;
+						}, node.getElementsByClassName('quote'));
 						for (var j = 0; j < quoteNodes.length; ++j)
 							getQuotes(quoteNodes[j], level + 1, spoilers);
 					}
@@ -417,6 +430,9 @@ Foxtrick.modules['ForumChangePosts'] = {
 			// +++++++++++ gather info and nodes +++++++++++++++++++++++++
 			var header_left = header.getElementsByClassName('float_left')[0];
 			var header_right = header.getElementsByClassName('float_right')[0];
+			if (!header_left || !header_right)
+				continue;
+
 			var header_right_inner = header_right.getElementsByTagName('div')[0] || header_right;
 
 			// get post_links, poster_links, poster_id from header
@@ -447,7 +463,8 @@ Foxtrick.modules['ForumChangePosts'] = {
 			}
 
 			var k = 0, header_left_link;
-			var bDetailedHeader = !/showMInd/.test(header_left_links[0].href);
+			var bDetailedHeader = header_left_links.length > 0 &&
+				!/showMInd/.test(header_left_links[0].href);
 			while (header_left_link = header_left_links[k++]) {
 				if (!poster_link1) {
 					if (header_left_link.href.search(/showMInd|Forum\/Read\.aspx/) != -1)
@@ -526,8 +543,10 @@ Foxtrick.modules['ForumChangePosts'] = {
 						teamName = userInfoLink.textContent;
 
 						// set some info used for teampopup
-						poster_link1.setAttribute('teamid', teamId);
-						poster_link1.setAttribute('teamname', teamName);
+						if (poster_link1) {
+							poster_link1.setAttribute('teamid', teamId);
+							poster_link1.setAttribute('teamname', teamName);
+						}
 					}
 					if (userInfoLink.href.search(/LeagueID=/i) != -1) {
 						countryLink = userInfoLink;
@@ -543,7 +562,7 @@ Foxtrick.modules['ForumChangePosts'] = {
 			// +++++++++++++ modules +++++++++++++++++++++++++++++++++++
 
 			// copy post id ---------------------------------------------
-			if (do_copy_post_id) {
+			if (do_copy_post_id && post_link1) {
 				addCopyPostId(post_link1);
 			}  // end copy post id
 
@@ -561,10 +580,10 @@ Foxtrick.modules['ForumChangePosts'] = {
 				}
 				header_right_inner.appendChild(copy_div);
 
-				if (isArchive) {
+				var footer_left = footer && footer.getElementsByTagName('div')[0];
+				if (isArchive && footer_left) {
 					var copy_link = Foxtrick.cloneElement(copy_posting_link_archive, true);
 					Foxtrick.onClick(copy_link, copy_posting_to_clipboard);
-					var footer_left = footer.getElementsByTagName('div')[0];
 					footer_left.insertBefore(copy_link, footer_left.firstChild);
 				}
 			}  // end copy posting
@@ -588,13 +607,13 @@ Foxtrick.modules['ForumChangePosts'] = {
 
 			// redir to team ------------------------------------------
 			if (do_redir_to_team) {
-				poster_link1.href += '&redir_to_team=true';
+				if (poster_link1) poster_link1.href += '&redir_to_team=true';
 				if (poster_link2) poster_link2.href += '&redir_to_team=true';
 			}
 
 			// move links -----------------------------------------
-			if (do_move_links && countryLink && seriesLinkUserInfo) {
-				var placenode = supporter_link1 || poster_link1;
+			var placenode = supporter_link1 || poster_link1;
+			if (do_move_links && countryLink && seriesLinkUserInfo && placenode) {
 				// find the ancestor that is a direct child of header_left
 				while (!Foxtrick.hasClass(placenode.parentNode, 'float_left'))
 					placenode = placenode.parentNode;
@@ -609,12 +628,18 @@ Foxtrick.modules['ForumChangePosts'] = {
 
 			}
 
+			// full names, needed after truncating
+			let posterName1 = poster_link1 ? poster_link1.textContent : null;
+			let posterName2 = poster_link2 ? poster_link2.textContent : null;
+
 			// single header line ---------------------------------------
 			if (do_truncate_nicks) {
-				var userName1 = poster_link1.textContent;
-				if (userName1.length > trunclength) {
-					poster_link1.setAttribute('title', userName1);
-					poster_link1.textContent = userName1.substr(0, trunclength - 2) + '..';
+				if (poster_link1) {
+					var userName1 = poster_link1.textContent;
+					if (userName1.length > trunclength) {
+						poster_link1.setAttribute('title', userName1);
+						poster_link1.textContent = userName1.substr(0, trunclength - 2) + '..';
+					}
 				}
 				if (poster_link2) {
 					var userName2 = poster_link2.textContent;
@@ -652,23 +677,18 @@ Foxtrick.modules['ForumChangePosts'] = {
 				}
 			}
 
-			if (do_short_postid && bDetailedHeader) {
+			if (do_short_postid && bDetailedHeader && post_link1) {
 				var PostID_message = post_link1.title.replace(/\d+\./, '');
 				if (!do_copy_post_id && !post_link1.id) {
-					var PostID_thread = post_link1.title.replace(/\.\d+/g, '');
-					post_link1.removeAttribute('href');
-					Foxtrick.addClass(post_link1, 'ft-link');
-					Foxtrick.onClick(post_link1, function(ev) {
-						var PostID_message = ev.target.id.replace(/\d+-/, '');
-						var PostID_thread = ev.target.id.replace(/-\d+/, '');
-						if (ev.target.textContent.indexOf(PostID_thread + '.' +
-						    PostID_message) == -1)
+					// first click shows the full ID, the next one opens the post
+					let postLink = post_link1;
+					let fullId = post_link1.title;
+					Foxtrick.onClick(postLink, function(ev) {
+						if (postLink.textContent !== fullId) {
 							ev.preventDefault();
-						ev.target.textContent = PostID_thread + '.' + PostID_message;
-						ev.target.href = '/Forum/Read.aspx?t=' + PostID_thread + '&n=' +
-							PostID_message;
+							postLink.textContent = fullId;
+						}
 					});
-					post_link1.setAttribute('id', PostID_thread + ' - ' + PostID_message);
 				}
 				post_link1.textContent = String(PostID_message);
 
@@ -691,10 +711,10 @@ Foxtrick.modules['ForumChangePosts'] = {
 
 			if (do_HighlightThreadOpener && TName_lng) {
 				try {
-					if (poster_link1.textContent == TName_lng) {
+					if (post_link1 && posterName1 == TName_lng) {
 						post_link1.setAttribute('class', 'ft_slH_PID_left');
 					}
-					else if (poster_link2 && poster_link2.textContent == TName_lng) {
+					else if (post_link2 && posterName2 == TName_lng) {
 						post_link2.setAttribute('class', 'ft_slH_PID_right');
 					}
 				}

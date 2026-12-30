@@ -70,7 +70,7 @@ Foxtrick.modules['FormatPostingText'] = {
 
 Foxtrick.modules['CopyPostID'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.FORUM,
-	PAGES: ['forumViewThread']
+	PAGES: ['forumViewThread', 'forumWritePost'],
 };
 
 
@@ -82,7 +82,7 @@ Foxtrick.modules['CopyPostID'] = {
 
 Foxtrick.modules['CopyPosting'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.FORUM,
-	PAGES: ['forumViewThread'],
+	PAGES: ['forumViewThread', 'forumWritePost'],
 };
 
 
@@ -94,7 +94,7 @@ Foxtrick.modules['CopyPosting'] = {
 
 Foxtrick.modules['ForumAlterHeaderLine'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.FORUM,
-	PAGES: ['forumViewThread'],
+	PAGES: ['forumViewThread', 'forumWritePost'],
 	OPTIONS: [
 		'SingleHeaderLine',
 		'CheckDesign',
@@ -147,7 +147,7 @@ Foxtrick.modules['ForumAlterHeaderLine'] = {
 
 Foxtrick.modules['ForumRedirManagerToTeam'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.FORUM,
-	PAGES: ['forumViewThread'],
+	PAGES: ['forumViewThread', 'forumWritePost'],
 };
 
 
@@ -159,7 +159,7 @@ Foxtrick.modules['ForumRedirManagerToTeam'] = {
 
 Foxtrick.modules['MoveLinks'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.FORUM,
-	PAGES: ['forumViewThread'],
+	PAGES: ['forumViewThread', 'forumWritePost'],
 };
 
 
@@ -171,5 +171,5 @@ Foxtrick.modules['MoveLinks'] = {
 
 Foxtrick.modules['AddDefaultFaceCard'] = {
 	MODULE_CATEGORY: Foxtrick.moduleCategories.FORUM,
-	PAGES: ['forumViewThread'],
+	PAGES: ['forumViewThread', 'forumWritePost'],
 };
