@@ -238,7 +238,7 @@ Foxtrick.modules.SkillColoring = {
 			let capped = Math.min(level, MAX_SKILL); // capped at 20
 			skill = def[capped];
 
-			if (capped < level) {
+			if (skill && capped < level) {
 				// if (el.href) {
 				// 	let re = new RegExp(`=${level}(?!\\d)`, 'g');
 				// 	el.href = el.href.replace(re, `=${capped}`);
@@ -250,6 +250,10 @@ Foxtrick.modules.SkillColoring = {
 		else if (def) {
 			// some HT skills follow weird patterns
 			skill = def[level];
+			if (!skill) {
+				// unknown level, the number would be wrong as well
+				return;
+			}
 			level = def.indexOf(level);
 		}
 		else {
@@ -257,6 +261,10 @@ Foxtrick.modules.SkillColoring = {
 			return;
 		}
 
+		if (!skill) {
+			// no English name for this level, add the number only
+			skillTranslated = false;
+		}
 
 		if (skillTranslated && skillTranslatedTitle) {
 			// add to title instead
@@ -322,7 +330,11 @@ Foxtrick.modules.SkillColoring = {
 		const nonSkillColor = Foxtrick.Prefs.isModuleOptionEnabled(module, 'non_skill_color');
 		const noColors = Foxtrick.Prefs.isModuleOptionEnabled(module, 'no_colors');
 		const skillNumber = Foxtrick.Prefs.isModuleOptionEnabled(module, 'skill_number');
-		const skillTranslated = Foxtrick.Prefs.isModuleOptionEnabled(module, 'skill_translated');
+
+		// translation is redundant when HT itself is in English
+		const isEnglish = /^en\b/.test(Foxtrick.Prefs.getString('htLanguage') || '');
+		const skillTranslated = !isEnglish &&
+			Foxtrick.Prefs.isModuleOptionEnabled(module, 'skill_translated');
 		const skillTranslatedTitle =
 			Foxtrick.Prefs.isModuleOptionEnabled(module, 'skill_translated_title');
 
@@ -364,13 +376,34 @@ Foxtrick.modules.SkillColoring = {
 			};
 
 			/**
+			 * @param  {string}  text
+			 * @param  {boolean} skillTranslated
+			 * @return {Node}                    plain text if the level is unknown
+			 */
+			var createLevel = function(text, skillTranslated) {
+				let level = Foxtrick.L10n.getLevelFromText(text);
+				if (!Number.isFinite(level))
+					return doc.createTextNode(text);
+
+				return createLink('skill', level, text, skillTranslated);
+			};
+
+			/**
 			 * @param {[HTMLSpanElement, string][]} specials
 			 */
 			var toggleSpecials = function(specials) {
 				for (let [span, type] of specials) {
+					if (!span || span.querySelector('a'))
+						continue;
+
 					let skill = span.textContent;
-					span.textContent = '';
 					let level = Foxtrick.L10n.getLevelFromText(skill);
+					if (!Number.isFinite(level)) {
+						// unknown level, keep HT text
+						continue;
+					}
+
+					span.textContent = '';
 
 					// adding a link to apply styling, using 'global' skillTranslated
 					let newLink = createLink(type, level, skill, skillTranslated);
@@ -379,22 +412,19 @@ Foxtrick.modules.SkillColoring = {
 			};
 
 			let details = doc.getElementById('details');
-			if (!details)
+			if (!details || details.querySelector('.ft-skill')) {
+				// no details or we've been here before
 				return;
+			}
 
 			// let's hope LAs don't mess with order of things here
 			let span = details.querySelector('.experienceAndLeadership');
-			let isYouth = !span.textContent;
+			let isYouth = !span?.textContent;
 			if (!isYouth) {
 				let XPandLS = span.querySelectorAll('span');
 				let [XPspan, LSspan] = XPandLS;
 
-				if (XPspan.querySelector('a')) {
-					// we've been here before
-					return;
-				}
-
-				let STandFO = details.querySelector('.staminaAndForm').querySelectorAll('span');
+				let STandFO = details.querySelectorAll('.staminaAndForm span');
 				let [STspan, FOspan] = STandFO;
 
 				/** @type {HTMLSpanElement} */
@@ -417,11 +447,6 @@ Foxtrick.modules.SkillColoring = {
 				}
 
 				if (isYouth) {
-					if (td.querySelector('.ft-skill')) {
-						// we've been here before
-						break;
-					}
-
 					let percentImage = td.querySelector('img');
 					let translated = skillTranslated ? !percentImage : false;
 					let parent = percentImage ? td.firstChild : td;
@@ -439,9 +464,7 @@ Foxtrick.modules.SkillColoring = {
 						let [curr, cap] = skills;
 
 						if (curr) {
-							let level = Foxtrick.L10n.getLevelFromText(curr);
-							let newLink = createLink('skill', level, curr, translated);
-							parent.insertBefore(newLink, child);
+							parent.insertBefore(createLevel(curr, translated), child);
 							++j;
 						}
 
@@ -451,9 +474,7 @@ Foxtrick.modules.SkillColoring = {
 						}
 
 						if (cap) {
-							let level = Foxtrick.L10n.getLevelFromText(cap);
-							let newLink = createLink('skill', level, cap, translated);
-							parent.insertBefore(newLink, child);
+							parent.insertBefore(createLevel(cap, translated), child);
 							++j;
 						}
 						parent.removeChild(child);
@@ -467,6 +488,11 @@ Foxtrick.modules.SkillColoring = {
 					let level = percentImage ?
 						parseInt(String(percentImage.title.match(/\d+/)), 10) :
 						Foxtrick.L10n.getLevelFromText(skill);
+
+					if (!Number.isFinite(level)) {
+						// unknown level, keep HT content
+						continue;
+					}
 
 					if (td.lastChild)
 						td.removeChild(td.lastChild);
@@ -491,7 +517,8 @@ Foxtrick.modules.SkillColoring = {
 		    Foxtrick.isPage(doc, 'matchOrder')) {
 			// add skill link colors (and or) numbers to the dynamically filled player details div
 			// on the lineup page
-			Foxtrick.onChange(doc.getElementById('details'), playerDetailsChange);
+			let details = doc.getElementById('details');
+			details && Foxtrick.onChange(details, playerDetailsChange);
 		}
 
 		/**
