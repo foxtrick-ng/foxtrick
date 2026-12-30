@@ -218,6 +218,7 @@ a good reason to. They are for version bumps in Makefile.
 				<string>content/presentation/friendly-pool.js</string>
 				<string>content/presentation/header-toggle.js</string>
 				<string>content/presentation/highlight-cup-wins.js</string>
+				<string>content/presentation/highlight-own.js</string>
 				<string>content/presentation/highlight-ownerless.js</string>
 				<string>content/presentation/ht-date-format.js</string>
 				<string>content/presentation/large-flags.js</string>

@@ -218,6 +218,7 @@
 			"content/presentation/friendly-pool.js",
 			"content/presentation/header-toggle.js",
 			"content/presentation/highlight-cup-wins.js",
+			"content/presentation/highlight-own.js",
 			"content/presentation/highlight-ownerless.js",
 			"content/presentation/ht-date-format.js",
 			"content/presentation/large-flags.js",

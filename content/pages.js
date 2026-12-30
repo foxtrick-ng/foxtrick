@@ -51,8 +51,10 @@ Foxtrick.htPages = {
 	'bookmarks'                 : '/MyHattrick/Bookmarks/(Default.aspx|?|$)',
 	'series'                    : '/World/Series/(Default.aspx|?|$)',
 	'youthSeries'               : '/World/Series/YouthSeries.aspx',
+	'youthOldSeries'            : '/World/Series/YouthOldSeries.aspx',
 	'nextSeries'                : '/World/Series/NextSeason.aspx',
 	'country'                   : '/World/Leagues/League.aspx',
+	'leagueHistory'             : '/World/Leagues/History.aspx',
 	'region'                    : '/World/Regions/Region.aspx',
 	'regionOverview'            : '/World/Regions/(Default.aspx|?|$)',
 	'challenges'                : '/Club/Challenges/(Default.aspx|?|$)',
@@ -64,6 +66,8 @@ Foxtrick.htPages = {
 	'teamEvents'                : '/Club/TeamEvents/(Default.aspx|?|$)',
 	'arena'                     : '/Club/Stadium/(Default.aspx|?|$)',
 	'arenaHub'                  : '/Club/ArenaHub/(Default.aspx|?|$)',
+	'teamRankings'              : '/Club/TeamRankings/(Default.aspx|?|$)',
+	'tacticsRoom'               : '/Club/TacticsRoom/',
 	'fans'                      : '/Club/Fans/(Default.aspx|?|$)',
 	'coach'                     : '/Club/Training/ChangeCoach.aspx',
 	'transfer'                  : '/Club/Transfers/(Default.aspx|?|$)',
@@ -79,6 +83,7 @@ Foxtrick.htPages = {
 	'worldMatches'              : '/World/Matches/',
 	'matchesArchive'            : '/Club/Matches/Archive.aspx|' +
 	                              '/Club/Matches/YouthArchive.aspx',
+	'youthMatchesArchive'       : '/Club/Matches/YouthArchive.aspx',
 	'matchStatus'               : '/Club/Matches/status.aspx',
 	'matchesLatest'             : '/Club/Matches/LatestMatches.aspx',
 	'matchesHistory'            : '/Club/Matches/history.aspx',
@@ -125,6 +130,8 @@ Foxtrick.htPages = {
 	'oldPlayers'                : '/Club/Players/Oldies(.|.Classic.)aspx',
 	'oldCoaches'                : '/Club/Players/Coaches(.|.Classic.)aspx',
 	'ntPlayers'                 : '/Club/NationalTeam/NTPlayers(.|.Classic.)aspx',
+	'ntProspects'               : '/Club/NationalTeam/NTProspectPlayers(.|.Classic.)aspx',
+	'ntFormerCoaches'           : '/Club/NationalTeam/NTFormerCoaches.aspx',
 	'youthPlayers'              : '/Club/Players/YouthPlayers(.|.Classic.)aspx',
 
 	                              // README: don't use this! The correct value is 'ownYouthPlayers'
@@ -152,6 +159,7 @@ Foxtrick.htPages = {
 	'youthPlayerDetails'        : '/Club/Players/YouthPlayer(.|.Classic.)aspx',
 	'youthFixtures'             : '/World/Series/YouthFixtures.aspx',
 	'federation'                : '/Community/Federations/Federation.aspx',
+	'federationMembers'         : '/Community/Federations/Members/(Default.aspx|?|$)',
 	'newsLetter'                : '/Community/Federations/SendMessage.aspx',
 	'mailNewsLetter'            : '/MyHattrick/Inbox/(Default.aspx?|?)actionType=newsLetter',
 	'ntNewsLetter'              : '/Club/NationalTeam/NTNotice.aspx',
@@ -160,9 +168,12 @@ Foxtrick.htPages = {
 	'announcementsView'         : '/Club/Announcements/(Default.aspx?|?)',
 	'announcementsWrite'        : '/Club/Announcements/(New|Edit).aspx',
 	'htPress'                   : '/Community/Press/(Default.aspx|?|$)',
+	'cup'                       : '/World/Cup/Cup.aspx',
 	'cupMatches'                : '/World/Cup/CupMatches.aspx',
 	'cupOverview'               : '/World/Cup/(Default.aspx|?|$)',
 	'election'                  : '/World/Elections/(Default.aspx|?|$)',
+	'electionHistory'           : '/World/Elections/History.aspx',
+	'hattrickMasters'           : '/World/HattrickMasters/',
 	'worldCup'                  : '/World/WorldCup/',
 	'denominations'             : '/Help/Rules/AppDenominations.aspx',
 	'helpContact'               : '/Help/Contact.aspx',
@@ -197,7 +208,8 @@ Foxtrick.htPages = {
 	                              // perhaps not identical to 'tournaments'
 	'tournamentsHistory'        : '/Community/Tournaments/TournamentHistory.aspx',
 
-	'ladders'                   : '/World/Ladders/Ladder.aspx',
+	'ladders'                   : '/Club/ArenaHub/Ladders/Ladder.aspx',
+	'trials'                    : '/Club/ArenaHub/Trials/',
 	'world'                     : '/World/(Default.aspx|?|$)',
 	'reminders'                 : '/MyHattrick/Reminders/(Default.aspx|?|$)',
 };
